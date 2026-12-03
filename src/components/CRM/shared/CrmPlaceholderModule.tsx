@@ -110,32 +110,30 @@ export const CrmPlaceholderModule: React.FC<CrmPlaceholderModuleProps> = ({
       : 'Phase 4: Intelligence & Analytics';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-900/40 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl">
-        <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
+      <div className="bg-[#11141B] border border-[#232732] rounded-xl p-6 text-white">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-indigo-600/30 border border-indigo-500/40 text-indigo-400 flex items-center justify-center shrink-0 shadow-lg">
-              <IconComponent className="w-7 h-7 stroke-[1.8]" />
+            <div className="w-12 h-12 rounded-xl bg-[#5d87ff]/16 border border-[#5d87ff]/30 text-[#5d87ff] flex items-center justify-center shrink-0">
+              <IconComponent className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-widest text-indigo-400 bg-indigo-500/20 px-3 py-0.5 rounded-full border border-indigo-500/30">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-[#93C5FD] bg-[#5d87ff]/16 px-2.5 py-0.5 rounded-md border border-[#5d87ff]/30">
                   {phaseLabel}
                 </span>
                 {module.adminOnly && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-md">
                     <ShieldCheck className="w-3 h-3" />
                     Admin Only
                   </span>
                 )}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
+              <h1 className="text-[20px] sm:text-[22px] font-semibold tracking-tight mt-1.5">
                 {module.label}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl">
+              <p className="text-[13px] text-[#A6B0C2] mt-0.5 max-w-xl">
                 {module.description}
               </p>
             </div>
@@ -144,7 +142,7 @@ export const CrmPlaceholderModule: React.FC<CrmPlaceholderModuleProps> = ({
           <button
             type="button"
             onClick={onNavigateToDashboard}
-            className="flex items-center gap-2 text-xs font-bold px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-white transition-all cursor-pointer self-start sm:self-auto shrink-0 active:scale-95"
+            className="flex items-center gap-2 text-[12.5px] font-medium px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white transition-colors cursor-pointer self-start sm:self-auto shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Return to Dashboard</span>
@@ -153,26 +151,25 @@ export const CrmPlaceholderModule: React.FC<CrmPlaceholderModuleProps> = ({
       </div>
 
       {/* Main Roadmap Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs">
-        <div className="flex items-center gap-2.5 mb-4 text-slate-900 dark:text-white font-bold text-base sm:text-lg">
-          <Clock className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+      <div className="bg-white dark:bg-[#1c2536] border border-[#dfe5ef] dark:border-[#232732] rounded-xl p-6">
+        <div className="flex items-center gap-2 mb-3 text-[#11141B] dark:text-[#F3F5F8] font-semibold text-[15px]">
+          <Clock className="w-4.5 h-4.5 text-[#5d87ff] dark:text-[#5d87ff]" />
           <span>Planned Capabilities for {module.label}</span>
         </div>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6">
-          Phase 1 establishes the verified Foundation, Sidebar Navigation, and live Dashboard.
-          This module is architectural-ready and scheduled for implementation in <strong>{phaseLabel}</strong>.
+        <p className="text-[13px] text-[#4A5264] dark:text-[#A6B0C2] mb-5">
+          Core CRM workflows and dashboards are live. Additional capability notes for <strong>{phaseLabel}</strong>:
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {features.map((feat, idx) => (
             <div
               key={idx}
-              className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800"
+              className="flex items-start gap-3 p-3.5 rounded-lg bg-[#F8F9FB] dark:bg-[#1C2029] border border-[#dfe5ef] dark:border-[#232732]"
             >
-              <div className="w-6 h-6 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
-                <CheckCircle2 className="w-4 h-4" />
+              <div className="w-6 h-6 rounded-full bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-[#5d87ff] dark:text-[#5d87ff] flex items-center justify-center shrink-0 mt-0.5">
+                <CheckCircle2 className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 leading-snug">
+              <span className="text-[13px] font-medium text-[#11141B] dark:text-[#F3F5F8] leading-snug">
                 {feat}
               </span>
             </div>

@@ -39,7 +39,7 @@ export const InvoiceStatusBadge: React.FC<InvoiceStatusBadgeProps> = ({
       label: 'Partial',
       icon: Clock,
       classes:
-        'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/60'
+        'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-[#5d87ff] dark:border-indigo-800/60'
     },
     paid: {
       label: 'Paid',

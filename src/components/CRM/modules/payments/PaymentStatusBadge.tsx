@@ -38,7 +38,7 @@ export const PaymentStatusBadge: React.FC<PaymentStatusBadgeProps> = ({
         <span
           className={`inline-flex items-center gap-1 font-semibold rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50 ${sizeClasses}`}
         >
-          <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400 animate-pulse" />
+          <Clock className="w-3 h-3 text-amber-600 dark:text-amber-400" />
           <span>Pending</span>
         </span>
       );
@@ -82,7 +82,7 @@ export const PaymentMethodBadge: React.FC<PaymentMethodBadgeProps> = ({ method }
       );
     case 'stripe':
       return (
-        <span className="inline-flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded-lg bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-400 border border-violet-200 dark:border-violet-800/40">
+        <span className="inline-flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded-lg bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] dark:text-[#5d87ff] dark:text-[#5d87ff] border border-[#5d87ff]/20 dark:border-[#5d87ff]/30">
           <CreditCard className="w-3 h-3" />
           <span>Stripe / Card</span>
         </span>
@@ -118,8 +118,8 @@ export const PaymentTypeBadge: React.FC<PaymentTypeBadgeProps> = ({ type }) => {
   }
 
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800">
-      <ArrowUpRight className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:bg-indigo-950/60 text-[#5d87ff] dark:text-[#93C5FD] dark:text-[#5d87ff] border border-indigo-300 dark:border-indigo-800">
+      <ArrowUpRight className="w-3 h-3 text-[#5d87ff] dark:text-[#5d87ff]" />
       <span>Freelancer Outflow</span>
     </span>
   );

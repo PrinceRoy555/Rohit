@@ -24,10 +24,10 @@ export const getStatusMeta = (status?: string): { label: string; bg: string; tex
     case 'read':
       return {
         label: 'Contacted',
-        bg: 'bg-indigo-500/10 dark:bg-indigo-500/15',
-        text: 'text-indigo-600 dark:text-indigo-400',
+        bg: 'bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:bg-indigo-500/15',
+        text: 'text-[#5d87ff] dark:text-[#5d87ff]',
         dot: 'bg-indigo-500',
-        border: 'border-indigo-500/20'
+        border: 'border-[#5d87ff] dark:border-[#5d87ff]/20'
       };
     case 'follow_up':
     case 'followup':
@@ -36,7 +36,7 @@ export const getStatusMeta = (status?: string): { label: string; bg: string; tex
         label: 'Follow-up',
         bg: 'bg-amber-500/10 dark:bg-amber-500/15',
         text: 'text-amber-600 dark:text-amber-400',
-        dot: 'bg-amber-500 animate-pulse',
+        dot: 'bg-amber-500',
         border: 'border-amber-500/20'
       };
     case 'qualified':
@@ -44,10 +44,10 @@ export const getStatusMeta = (status?: string): { label: string; bg: string; tex
     case 'negotiation':
       return {
         label: 'Qualified',
-        bg: 'bg-purple-500/10 dark:bg-purple-500/15',
-        text: 'text-purple-600 dark:text-purple-400',
+        bg: 'bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:bg-purple-500/15',
+        text: 'text-[#5d87ff] dark:text-[#5d87ff]',
         dot: 'bg-purple-500',
-        border: 'border-purple-500/20'
+        border: 'border-[#5d87ff] dark:border-[#5d87ff]/20'
       };
     case 'won':
     case 'completed':

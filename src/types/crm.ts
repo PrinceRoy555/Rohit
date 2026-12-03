@@ -14,7 +14,8 @@ export type CrmModuleId =
   | 'ai-assistant'
   | 'reports'
   | 'reminders'
-  | 'settings';
+  | 'settings'
+  | 'integrations';
 
 export interface CrmModuleMeta {
   id: CrmModuleId;
@@ -39,7 +40,20 @@ export type LeadPipelineStage =
 
 export interface CrmLeadActivity {
   id: string;
-  type: 'note' | 'status_change' | 'followup_set' | 'call' | 'whatsapp' | 'email' | 'system' | 'meeting';
+  type:
+    | 'note'
+    | 'status_change'
+    | 'followup_set'
+    | 'call'
+    | 'whatsapp'
+    | 'email'
+    | 'system'
+    | 'meeting'
+    | 'ai_draft_created'
+    | 'ai_draft_approved'
+    | 'ai_draft_rejected'
+    | 'ai_draft_sent'
+    | 'ai_draft_edited';
   content?: string;
   description?: string;
   timestamp: string;
@@ -58,6 +72,9 @@ export interface CrmLead extends Omit<InquiryRecord, 'priority'> {
   submittedAt?: string;
   activities?: CrmLeadActivity[];
   convertedClientId?: string;
+  repeatInquiryCount?: number;
+  linkedLeadIds?: string[];
+  isDemoWork?: boolean;
   isDemo?: boolean;
   updatedAt?: string;
 }
@@ -79,6 +96,7 @@ export interface CrmClient {
   tags?: string[];
   notes?: string;
   address?: string;
+  gstin?: string;
   leadSourceId?: string;
   originalLeadData?: {
     service?: string;
@@ -94,7 +112,16 @@ export interface CrmClient {
   isDemo?: boolean;
 }
 
-export type CrmProjectStatus = 'planning' | 'in_progress' | 'in_review' | 'completed' | 'on_hold' | 'cancelled';
+export type CrmProjectStatus =
+  | 'planning'
+  | 'in_progress'
+  | 'in_review'
+  | 'revisions'
+  | 'approved'
+  | 'delivered'
+  | 'completed'
+  | 'on_hold'
+  | 'cancelled';
 export type CrmProjectPriority = 'low' | 'medium' | 'high' | 'urgent';
 
 export interface CrmProjectMilestone {
@@ -140,6 +167,20 @@ export interface CrmProject {
   milestones?: CrmProjectMilestone[];
   deliverables?: CrmProjectDeliverable[];
   activities?: CrmLeadActivity[];
+  quotationId?: string;
+  quotationNumber?: string;
+  agreedFreelancerCost?: number;
+  additionalExpenses?: number;
+  estimatedProfit?: number;
+  isRecurring?: boolean;
+  recurringFrequency?: 'monthly' | 'quarterly' | 'annual';
+  qualityCheckPassed?: boolean;
+  clientApproved?: boolean;
+  deliveredAt?: string;
+  ownerApprovedAssignment?: boolean;
+  deliverableLink?: string;
+  revisionRound?: number;
+  isDemoWork?: boolean;
   notes?: string;
   isDemo?: boolean;
   createdAt: string;
@@ -259,6 +300,8 @@ export interface CrmTask {
   comments?: CrmTaskComment[];
   activities?: CrmLeadActivity[];
   revisionRound?: number;
+  ownerApprovedAssignment?: boolean;
+  deliverableLink?: string;
   notes?: string;
   archived?: boolean;
   isDemo?: boolean;
@@ -324,6 +367,8 @@ export interface CrmInvoice {
 export type CrmPaymentType = 'client_payment' | 'freelancer_payout';
 export type CrmPaymentMethod = 'upi' | 'bank_transfer' | 'stripe' | 'cash' | 'credit_card' | 'other';
 export type CrmPaymentStatus = 'completed' | 'pending' | 'failed';
+export type CrmPaymentCurrency = 'INR' | 'USD' | 'EUR' | 'GBP' | 'AED';
+export type CrmPaymentStage = 'advance' | 'final' | 'partial';
 
 export interface CrmPayment {
   id: string;
@@ -336,7 +381,13 @@ export interface CrmPayment {
   freelancerName?: string;
   projectId?: string;
   projectTitle?: string;
-  amount: number;
+  amount: number; // Consolidated INR accounting figure
+  currency?: CrmPaymentCurrency | string;
+  originalAmount?: number;
+  exchangeRateToInr?: number;
+  inrEquivalentAmount?: number;
+  paymentStage?: CrmPaymentStage;
+  isDemoWork?: boolean;
   paymentMethod: CrmPaymentMethod;
   transactionRef?: string;
   paymentDate: string;
@@ -404,6 +455,14 @@ export interface CrmQuotation {
   terms?: string;
   convertedToInvoiceId?: string;
   convertedAt?: string;
+  convertedToProjectId?: string;
+  convertedToProjectAt?: string;
+  estimatedFreelancerCost?: number;
+  estimatedAdditionalCost?: number;
+  targetMarginPercentage?: number;
+  estimatedProfit?: number;
+  ownerDealApproved?: boolean;
+  ownerDealApprovedAt?: string;
   activities?: CrmLeadActivity[];
   archived?: boolean;
   isDemo?: boolean;
@@ -414,6 +473,8 @@ export interface CrmQuotation {
 export type CrmExpenseCategory =
   | 'software'
   | 'freelancer'
+  | 'hosting'
+  | 'domain'
   | 'studio_equipment'
   | 'marketing'
   | 'office'
@@ -447,16 +508,31 @@ export interface CrmExpense {
   updatedAt?: string;
 }
 
+export type CrmReminderType =
+  | 'lead_followup'
+  | 'quotation_followup'
+  | 'project_deadline'
+  | 'invoice_due'
+  | 'freelancer_task'
+  | 'client_approval'
+  | 'domain_renewal'
+  | 'subscription_renewal'
+  | 'recurring_project'
+  | 'meeting'
+  | 'general';
+
 export interface CrmReminder {
   id: string;
   title: string;
-  type: 'lead_followup' | 'project_deadline' | 'invoice_due' | 'freelancer_task' | 'general';
+  type: CrmReminderType;
   targetDate: string;
   linkedEntityId?: string;
-  linkedEntityType?: 'lead' | 'client' | 'project' | 'invoice' | 'freelancer';
+  linkedEntityType?: 'lead' | 'client' | 'project' | 'invoice' | 'freelancer' | 'quotation' | 'task' | 'expense';
   priority: 'low' | 'medium' | 'high' | 'urgent';
   isCompleted: boolean;
   snoozedUntil?: string;
+  snoozeCount?: number;
+  originalTargetDate?: string;
   isDynamic?: boolean;
   subtitle?: string;
   notes?: string;
@@ -480,6 +556,12 @@ export interface CrmAgencySettings {
   enableSoundAlerts?: boolean;
   compactTableMode?: boolean;
   gstNumber?: string;
+  taxInvoicingMode?: 'non_gst' | 'gst_registered' | 'composition_or_exempt';
+  isGstEnabled?: boolean;
+  defaultGstRate?: number;
+  isGstVerified?: boolean;
+  gstExemptionReason?: string;
+  gstLegalNotice?: string;
   upiId?: string;
   bankDetails?: {
     accountName: string;
@@ -492,6 +574,10 @@ export interface CrmAgencySettings {
   defaultPaymentTerms: string;
   invoiceNotesTemplate: string;
   quotationTermsTemplate: string;
+  monthlyProfitTarget?: number;
+  targetProfitMarginPct?: number;
+  defaultClientAdvancePct?: number;
+  defaultFreelancerAdvancePct?: number;
 }
 
 export type AiReplyTone = 'polite' | 'confident' | 'brief' | 'sales';
@@ -504,6 +590,81 @@ export type AiReplyContext =
   | 'delay_notice'
   | 'deal_closing'
   | 'thank_you';
+
+export type AiApprovalStatus =
+  | 'draft'
+  | 'pending_approval'
+  | 'approved'
+  | 'rejected'
+  | 'edited'
+  | 'sent';
+
+export interface AiInquiryAnalysis {
+  requestedService: string;
+  detectedServices?: string[];
+  clientRequirement: string;
+  missingInformation: string[];
+  suggestedReply: string;
+  suggestedNextAction: string;
+  priorityRecommendation: 'low' | 'medium' | 'high' | 'urgent';
+  followUpSuggestion: string;
+  confidenceScore: number;
+  analyzedAt: string;
+  provider: 'gemini' | 'deterministic';
+  model?: string;
+  fallbackReason?: string;
+  priceStatus: 'verified_catalog' | 'to_be_confirmed_by_owner';
+}
+
+export interface AiDraftAuditEntry {
+  id: string;
+  action:
+    | 'created'
+    | 'edited'
+    | 'submitted_for_approval'
+    | 'approved'
+    | 'rejected'
+    | 'sent_confirmed'
+    | 'reset_to_draft';
+  performedBy: string;
+  performedByEmail?: string;
+  performedAt: string;
+  note?: string;
+  previousStatus?: AiApprovalStatus;
+  newStatus: AiApprovalStatus;
+  draftSnapshot?: string;
+}
+
+export interface AiDraftItem {
+  id: string;
+  leadId?: string;
+  clientId?: string;
+  clientName: string;
+  clientPhone?: string;
+  clientEmail?: string;
+  serviceName: string;
+  inquiryMessage: string;
+  context: AiReplyContext;
+  language: AiReplyLanguage;
+  tone: AiReplyTone;
+  draftText: string;
+  status: AiApprovalStatus;
+  analysis?: AiInquiryAnalysis;
+  auditTrail: AiDraftAuditEntry[];
+  createdAt: string;
+  updatedAt: string;
+  approvedAt?: string;
+  approvedBy?: string;
+  rejectedAt?: string;
+  rejectedBy?: string;
+  rejectionReason?: string;
+  sentAt?: string;
+  sentBy?: string;
+  sentChannel?: 'whatsapp' | 'email' | 'manual';
+  priceStatus: 'verified_catalog' | 'to_be_confirmed_by_owner';
+  rateInfo?: ConfiguredServicePricing;
+  isStale?: boolean;
+}
 
 export interface QuickReplyTemplate {
   id: string;
@@ -521,6 +682,9 @@ export interface ConfiguredServicePricing {
   typicalRange: string;
   timeline: string;
   deliverables: string[];
+  priceStatus?: 'verified_catalog' | 'to_be_confirmed_by_owner' | 'unverified_estimate';
+  verificationStatus?: 'verified' | 'unverified';
+  ownerApproved?: boolean;
 }
 
 export type CrmReportDateRange = '30d' | '90d' | 'year' | 'all';
@@ -600,4 +764,115 @@ export interface CrmDashboardMetrics {
   kpiTrends?: Record<string, DashboardKpiTrend>;
   conversionRate?: string;
   conversionRateTrend?: string;
+}
+
+export interface CrmAuditLogEntry {
+  id: string;
+  action: string;
+  entityType:
+    | 'lead'
+    | 'client'
+    | 'quotation'
+    | 'project'
+    | 'task'
+    | 'freelancer'
+    | 'invoice'
+    | 'payment'
+    | 'expense'
+    | 'reminder'
+    | 'settings'
+    | 'website'
+    | 'import';
+  entityId?: string;
+  summary: string;
+  actor: string;
+  timestamp: string;
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export interface CrmWorkflowNavigationIntent {
+  targetModule: CrmModuleId;
+  action?:
+    | 'create_quotation_from_lead'
+    | 'create_quotation_from_client'
+    | 'create_project_from_client'
+    | 'open_record'
+    | 'filter_tasks'
+    | 'filter_projects'
+    | 'filter_invoices'
+    | 'open_import';
+  leadId?: string;
+  clientId?: string;
+  quotationId?: string;
+  projectId?: string;
+  invoiceId?: string;
+  taskId?: string;
+  freelancerId?: string;
+  filterKey?: string;
+  requestedAt: number;
+}
+
+export interface CrmMyDayItem {
+  id: string;
+  category:
+    | 'followup'
+    | 'pending_reply'
+    | 'task_due'
+    | 'project_deadline'
+    | 'payment_due'
+    | 'payout_due'
+    | 'awaiting_approval';
+  title: string;
+  subtitle: string;
+  dueDate?: string;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  amount?: number;
+  targetModule: CrmModuleId;
+  entityId?: string;
+  overdue?: boolean;
+}
+
+export interface CrmMyDayAgenda {
+  todaysFollowUps: CrmMyDayItem[];
+  pendingLeadReplies: CrmMyDayItem[];
+  todaysTasks: CrmMyDayItem[];
+  upcomingDeadlines: CrmMyDayItem[];
+  clientPaymentsDue: CrmMyDayItem[];
+  freelancerPayoutsDue: CrmMyDayItem[];
+  projectsAwaitingApproval: CrmMyDayItem[];
+  totalActionableCount: number;
+}
+
+export interface CrmProfitTargetSummary {
+  monthlyTarget: number;
+  thisMonthRevenue: number;
+  thisMonthExpensesAndPayouts: number;
+  thisMonthProfit: number;
+  remainingToTarget: number;
+  percentAchieved: number;
+  cashSurplus: number;
+  estimatedPortfolioProfit: number;
+  actualRealizedProfit: number;
+  averageMarginPct: number;
+  targetMarginPct: number;
+  targetHit: boolean;
+  monthlyHistory: { month: string; revenue: number; costs: number; profit: number; target: number }[];
+}
+
+export type CrmImportTargetEntity = 'leads' | 'clients' | 'projects';
+
+export interface CrmImportRowPreview {
+  rowIndex: number;
+  raw: Record<string, string>;
+  normalizedName: string;
+  normalizedPhone: string;
+  normalizedEmail: string;
+  service: string;
+  amount: number;
+  status: string;
+  recordClassification: 'paid_order' | 'potential_lead' | 'demo_work';
+  isValid: boolean;
+  isDuplicate: boolean;
+  duplicateReason?: string;
+  validationErrors: string[];
 }

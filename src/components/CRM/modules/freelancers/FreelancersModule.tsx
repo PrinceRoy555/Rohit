@@ -11,6 +11,7 @@ import { FreelancerCardGrid } from './FreelancerCardGrid';
 import { AddFreelancerModal } from './AddFreelancerModal';
 import { FreelancerProfileDrawer } from './FreelancerProfileDrawer';
 import { CrmPageHeader } from '../../shared/CrmPageHeader';
+import { CrmMetricStrip } from '../../shared/CrmMetricStrip';
 import { CrmLoadingState } from '../../shared/CrmLoadingState';
 import { CrmEmptyState } from '../../shared/CrmEmptyState';
 import {
@@ -28,6 +29,8 @@ import {
   CheckCircle,
   Clock,
   Send,
+  Users,
+  Wallet,
   X
 } from 'lucide-react';
 
@@ -210,7 +213,7 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
             </button>
             <button
               onClick={() => handleOpenAddModal(false)}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-md shadow-purple-600/20 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-[#5d87ff] hover:bg-[#012CA3] dark:bg-[#5d87ff] dark:hover:bg-[#1D5AE0] text-white shadow-md transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Add Freelancer</span>
@@ -219,78 +222,21 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
         }
       />
 
-      {/* 2. Top Metric Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {/* Metric 1: Total Freelancers */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-            <span className="text-xs font-bold uppercase tracking-wider">Subcontractors</span>
-            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shadow-2xs">
-              <Briefcase className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-2 tracking-tight">
-            {metrics.total}
-          </h3>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Admin-managed roster
-          </p>
-        </div>
+      {/* 2. Consolidated Attio/Stripe Metric Strip */}
+      <CrmMetricStrip
+        items={[
+          { label: 'Subcontractors', value: metrics.total, accent: 'blue', icon: Users },
+          { label: 'Available Now', value: metrics.available, accent: 'emerald', icon: CheckCircle },
+          { label: 'Busy / Assigned', value: metrics.busy, accent: metrics.busy > 0 ? 'amber' : 'default', icon: Clock },
+          { label: 'Payouts Due', value: `₹${Math.round(metrics.totalPayoutsDue || 0).toLocaleString('en-IN')}`, accent: 'cyan', icon: Wallet },
+        ]}
+      />
 
-        {/* Metric 2: Available Now */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
-            <span className="text-xs font-bold uppercase tracking-wider">Available Now</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shadow-2xs">
-              <CheckCircle className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-2 tracking-tight">
-            {metrics.available}
-          </h3>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Ready for project intake
-          </p>
-        </div>
-
-        {/* Metric 3: Busy on Projects */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between text-amber-600 dark:text-amber-400">
-            <span className="text-xs font-bold uppercase tracking-wider">Busy / Assigned</span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/40 flex items-center justify-center shadow-2xs">
-              <Clock className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-2 tracking-tight">
-            {metrics.busy}
-          </h3>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Active deliverable tasks
-          </p>
-        </div>
-
-        {/* Metric 4: Payouts Due */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between text-[#7c3aed] dark:text-purple-400">
-            <span className="text-xs font-bold uppercase tracking-wider">Payouts Due</span>
-            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-[#7c3aed] dark:text-purple-300 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shadow-2xs">
-              <TrendingDown className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-2 tracking-tight">
-            ₹{metrics.totalPayoutsDue.toLocaleString('en-IN')}
-          </h3>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Total pending balances
-          </p>
-        </div>
-      </div>
-
-      {/* 3. Toolbar: Search, Filters & View Mode */}
-      <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      {/* 3. Unified Search, Filters & View Mode Bar */}
+      <div className="px-3 py-2 bg-[#F7F8FA] dark:bg-[#1c2536] rounded-lg border border-[#E7E9EF] dark:border-[#21252F] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
         {/* Left: Search input */}
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
@@ -299,7 +245,7 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
               setCurrentPage(1);
             }}
             placeholder="Search by freelancer name, specialty, skills, phone..."
-            className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7c3aed] focus:border-purple-300 transition"
+            className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 focus:border-[#5d87ff] dark:focus:border-[#5d87ff] transition"
           />
           {searchQuery && (
             <button
@@ -320,7 +266,7 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
               setSelectedStatus(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+            className="h-8 px-2.5 text-[12px] bg-white dark:bg-[#101216] border border-[#E7E9EF] dark:border-[#2A303D] rounded-md text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 font-medium"
           >
             <option value="all">All Statuses</option>
             <option value="available">Available</option>
@@ -335,7 +281,7 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
               setSelectedSkill(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+            className="h-8 px-2.5 text-[12px] bg-white dark:bg-[#101216] border border-[#E7E9EF] dark:border-[#2A303D] rounded-md text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 font-medium"
           >
             <option value="all">All Skills</option>
             {allUniqueSkills.map((skill) => (
@@ -349,7 +295,7 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
-            className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+            className="h-8 px-2.5 text-[12px] bg-white dark:bg-[#101216] border border-[#E7E9EF] dark:border-[#2A303D] rounded-md text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 font-medium"
           >
             <option value="newest">Newest Added</option>
             <option value="name">Name (A-Z)</option>
@@ -363,7 +309,7 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-lg transition-colors ${
                 viewMode === 'table'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                  ? 'bg-white dark:bg-slate-700 text-[#5d87ff] dark:text-[#5d87ff] shadow-sm'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
               title="Table View"
@@ -374,7 +320,7 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
               onClick={() => setViewMode('grid')}
               className={`p-1.5 rounded-lg transition-colors ${
                 viewMode === 'grid'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                  ? 'bg-white dark:bg-slate-700 text-[#5d87ff] dark:text-[#5d87ff] shadow-sm'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
               title="Card Grid View"
@@ -387,7 +333,7 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
           <button
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="p-2 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors"
+            className="p-2 text-slate-500 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:text-slate-400 dark:hover:text-[#5d87ff] dark:text-[#5d87ff] bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors"
             title="Refresh Freelancer Roster"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -409,7 +355,7 @@ export const FreelancersModule: React.FC<FreelancersModuleProps> = ({ onNavigate
           action={
             <button
               onClick={() => handleOpenAddModal(false)}
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition"
+              className="px-4 py-2 rounded-xl bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white font-semibold text-xs transition"
             >
               + Add Freelancer Record
             </button>

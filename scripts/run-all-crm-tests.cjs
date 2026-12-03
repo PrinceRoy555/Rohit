@@ -15,7 +15,18 @@ const testScripts = [
   'scripts/verify-rollback-rules.ts',
   'scripts/test-phase10-full-e2e.ts',
   'scripts/test-quotation-pdf-demo-repair.ts',
-  'scripts/test-pdf-visual-inspection.ts'
+  'scripts/test-pdf-visual-inspection.ts',
+  'scripts/test-financial-workflow-qa.ts',
+  'scripts/test-core-modules-qa.ts',
+  'scripts/test-remaining-modules-qa.ts',
+  'scripts/test-ai-approval-system.ts',
+  'scripts/test-gemini-ui-fixes.ts',
+  'scripts/test-business-finance-settings.ts',
+  'scripts/test-rate-cards-cloud-sync.ts',
+  'scripts/test-e2e-business-workflows.ts',
+  'scripts/test-drawers-genuine-verification.ts',
+  'scripts/test-favicon-and-signature-loader.ts',
+  'scripts/test-crm-2.0-e2e-upgrade.ts'
 ];
 
 console.log('==================================================================');

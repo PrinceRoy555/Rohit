@@ -3,12 +3,14 @@ import { CrmClient, CrmClientStatus } from '../../../../types/crm';
 import {
   saveStoredClient,
   saveClientWithCloud,
+  updateClientStatusWithCloud,
   deleteStoredClient,
   deleteClientWithCloud,
   addClientActivity,
   getClientRelatedData,
   normalizePhoneNumber
 } from '../../../../services/crmStorageService';
+import { dispatchCrmWorkflowIntent } from '../../../../services/crmBusinessEngine';
 import { ClientStatusBadge } from './ClientStatusBadge';
 import { WHATSAPP_BUSINESS_URL } from '../../../../data';
 import {
@@ -32,8 +34,9 @@ import {
   Send,
   Calendar,
   Sparkles,
-  Share2,
-  FileText
+  Plus,
+  FileText,
+  Share2
 } from 'lucide-react';
 
 interface ClientProfileDrawerProps {
@@ -63,6 +66,17 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
     setCurrentClient(client);
   }, [client]);
 
+  // Accessibility: Close drawer on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   // Clean phone for WhatsApp link
   const rawPhone = currentClient.phone || '';
   const digits = normalizePhoneNumber(rawPhone);
@@ -77,23 +91,22 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
 
   // Status Change
   const handleStatusChange = async (newStatus: CrmClientStatus) => {
+    const prevStatus = currentClient.status;
     setCurrentClient((prev) => ({ ...prev, status: newStatus }));
     try {
-      const res = await saveClientWithCloud({
-        id: currentClient.id,
-        name: currentClient.name,
-        status: newStatus
-      });
+      const res = await updateClientStatusWithCloud(currentClient.id, newStatus);
       if (!res.success) {
-        alert(res.cloudResult?.error || 'Failed to update client status in cloud database.');
-        setCurrentClient((prev) => ({ ...prev, status: currentClient.status }));
+        alert(res.error || 'Failed to update client status in cloud database.');
+        setCurrentClient((prev) => ({ ...prev, status: prevStatus }));
         return;
       }
       if (res && res.client) {
         setCurrentClient(res.client);
       }
-    } catch (err) {
+    } catch (err: any) {
+      setCurrentClient((prev) => ({ ...prev, status: prevStatus }));
       console.error('Failed to update client status in cloud:', err);
+      alert(err.message || 'Failed to update client status in cloud.');
     }
   };
 
@@ -143,14 +156,14 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-sm flex justify-end">
       <div
-        className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
+        className="w-full max-w-2xl bg-white dark:bg-[#1c2536] h-full shadow-2xl border-l border-[#dfe5ef] dark:border-[#232732] flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
         role="dialog"
       >
         {/* Drawer Header */}
-        <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70">
+        <div className="p-6 border-b border-[#dfe5ef] dark:border-[#232732] bg-slate-50/70 dark:bg-slate-900/70">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-black text-lg flex items-center justify-center shadow-md shadow-indigo-500/20">
+              <div className="w-12 h-12 rounded-2xl bg-[#5d87ff] dark:bg-[#5d87ff] text-white font-black text-lg flex items-center justify-center shadow-md">
                 {currentClient.name.charAt(0).toUpperCase()}
               </div>
               <div>
@@ -185,7 +198,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                 <button
                   onClick={() => onEditClient(currentClient)}
                   title="Edit Client"
-                  className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                  className="p-2 rounded-xl text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                 >
                   <Edit className="w-4 h-4" />
                 </button>
@@ -261,11 +274,49 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                 <span>Email</span>
               </a>
             ) : null}
+
+            {/* Quick Workflow Triggers */}
+            <button
+              onClick={() => {
+                onClose();
+                dispatchCrmWorkflowIntent({
+                  targetModule: 'quotations',
+                  action: 'create_quotation_from_client',
+                  clientId: currentClient.id
+                });
+              }}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white text-xs font-semibold transition"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>+ New Quotation</span>
+            </button>
+
+            <button
+              onClick={() => {
+                onClose();
+                dispatchCrmWorkflowIntent({
+                  targetModule: 'projects',
+                  action: 'create_project_from_client',
+                  clientId: currentClient.id
+                });
+              }}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 text-xs font-semibold transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>+ New Project</span>
+            </button>
           </div>
+
+          {related.computed.totalProjects > 1 && (
+            <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-[11px] font-semibold">
+              <Sparkles className="w-3 h-3" />
+              <span>Repeat Client · {related.computed.totalProjects} Projects</span>
+            </div>
+          )}
 
           {/* Financial KPI Summary Cards */}
           <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800">
+            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-[#dfe5ef] dark:border-[#232732]">
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">
                 Projects
               </span>
@@ -273,7 +324,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                 {related.computed.totalProjects}
               </span>
             </div>
-            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800">
+            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-[#dfe5ef] dark:border-[#232732]">
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">
                 Total Billed
               </span>
@@ -281,7 +332,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                 ₹{related.computed.totalBilled.toLocaleString('en-IN')}
               </span>
             </div>
-            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800">
+            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-[#dfe5ef] dark:border-[#232732]">
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">
                 Total Paid
               </span>
@@ -289,7 +340,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                 ₹{related.computed.totalPaid.toLocaleString('en-IN')}
               </span>
             </div>
-            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800">
+            <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-[#dfe5ef] dark:border-[#232732]">
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">
                 Balance Due
               </span>
@@ -306,12 +357,12 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
           </div>
 
           {/* Navigation Tabs */}
-          <div className="mt-4 flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 -mb-6 overflow-x-auto text-xs font-semibold">
+          <div className="mt-4 flex items-center gap-1 border-b border-[#dfe5ef] dark:border-[#232732] -mb-6 overflow-x-auto text-xs font-semibold">
             <button
               onClick={() => setActiveTab('overview')}
               className={`pb-2.5 px-3 border-b-2 transition flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'overview'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -322,7 +373,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
               onClick={() => setActiveTab('projects')}
               className={`pb-2.5 px-3 border-b-2 transition flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'projects'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -333,7 +384,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
               onClick={() => setActiveTab('financials')}
               className={`pb-2.5 px-3 border-b-2 transition flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'financials'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -344,7 +395,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
               onClick={() => setActiveTab('tasks')}
               className={`pb-2.5 px-3 border-b-2 transition flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'tasks'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -355,7 +406,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
               onClick={() => setActiveTab('timeline')}
               className={`pb-2.5 px-3 border-b-2 transition flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'timeline'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -371,7 +422,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
           {activeTab === 'overview' && (
             <div className="space-y-5">
               {/* Status Switcher */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-[#dfe5ef] dark:border-[#232732] flex items-center justify-between">
                 <div>
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
                     Account Status
@@ -388,7 +439,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                       onClick={() => handleStatusChange(st)}
                       className={`text-xs px-2.5 py-1 rounded-lg font-semibold capitalize transition ${
                         currentClient.status === st
-                          ? 'bg-indigo-600 text-white shadow-sm'
+                          ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white shadow-sm'
                           : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
@@ -400,14 +451,14 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
 
               {/* Converted Lead History Card */}
               {currentClient.originalLeadData && (
-                <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2">
+                <div className="p-4 rounded-2xl bg-[#5d87ff]/6 dark:bg-[#5d87ff]/12 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-bold text-indigo-900 dark:text-indigo-200">
-                      <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#11141B] dark:text-[#F3F5F8] dark:text-[#93C5FD]">
+                      <Sparkles className="w-4 h-4 text-[#5d87ff] dark:text-[#5d87ff]" />
                       <span>Original Converted Lead Details</span>
                     </div>
                     {currentClient.originalLeadData.submittedAt && (
-                      <span className="text-[10px] text-indigo-700 dark:text-indigo-400 font-medium">
+                      <span className="text-[10px] text-indigo-700 dark:text-[#5d87ff] dark:text-[#5d87ff] font-medium">
                         Submitted:{' '}
                         {new Date(currentClient.originalLeadData.submittedAt).toLocaleDateString('en-IN', {
                           day: 'numeric',
@@ -420,7 +471,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
 
                   <div className="grid grid-cols-2 gap-2 text-xs pt-1">
                     <div>
-                      <span className="text-indigo-600/70 dark:text-indigo-400/70 block text-[10px]">
+                      <span className="text-[#5d87ff] dark:text-[#5d87ff]/70 dark:text-[#5d87ff] dark:text-[#5d87ff]/70 block text-[10px]">
                         Initial Service
                       </span>
                       <span className="font-semibold text-indigo-950 dark:text-indigo-100">
@@ -428,7 +479,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                       </span>
                     </div>
                     <div>
-                      <span className="text-indigo-600/70 dark:text-indigo-400/70 block text-[10px]">
+                      <span className="text-[#5d87ff] dark:text-[#5d87ff]/70 dark:text-[#5d87ff] dark:text-[#5d87ff]/70 block text-[10px]">
                         Initial Budget
                       </span>
                       <span className="font-semibold text-emerald-700 dark:text-emerald-300">
@@ -438,7 +489,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                   </div>
 
                   {currentClient.originalLeadData.message && (
-                    <div className="mt-2 text-xs text-indigo-900/90 dark:text-indigo-200/90 bg-white/70 dark:bg-slate-900/60 p-2.5 rounded-xl border border-indigo-100 dark:border-indigo-900/50 leading-relaxed">
+                    <div className="mt-2 text-xs text-[#11141B] dark:text-[#F3F5F8]/90 dark:text-[#93C5FD] bg-white/70 dark:bg-slate-900/60 p-2.5 rounded-xl border border-indigo-100 dark:border-indigo-900/50 leading-relaxed">
                       <strong>Client Requirement:</strong>{' '}
                       {currentClient.originalLeadData.message}
                     </div>
@@ -493,7 +544,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                     {currentClient.tags.map((t) => (
                       <span
                         key={t}
-                        className="text-xs px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium border border-indigo-100 dark:border-indigo-800/50"
+                        className="text-xs px-2.5 py-1 rounded-lg bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] font-medium border border-indigo-100 dark:border-indigo-800/50"
                       >
                         {t}
                       </span>
@@ -526,7 +577,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                 {onNavigateToModule && (
                   <button
                     onClick={() => onNavigateToModule('projects')}
-                    className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
+                    className="text-xs text-[#5d87ff] dark:text-[#5d87ff] font-semibold hover:underline"
                   >
                     Open Projects Module &rarr;
                   </button>
@@ -534,7 +585,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
               </div>
 
               {related.projects.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+                <div className="p-8 text-center rounded-2xl border border-dashed border-[#dfe5ef] dark:border-[#232732]">
                   <FolderKanban className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     No active projects linked to this client yet.
@@ -562,7 +613,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                           </span>
                         </div>
                       </div>
-                      <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold capitalize bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50">
+                      <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold capitalize bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border border-indigo-200/50">
                         {proj.status.replace('_', ' ')}
                       </span>
                     </div>
@@ -584,7 +635,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                   {onNavigateToModule && (
                     <button
                       onClick={() => onNavigateToModule('quotations')}
-                      className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
+                      className="text-xs text-[#5d87ff] dark:text-[#5d87ff] font-semibold hover:underline"
                     >
                       Open Quotations &rarr;
                     </button>
@@ -592,7 +643,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                 </div>
 
                 {!related.quotations || related.quotations.length === 0 ? (
-                  <div className="p-5 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="p-5 text-center rounded-xl border border-dashed border-[#dfe5ef] dark:border-[#232732] text-xs text-slate-500 dark:text-slate-400">
                     No proposals or quotations issued for this client yet.
                   </div>
                 ) : (
@@ -600,7 +651,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                     {related.quotations.map((q) => (
                       <div
                         key={q.id}
-                        className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs flex items-center justify-between"
+                        className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-[#dfe5ef] dark:border-[#232732] text-xs flex items-center justify-between"
                       >
                         <div>
                           <div className="flex items-center gap-2">
@@ -630,7 +681,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
               </div>
 
               {/* Invoices Section */}
-              <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="space-y-3 pt-2 border-t border-[#dfe5ef] dark:border-[#232732]">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Invoices & Payment Records
@@ -638,7 +689,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                   {onNavigateToModule && (
                     <button
                       onClick={() => onNavigateToModule('invoices')}
-                      className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
+                      className="text-xs text-[#5d87ff] dark:text-[#5d87ff] font-semibold hover:underline"
                     >
                       Manage Invoices &rarr;
                     </button>
@@ -646,7 +697,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                 </div>
 
                 {related.invoices.length === 0 ? (
-                  <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+                  <div className="p-8 text-center rounded-2xl border border-dashed border-[#dfe5ef] dark:border-[#232732]">
                     <Receipt className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                     <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                       No invoices generated for this client yet.
@@ -660,7 +711,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                     {related.invoices.map((inv) => (
                       <div
                         key={inv.id}
-                        className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs flex items-center justify-between"
+                        className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-[#dfe5ef] dark:border-[#232732] text-xs flex items-center justify-between"
                       >
                         <div>
                           <span className="font-bold text-slate-900 dark:text-white">
@@ -693,7 +744,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                 Linked Tasks & Deadlines
               </h3>
               {related.tasks.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+                <div className="p-8 text-center rounded-2xl border border-dashed border-[#dfe5ef] dark:border-[#232732]">
                   <CheckSquare className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                   <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     No tasks currently active for this client.
@@ -704,7 +755,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                   {related.tasks.map((task) => (
                     <div
                       key={task.id}
-                      className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 text-xs flex items-center justify-between"
+                      className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-[#dfe5ef] dark:border-[#232732] text-xs flex items-center justify-between"
                     >
                       <div>
                         <span className="font-semibold text-slate-900 dark:text-white">
@@ -714,7 +765,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                           Assigned: {task.assignedFreelancerName || 'Rohit Verma'}
                         </p>
                       </div>
-                      <span className="text-[11px] font-semibold text-indigo-600 capitalize">
+                      <span className="text-[11px] font-semibold text-[#5d87ff] dark:text-[#5d87ff] capitalize">
                         {task.status.replace('_', ' ')}
                       </span>
                     </div>
@@ -744,7 +795,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                       onClick={() => setNewNoteType(t)}
                       className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-md transition ${
                         newNoteType === t
-                          ? 'bg-indigo-600 text-white'
+                          ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white'
                           : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-slate-200'
                       }`}
                     >
@@ -758,12 +809,12 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                     value={newNoteContent}
                     onChange={(e) => setNewNoteContent(e.target.value)}
                     placeholder={`Log a ${newNoteType} note...`}
-                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   />
                   <button
                     type="submit"
                     disabled={!newNoteContent.trim() || isAddingNote}
-                    className="p-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 transition"
+                    className="p-2 rounded-xl bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white disabled:opacity-40 transition"
                   >
                     <Send className="w-4 h-4" />
                   </button>
@@ -779,7 +830,7 @@ export const ClientProfileDrawer: React.FC<ClientProfileDrawerProps> = ({
                       className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-800/80 text-xs"
                     >
                       <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-                        <span className="font-semibold uppercase text-indigo-600 dark:text-indigo-400">
+                        <span className="font-semibold uppercase text-[#5d87ff] dark:text-[#5d87ff]">
                           {act.type.replace('_', ' ')}
                         </span>
                         <span>

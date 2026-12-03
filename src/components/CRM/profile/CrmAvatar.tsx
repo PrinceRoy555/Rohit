@@ -70,21 +70,23 @@ export const CrmAvatar: React.FC<CrmAvatarProps> = ({
   };
 
   const sizeCfg = SIZE_CONFIGS[size] || SIZE_CONFIGS.sm;
-  const avatarType = profile?.avatarType || 'library';
-  const avatarId = profile?.avatarId || 'anime-shinobi';
+  const avatarType = profile?.avatarType || 'initials';
+  const avatarId = profile?.avatarId;
   const customPhotoUrl = profile?.customPhotoUrl;
-  const bgColor = profile?.backgroundColor || '#6d28d9';
+  const bgColor = profile?.backgroundColor && profile.backgroundColor !== '#6d28d9'
+    ? profile.backgroundColor
+    : 'linear-gradient(135deg, #5d87ff 0%, #5d87ff 100%)';
 
   // Border styling
-  let borderClasses = 'border border-slate-200/80 dark:border-slate-700/80 shadow-2xs';
+  let borderClasses = 'border border-[#DCE4F0] dark:border-slate-700/70';
   if (borderStyle === 'gradient') {
-    borderClasses = 'ring-2 ring-purple-500/40 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 shadow-md';
+    borderClasses = 'ring-2 ring-[#5d87ff]/45 ring-offset-2 ring-offset-white dark:ring-offset-[#131720]';
   } else if (borderStyle === 'none') {
     borderClasses = '';
   }
 
   const renderContent = () => {
-    // 1. Custom Uploaded Photo
+    // 1. Custom Uploaded Photo (always preserved)
     if (avatarType === 'custom' && customPhotoUrl && !imgError) {
       return (
         <img
@@ -96,8 +98,8 @@ export const CrmAvatar: React.FC<CrmAvatarProps> = ({
       );
     }
 
-    // 2. Vector SVG Library Avatar
-    if (avatarType === 'library' && avatarId) {
+    // 2. Explicit Vector SVG Avatar (skip legacy cartoon default 'anime-shinobi' when no explicit pick exists)
+    if (avatarType === 'library' && avatarId && avatarId !== 'anime-shinobi') {
       const isGradient = bgColor.includes('gradient');
       return (
         <div
@@ -109,11 +111,11 @@ export const CrmAvatar: React.FC<CrmAvatarProps> = ({
       );
     }
 
-    // 3. Fallback Initials
+    // 3. Professional Initials Fallback
     const isGradient = bgColor.includes('gradient');
     return (
       <div
-        className="w-full h-full rounded-full flex items-center justify-center font-black text-white tracking-wider select-none"
+        className="w-full h-full rounded-full flex items-center justify-center font-bold text-white tracking-wide select-none"
         style={isGradient ? { background: bgColor } : { backgroundColor: bgColor }}
       >
         {getInitials()}

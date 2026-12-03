@@ -99,7 +99,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     bio: 'Professional Graphic Designer, Video Editor, Website Developer and Digital Marketing Professional based in Jaipur, India. Dedicated to helping businesses build memorable visual brands with clarity and craft.',
     avatarImage: ROHIT_PROFILE_IMAGE_URL,
     logoText: 'Rohit Verma',
-    faviconUrl: '/favicon.svg?v=2',
+    faviconUrl: '/favicon.svg?v=3',
     email: contactConfig.emailDisplay,
     phone: contactConfig.phoneDisplay,
     whatsappUrl: WHATSAPP_BUSINESS_URL,

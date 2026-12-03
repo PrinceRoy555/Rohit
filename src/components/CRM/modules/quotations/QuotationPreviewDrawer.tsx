@@ -34,11 +34,14 @@ import {
 import {
   updateQuotationStatusWithCloud,
   convertQuotationToInvoiceWithCloud,
+  convertQuotationToProjectWithCloud,
+  saveQuotationWithCloud,
   duplicateQuotationWithCloud,
   deleteQuotationWithCloud,
   getStoredSettings,
   normalizePhoneNumber
 } from '../../../../services/crmStorageService';
+import { dispatchCrmWorkflowIntent, recordCrmAuditEvent } from '../../../../services/crmBusinessEngine';
 import { printDocument } from '../../../../utils/printDocument';
 import { QuotationStatusBadge, QuotationExpiryBadge } from './QuotationStatusBadge';
 
@@ -74,6 +77,15 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
     setConversionMessage(null);
     setErrorMessage(null);
   }, [quotation]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   const handlePrint = async () => {
     await printDocument(
@@ -135,6 +147,64 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
         setCurrentQuote(res.quotation);
         if (onStatusChanged) onStatusChanged(res.quotation);
       }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleConvertToProject = async () => {
+    if (currentQuote.convertedToProjectId) {
+      onClose();
+      dispatchCrmWorkflowIntent({
+        targetModule: 'projects',
+        action: 'open_record',
+        projectId: currentQuote.convertedToProjectId
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+    setErrorMessage(null);
+    try {
+      const res = await convertQuotationToProjectWithCloud(currentQuote.id);
+      if (!res.success) {
+        setErrorMessage(res.error || 'Failed to create project from quotation.');
+        return;
+      }
+      if (res.project && res.quotation) {
+        setConversionMessage(`Successfully created Project "${res.project.title}"!`);
+        setCurrentQuote(res.quotation);
+        if (onStatusChanged) onStatusChanged(res.quotation);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleOwnerApproveDeal = async () => {
+    setIsProcessing(true);
+    setErrorMessage(null);
+    try {
+      const nowIso = new Date().toISOString();
+      const res = await saveQuotationWithCloud({
+        ...currentQuote,
+        status: 'accepted',
+        ownerDealApproved: true,
+        ownerDealApprovedAt: nowIso
+      });
+      if (!res.success) {
+        setErrorMessage(res.error || 'Failed to record Owner Deal Approval.');
+        return;
+      }
+      recordCrmAuditEvent(
+        'deal_owner_approved',
+        'quotation',
+        `Owner approved deal ${currentQuote.quotationNumber} (${currentQuote.clientName})`,
+        currentQuote.id
+      );
+      setConversionMessage(`Owner Deal Approval confirmed for ${currentQuote.quotationNumber}.`);
+      setCurrentQuote(res.quotation);
+      if (onStatusChanged) onStatusChanged(res.quotation);
     } finally {
       setIsProcessing(false);
     }
@@ -252,11 +322,11 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
 
       <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/70 backdrop-blur-sm flex justify-end">
         <div
-          className="w-full max-w-4xl bg-slate-100 dark:bg-slate-950 h-full shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
+          className="w-full max-w-4xl bg-slate-100 dark:bg-slate-950 h-full shadow-2xl border-l border-[#E6E8EF] dark:border-[#232732] flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
           role="dialog"
         >
           {/* Top Control Bar (Screen Only) */}
-          <div className="p-4 px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-4 no-print print:hidden">
+          <div className="p-4 px-6 border-b border-[#E6E8EF] dark:border-[#232732] bg-white dark:bg-[#161920] flex items-center justify-between gap-4 no-print print:hidden">
             <div className="flex items-center gap-3">
               <span className="font-mono text-sm font-bold text-slate-800 dark:text-slate-100 px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
                 {currentQuote.quotationNumber}
@@ -299,7 +369,7 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
                 type="button"
                 onClick={handlePrint}
                 disabled={isProcessing}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-sm transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0136C9] dark:bg-[#246BFD] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-sm transition"
                 title="Print quotation document"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -316,6 +386,46 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Save PDF</span>
+              </button>
+
+              {/* Owner Deal Approval */}
+              <button
+                type="button"
+                onClick={handleOwnerApproveDeal}
+                disabled={isProcessing || Boolean(currentQuote.ownerDealApproved)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${
+                  currentQuote.ownerDealApproved
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 cursor-default'
+                    : 'bg-[#0136C9] dark:bg-[#246BFD] text-white border-transparent hover:opacity-90'
+                }`}
+                title={
+                  currentQuote.ownerDealApproved
+                    ? 'Owner Deal Approval confirmed'
+                    : 'Confirm Owner Deal Approval & mark proposal Accepted'
+                }
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">
+                  {currentQuote.ownerDealApproved ? 'Owner Approved' : 'Approve Deal'}
+                </span>
+              </button>
+
+              {/* Create Project */}
+              <button
+                type="button"
+                onClick={handleConvertToProject}
+                disabled={isProcessing}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-semibold transition"
+                title={
+                  currentQuote.convertedToProjectId
+                    ? 'Open Linked Project'
+                    : 'Convert this accepted quotation into an active Project'
+                }
+              >
+                <FolderKanban className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">
+                  {currentQuote.convertedToProjectId ? 'View Project' : 'Create Project'}
+                </span>
               </button>
 
               {/* Convert to Invoice */}
@@ -345,7 +455,7 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
                 value={currentQuote.status}
                 disabled={isProcessing}
                 onChange={(e) => handleStatusUpdate(e.target.value as CrmQuotationStatus)}
-                className="text-xs px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium focus:ring-2 focus:ring-indigo-500"
+                className="text-xs px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium focus:ring-2 focus:ring-[#0136C9]/25 dark:focus:ring-[#246BFD]/30"
               >
                 <option value="draft">Draft</option>
                 <option value="sent">Sent</option>
@@ -361,7 +471,7 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
                   onClick={() => onEditQuotation(currentQuote)}
                   disabled={isProcessing}
                   title="Edit Quotation"
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#0136C9] dark:text-[#60A5FA] hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                 >
                   <Edit className="w-4 h-4" />
                 </button>
@@ -372,7 +482,7 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
                 onClick={handleDuplicate}
                 disabled={isProcessing}
                 title="Duplicate Quotation"
-                className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-[#0136C9] dark:text-[#60A5FA] hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               >
                 <Copy className="w-4 h-4" />
               </button>
@@ -452,7 +562,7 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
                       <h1 className="text-xl font-black text-slate-950 tracking-tight leading-none uppercase">
                         ROHITWORK
                       </h1>
-                      <p className="text-[11px] font-semibold text-indigo-600 uppercase tracking-widest mt-0.5">
+                      <p className="text-[11px] font-semibold text-[#0136C9] dark:text-[#60A5FA] uppercase tracking-widest mt-0.5">
                         Creative Studio
                       </p>
                     </div>
@@ -679,7 +789,7 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
                   <div className="flex justify-between items-center text-slate-600">
                     <span>
                       {currentQuote.isGstEnabled
-                        ? 'Goods & Services Tax (GST 18%):'
+                        ? `Goods & Services Tax (GST ${currentQuote.taxPercentage || 18}%):`
                         : 'GST / Taxes (Non-GST):'}
                     </span>
                     <span className="font-mono font-semibold">
@@ -700,7 +810,7 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
 
                   {/* Advance Required Highlight */}
                   {currentQuote.advanceAmount && currentQuote.advanceAmount > 0 ? (
-                    <div className="pt-2 border-t border-dashed border-slate-200 flex justify-between items-center text-indigo-900 bg-indigo-50/70 p-2 rounded-lg">
+                    <div className="pt-2 border-t border-dashed border-slate-200 flex justify-between items-center text-[#11141B] dark:text-[#F3F5F8] bg-indigo-50/70 p-2 rounded-lg">
                       <span className="font-bold">
                         Advance ({currentQuote.advancePercentage || 50}%):
                       </span>
@@ -746,7 +856,7 @@ export const QuotationPreviewDrawer: React.FC<QuotationPreviewDrawerProps> = ({
               {currentQuote.revisionPolicy && (
                 <div className="mb-6 p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600">
                   <h4 className="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                    <ShieldCheck className="w-4 h-4 text-[#0136C9] dark:text-[#60A5FA]" />
                     <span>Revision & Turnaround Policy</span>
                   </h4>
                   <p>{currentQuote.revisionPolicy}</p>

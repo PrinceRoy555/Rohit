@@ -52,39 +52,39 @@ export const PaymentTableView: React.FC<PaymentTableViewProps> = ({
   };
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+    <div className="overflow-x-auto rounded-lg border border-[#E7E9EF] dark:border-[#21252F] bg-white dark:bg-[#1c2536]">
       <table className="w-full text-left border-collapse text-xs">
         {/* Table Header */}
         <thead>
-          <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold">
-            <th className="py-3.5 px-4">Transaction / UTR #</th>
-            <th className="py-3.5 px-4">Party & Scope</th>
-            <th className="py-3.5 px-4">Type</th>
-            <th className="py-3.5 px-4">Amount (INR)</th>
-            <th className="py-3.5 px-4">Method & Date</th>
-            <th className="py-3.5 px-4">Status</th>
-            <th className="py-3.5 px-4 text-right">Actions</th>
+          <tr className="border-b border-[#E7E9EF] dark:border-[#21252F] bg-[#F7F8FA] dark:bg-[#1c2536] text-[10.5px] text-[#70788A] dark:text-[#727B8E] uppercase tracking-[0.06em] font-semibold">
+            <th className="py-2.5 px-3.5">Transaction / UTR #</th>
+            <th className="py-2.5 px-3.5">Party & Scope</th>
+            <th className="py-2.5 px-3.5">Type</th>
+            <th className="py-2.5 px-3.5">Amount (INR)</th>
+            <th className="py-2.5 px-3.5">Method & Date</th>
+            <th className="py-2.5 px-3.5">Status</th>
+            <th className="py-2.5 px-3.5 text-right">Actions</th>
           </tr>
         </thead>
 
         {/* Table Body */}
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+        <tbody className="divide-y divide-slate-100 dark:divide-[#232732] font-medium">
           {payments.map((p) => {
             const isClientInflow = p.paymentType === 'client_payment';
 
             return (
               <tr
                 key={p.id}
-                className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                className="group hover:bg-[#F7F8FA] dark:hover:bg-[#1A1E26] transition-colors"
               >
                 {/* 1. Transaction Ref & Verification */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="flex items-start gap-2.5">
                     <div
                       className={`p-2 rounded-xl mt-0.5 border ${
                         isClientInflow
                           ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/40'
-                          : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800/40'
+                          : 'bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border-[#5d87ff]/20 dark:border-[#5d87ff]/30'
                       }`}
                     >
                       {isClientInflow ? (
@@ -112,7 +112,7 @@ export const PaymentTableView: React.FC<PaymentTableViewProps> = ({
                 </td>
 
                 {/* 2. Party & Scope */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="space-y-0.5">
                     <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                       {isClientInflow ? (
@@ -122,7 +122,7 @@ export const PaymentTableView: React.FC<PaymentTableViewProps> = ({
                         </>
                       ) : (
                         <>
-                          <User className="w-3 h-3 text-indigo-500" />
+                          <User className="w-3 h-3 text-[#5d87ff] dark:text-[#5d87ff]" />
                           <span>{p.freelancerName || 'Subcontractor'}</span>
                         </>
                       )}
@@ -137,7 +137,7 @@ export const PaymentTableView: React.FC<PaymentTableViewProps> = ({
                               onNavigateToInvoice(p.invoiceId);
                             }
                           }}
-                          className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800/40 hover:underline cursor-pointer flex items-center gap-0.5"
+                          className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border border-[#5d87ff]/20 dark:border-[#5d87ff]/30 hover:underline cursor-pointer flex items-center gap-0.5"
                           title="View Linked Invoice"
                         >
                           <Receipt className="w-2.5 h-2.5" />
@@ -155,18 +155,18 @@ export const PaymentTableView: React.FC<PaymentTableViewProps> = ({
                 </td>
 
                 {/* 3. Transaction Type */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <PaymentTypeBadge type={p.paymentType} />
                 </td>
 
                 {/* 4. Amount */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="font-bold text-sm flex items-center gap-0.5">
                     <span
                       className={
                         isClientInflow
                           ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-indigo-600 dark:text-indigo-400'
+                          : 'text-[#5d87ff] dark:text-[#5d87ff]'
                       }
                     >
                       {isClientInflow ? '+' : '-'} ₹{p.amount.toLocaleString('en-IN')}
@@ -180,7 +180,7 @@ export const PaymentTableView: React.FC<PaymentTableViewProps> = ({
                 </td>
 
                 {/* 5. Method & Date */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="space-y-1">
                     <PaymentMethodBadge method={p.paymentMethod} />
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
@@ -197,12 +197,12 @@ export const PaymentTableView: React.FC<PaymentTableViewProps> = ({
                 </td>
 
                 {/* 6. Status */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <PaymentStatusBadge status={p.status} />
                 </td>
 
                 {/* 7. Actions */}
-                <td className="py-3.5 px-4 text-right">
+                <td className="py-2.5 px-3.5 text-right">
                   <div className="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100 transition-opacity">
                     {/* Receipt link */}
                     {p.receiptUrl && (

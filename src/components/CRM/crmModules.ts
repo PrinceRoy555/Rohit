@@ -127,6 +127,15 @@ export const CRM_MODULES: CrmModuleMeta[] = [
     phase: 4,
     iconName: 'Settings',
     badge: 'Live'
+  },
+  {
+    id: 'integrations',
+    label: 'Integrations & Channels',
+    category: 'Intelligence & Tools',
+    description: 'WhatsApp channel, Firebase Cloud sync, AI assistant engine & remittance channels.',
+    phase: 4,
+    iconName: 'Boxes',
+    badge: 'Live'
   }
 ];
 

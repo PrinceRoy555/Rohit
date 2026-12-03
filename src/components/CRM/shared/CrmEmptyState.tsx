@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { LucideIcon, Inbox } from 'lucide-react';
+import { CardBox } from '../template-ui/CardBox';
 
 interface CrmEmptyStateProps {
   icon?: LucideIcon;
@@ -12,20 +13,18 @@ export const CrmEmptyState: React.FC<CrmEmptyStateProps> = ({
   icon: Icon = Inbox,
   title,
   description,
-  action
+  action,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border border-dashed border-purple-200/80 dark:border-purple-900/40 bg-gradient-to-b from-purple-50/30 to-white dark:from-purple-950/10 dark:to-slate-900 shadow-2xs">
-      <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-100 to-indigo-50 dark:from-purple-950/60 dark:to-indigo-950/40 border border-purple-200/60 dark:border-purple-800/40 text-[#7c3aed] dark:text-purple-300 flex items-center justify-center mb-3.5 shadow-xs">
-        <Icon className="w-6 h-6 stroke-[2]" />
+    <CardBox className="border-dashed px-5 py-7 min-h-[168px] text-center flex flex-col items-center justify-center my-1.5 gap-2">
+      <div className="w-11 h-11 rounded-full bg-lightprimary text-primary flex items-center justify-center mb-1">
+        <Icon className="w-5 h-5" />
       </div>
-      <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 mb-1 tracking-tight">
-        {title}
-      </h3>
-      <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 max-w-sm mb-4 leading-relaxed">
+      <h3 className="text-[16px] font-semibold text-foreground">{title}</h3>
+      <p className="text-[13px] text-muted-foreground max-w-md leading-snug mb-2">
         {description}
       </p>
-      {action && <div className="mt-1">{action}</div>}
-    </div>
+      {action && <div>{action}</div>}
+    </CardBox>
   );
 };

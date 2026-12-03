@@ -27,6 +27,7 @@ import { CrmReminder } from '../../../../types/crm';
 import {
   getAllActiveRemindersWithDynamic,
   toggleReminderCompleted,
+  toggleReminderCompletedWithCloud,
   deleteStoredReminder,
   deleteReminderWithCloud,
   snoozeReminder,
@@ -36,6 +37,7 @@ import {
   subscribeCrmStore
 } from '../../../../services/crmStorageService';
 import { CrmPageHeader } from '../../shared/CrmPageHeader';
+import { CrmMetricStrip } from '../../shared/CrmMetricStrip';
 
 interface RemindersModuleProps {
   onNavigateToModule?: (moduleId: any) => void;
@@ -121,8 +123,11 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
   }, [reminders, statusFilter, selectedType, selectedPriority]);
 
   // Actions
-  const handleToggle = (id: string) => {
-    toggleReminderCompleted(id);
+  const handleToggle = async (id: string) => {
+    const res = await toggleReminderCompletedWithCloud(id);
+    if (!res.success) {
+      alert(res.error || 'Failed to update reminder status in cloud.');
+    }
     handleRefresh();
   };
 
@@ -166,11 +171,11 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
   const getTypeIcon = (type: CrmReminder['type']) => {
     switch (type) {
       case 'invoice_due':
-        return <Receipt className="w-3.5 h-3.5 text-violet-500" />;
+        return <Receipt className="w-3.5 h-3.5 text-[#5d87ff] dark:text-[#5d87ff]" />;
       case 'lead_followup':
         return <User className="w-3.5 h-3.5 text-blue-500" />;
       case 'project_deadline':
-        return <FolderKanban className="w-3.5 h-3.5 text-indigo-500" />;
+        return <FolderKanban className="w-3.5 h-3.5 text-[#5d87ff] dark:text-[#5d87ff]" />;
       case 'freelancer_task':
         return <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />;
       default:
@@ -189,8 +194,8 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
           <div className="flex items-center gap-2.5">
             <button
               onClick={handleRefresh}
-              className={`p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer shadow-2xs ${
-                isRefreshing ? 'animate-spin text-[#7c3aed]' : ''
+              className={`p-2.5 rounded-xl border border-[#dfe5ef] dark:border-[#232732] bg-white dark:bg-[#1c2536] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer ${
+                isRefreshing ? 'animate-spin text-[#5d87ff] dark:text-[#5d87ff]' : ''
               }`}
               title="Refresh Agenda"
             >
@@ -199,7 +204,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
 
             <button
               onClick={() => setIsAddModalOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-purple-600/20 flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+              className="px-4 py-2.5 rounded-xl bg-[#5d87ff] hover:bg-[#012CA3] dark:bg-[#5d87ff] dark:hover:bg-[#1D5AE0] text-white text-xs font-bold shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Create Reminder</span>
@@ -208,101 +213,18 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
         }
       />
 
-      {/* 2. Notification System Disclosure Banner */}
-      <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-400 shadow-2xs">
-        <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-[#7c3aed] dark:text-purple-300 border border-purple-200 dark:border-purple-800 shrink-0 mt-0.5 shadow-2xs">
-          <Info className="w-4 h-4" />
-        </div>
-        <div>
-          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>In-Browser Active Notification Engine</span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold">
-              Active CRM Session
-            </span>
-          </div>
-          <p className="mt-0.5 text-[11px] leading-relaxed">
-            Dynamic alerts are synthesized in real-time from your active Invoices, Leads, Projects, and Tasks. Notifications trigger while the CRM portal is open. To prevent false claims, background OS daemon polling when the browser is terminated is not operated without dedicated server daemon infrastructure.
-          </p>
-        </div>
-      </div>
+      {/* 2. Consolidated Alert Strip */}
+      <CrmMetricStrip
+        items={[
+          { label: 'Overdue & Critical', value: kpis.overdue, accent: kpis.overdue > 0 ? 'rose' : 'default', icon: AlertCircle },
+          { label: 'Due Today', value: kpis.dueToday, accent: kpis.dueToday > 0 ? 'amber' : 'default', icon: Calendar },
+          { label: 'Upcoming (7d)', value: kpis.upcoming, accent: 'blue', icon: Clock },
+          { label: 'Completed', value: kpis.completed, accent: 'emerald', icon: CheckCircle2 },
+        ]}
+      />
 
-      {/* 3. KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Overdue Alerts */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Overdue & Critical
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-rose-600 dark:text-rose-400 mt-1 tracking-tight">
-              {kpis.overdue}
-            </div>
-            <div className="text-[11px] text-rose-600/80 font-medium mt-0.5">
-              Requires immediate action
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/40 flex items-center justify-center shadow-2xs">
-            <Flame className="w-5 h-5 stroke-[2.2] animate-pulse" />
-          </div>
-        </div>
-
-        {/* KPI 2: Today's Action Items */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Due Today
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-amber-600 dark:text-amber-400 mt-1 tracking-tight">
-              {kpis.dueToday}
-            </div>
-            <div className="text-[11px] text-amber-600/80 font-medium mt-0.5">
-              Scheduled for today
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/40 flex items-center justify-center shadow-2xs">
-            <Clock className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        {/* KPI 3: Upcoming Deadlines */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Upcoming Horizon
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-blue-600 dark:text-blue-400 mt-1 tracking-tight">
-              {kpis.upcoming}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
-              Next 7 days pipeline
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 flex items-center justify-center shadow-2xs">
-            <Calendar className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        {/* KPI 4: Cleared / Completed */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Completed Tasks
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-emerald-600 dark:text-emerald-400 mt-1 tracking-tight">
-              {kpis.completed}
-            </div>
-            <div className="text-[11px] text-emerald-600/80 font-medium mt-0.5">
-              Resolved reminders
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shadow-2xs">
-            <CheckCircle2 className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Toolbar: Filter by Category, Priority & Status */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between flex-wrap gap-3">
+      {/* 3. Toolbar: Filter by Category, Priority & Status */}
+      <div className="px-3 py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] flex items-center justify-between flex-wrap gap-2.5">
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Status Tabs */}
           <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
@@ -310,7 +232,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
               onClick={() => setStatusFilter('pending')}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 statusFilter === 'pending'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-[#1c2536] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -320,7 +242,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
               onClick={() => setStatusFilter('completed')}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 statusFilter === 'completed'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-[#1c2536] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -330,7 +252,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
               onClick={() => setStatusFilter('all')}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 statusFilter === 'all'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  ? 'bg-white dark:bg-[#1c2536] text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -342,13 +264,19 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
           <select
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer"
+            className="px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 cursor-pointer"
           >
             <option value="all">All Categories</option>
             <option value="lead_followup">Lead Follow-ups</option>
-            <option value="invoice_due">Invoice Payments Due</option>
-            <option value="project_deadline">Project Milestones</option>
-            <option value="freelancer_task">Tasks Due</option>
+            <option value="quotation_followup">Quotation Follow-ups</option>
+            <option value="invoice_due">Client Payments Due</option>
+            <option value="project_deadline">Project Deadlines</option>
+            <option value="freelancer_task">Freelancer Tasks Due</option>
+            <option value="client_approval">Client Approvals</option>
+            <option value="domain_renewal">Domain Renewals</option>
+            <option value="subscription_renewal">Subscription Renewals</option>
+            <option value="recurring_project">Recurring Projects</option>
+            <option value="meeting">Meetings & Calls</option>
             <option value="general">General Reminders</option>
           </select>
 
@@ -356,7 +284,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
           <select
             value={selectedPriority}
             onChange={(e) => setSelectedPriority(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer"
+            className="px-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 cursor-pointer"
           >
             <option value="all">All Priorities</option>
             <option value="urgent">Urgent</option>
@@ -373,7 +301,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
 
       {/* 5. Reminders List View */}
       {filteredReminders.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500">
+        <div className="p-12 text-center rounded-xl bg-white dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] text-slate-500">
           <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
           <h4 className="text-sm font-bold text-slate-900 dark:text-white">
             All Clear! No Pending Reminders
@@ -398,7 +326,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
                     ? 'bg-rose-50/20 dark:bg-rose-950/10 border-rose-200 dark:border-rose-900/50 shadow-xs'
                     : isToday
                     ? 'bg-amber-50/20 dark:bg-amber-950/10 border-amber-200 dark:border-amber-900/50 shadow-xs'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs'
+                    : 'bg-white dark:bg-[#1c2536] border-[#dfe5ef] dark:border-[#232732] shadow-xs'
                 }`}
               >
                 {/* Checkbox & Content */}
@@ -444,7 +372,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
                       </span>
 
                       {rem.isDynamic && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/40 font-mono">
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border border-[#5d87ff]/20 dark:border-[#5d87ff]/30 font-mono">
                           Auto-Synced
                         </span>
                       )}
@@ -511,6 +439,13 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
                       >
                         +3 Days
                       </button>
+                      <button
+                        onClick={() => handleSnooze(rem.id, 7)}
+                        className="px-2 py-1 rounded-lg text-[10px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+                        title="Snooze 7 Days"
+                      >
+                        +7 Days
+                      </button>
                     </div>
                   )}
 
@@ -533,10 +468,10 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
       {/* 6. Add Custom Reminder Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+          <div className="relative w-full max-w-lg bg-white dark:bg-[#1c2536] rounded-xl shadow-2xl border border-[#dfe5ef] dark:border-[#232732] overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#dfe5ef] dark:border-[#232732] flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 border border-violet-200 dark:border-violet-800">
+                <div className="p-2 rounded-xl bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border border-[#5d87ff]/20 dark:border-[#5d87ff]/30">
                   <Bell className="w-4 h-4" />
                 </div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -562,7 +497,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. Call Rajesh on Instagram Brand Reel quotation"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -574,12 +509,18 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
                   <select
                     value={newType}
                     onChange={(e) => setNewType(e.target.value as any)}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   >
                     <option value="lead_followup">Lead Follow-up</option>
-                    <option value="invoice_due">Invoice Payment Due</option>
-                    <option value="project_deadline">Project Milestone</option>
-                    <option value="freelancer_task">Subcontractor Task</option>
+                    <option value="quotation_followup">Quotation Follow-up</option>
+                    <option value="invoice_due">Client Payment / Invoice Due</option>
+                    <option value="project_deadline">Project Delivery / Milestone</option>
+                    <option value="freelancer_task">Freelancer Payout / Task</option>
+                    <option value="client_approval">Client Approval Pending</option>
+                    <option value="domain_renewal">Domain Renewal</option>
+                    <option value="subscription_renewal">Software / Hosting Renewal</option>
+                    <option value="recurring_project">Recurring Project</option>
+                    <option value="meeting">Scheduled Call / Meeting</option>
                     <option value="general">General Studio Agenda</option>
                   </select>
                 </div>
@@ -593,7 +534,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
                     required
                     value={newTargetDate}
                     onChange={(e) => setNewTargetDate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   />
                 </div>
               </div>
@@ -610,7 +551,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
                       onClick={() => setNewPriority(p)}
                       className={`py-1.5 text-[11px] font-bold rounded-xl border uppercase transition-all ${
                         newPriority === p
-                          ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
+                          ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white border-[#5d87ff] dark:border-[#5d87ff] shadow-sm'
                           : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
                       }`}
                     >
@@ -629,7 +570,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
                   placeholder="Additional reference numbers, links or phone details..."
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 resize-none"
                 />
               </div>
 
@@ -643,7 +584,7 @@ export const RemindersModule: React.FC<RemindersModuleProps> = ({ onNavigateToMo
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold rounded-xl bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-500/20"
+                  className="px-5 py-2 text-xs font-bold rounded-xl bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white shadow-md"
                 >
                   Save Reminder
                 </button>

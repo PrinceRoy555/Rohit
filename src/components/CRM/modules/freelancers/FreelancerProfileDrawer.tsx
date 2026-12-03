@@ -9,6 +9,7 @@ import {
 import {
   saveStoredFreelancer,
   saveFreelancerWithCloud,
+  updateFreelancerStatusWithCloud,
   deleteStoredFreelancer,
   deleteFreelancerWithCloud,
   addFreelancerActivity,
@@ -105,6 +106,15 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
     setRelatedData(getFreelancerRelatedData(freelancer.id));
   }, [freelancer]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   const refreshData = (updated: CrmFreelancer) => {
     setCurrentFreelancer(updated);
     setRelatedData(getFreelancerRelatedData(updated.id));
@@ -119,6 +129,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
 
   // Handle Quick Status Change
   const handleStatusChange = async (newStatus: CrmFreelancerStatus) => {
+    const prevStatus = currentFreelancer.status;
     setCurrentFreelancer((prev) => ({ ...prev, status: newStatus }));
     addFreelancerActivity(currentFreelancer.id, {
       type: 'status_change',
@@ -127,17 +138,17 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
     });
 
     try {
-      const res = await saveFreelancerWithCloud({
-        id: currentFreelancer.id,
-        name: currentFreelancer.name,
-        phone: currentFreelancer.phone,
-        status: newStatus
-      });
-      if (res && res.freelancer) {
+      const res = await updateFreelancerStatusWithCloud(currentFreelancer.id, newStatus);
+      if (res && res.success && res.freelancer) {
         refreshData(res.freelancer);
+      } else {
+        setCurrentFreelancer((prev) => ({ ...prev, status: prevStatus }));
+        alert(res?.error || 'Failed to update freelancer status in cloud database.');
       }
-    } catch (err) {
+    } catch (err: any) {
+      setCurrentFreelancer((prev) => ({ ...prev, status: prevStatus }));
       console.error('Failed to update freelancer status in cloud:', err);
+      alert(err.message || 'Failed to update freelancer status in cloud.');
     }
   };
 
@@ -287,14 +298,14 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800 animate-slide-left overflow-hidden"
+        className="w-full max-w-2xl bg-white dark:bg-[#1c2536] h-full shadow-2xl flex flex-col border-l border-[#dfe5ef] dark:border-[#232732] animate-slide-left overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
-        <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="p-6 border-b border-[#dfe5ef] dark:border-[#232732] bg-slate-50/50 dark:bg-slate-900/50">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-lg shadow-md">
+              <div className="w-12 h-12 rounded-2xl bg-[#5d87ff] dark:bg-[#5d87ff] text-white flex items-center justify-center font-bold text-lg shadow-md">
                 {currentFreelancer.name.charAt(0).toUpperCase()}
               </div>
               <div>
@@ -316,7 +327,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
               {onEditFreelancer && (
                 <button
                   onClick={() => onEditFreelancer(currentFreelancer)}
-                  className="p-2 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                  className="p-2 text-slate-500 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:text-slate-400 dark:hover:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
                   title="Edit Freelancer Profile"
                 >
                   <Edit className="w-4 h-4" />
@@ -368,9 +379,9 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                 href={currentFreelancer.portfolioUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-medium rounded-xl transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-[#5d87ff] dark:text-[#5d87ff] text-xs font-medium rounded-xl transition-colors"
               >
-                <Globe className="w-3.5 h-3.5 text-indigo-500" />
+                <Globe className="w-3.5 h-3.5 text-[#5d87ff] dark:text-[#5d87ff]" />
                 <span>Portfolio</span>
                 <ExternalLink className="w-3 h-3 ml-0.5 opacity-60" />
               </a>
@@ -412,20 +423,20 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
               </p>
             </div>
             <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 text-center">
-              <span className="text-[10px] font-semibold uppercase text-indigo-600 dark:text-indigo-400">Tasks</span>
-              <p className="text-xs font-bold text-indigo-700 dark:text-indigo-300 mt-0.5">
+              <span className="text-[10px] font-semibold uppercase text-[#5d87ff] dark:text-[#5d87ff]">Tasks</span>
+              <p className="text-xs font-bold text-[#5d87ff] dark:text-[#5d87ff] mt-0.5">
                 {computed.completedTasksCount}/{computed.totalAssignedTasks}
               </p>
             </div>
           </div>
 
           {/* Tabs Navigation */}
-          <div className="flex border-b border-slate-200 dark:border-slate-800 mt-4 -mb-6">
+          <div className="flex border-b border-[#dfe5ef] dark:border-[#232732] mt-4 -mb-6">
             <button
               onClick={() => setActiveTab('overview')}
               className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors ${
                 activeTab === 'overview'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
@@ -435,7 +446,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
               onClick={() => setActiveTab('assignments')}
               className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1 ${
                 activeTab === 'assignments'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
@@ -448,7 +459,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
               onClick={() => setActiveTab('submissions')}
               className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1 ${
                 activeTab === 'submissions'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
@@ -461,7 +472,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
               onClick={() => setActiveTab('payouts')}
               className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors flex items-center gap-1 ${
                 activeTab === 'payouts'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
@@ -474,7 +485,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
               onClick={() => setActiveTab('timeline')}
               className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors ${
                 activeTab === 'timeline'
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                  ? 'border-[#5d87ff] dark:border-[#5d87ff] text-[#5d87ff] dark:text-[#5d87ff]'
                   : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
@@ -497,7 +508,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                   {(currentFreelancer.skills || []).map((skill) => (
                     <span
                       key={skill}
-                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60"
+                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border border-[#5d87ff]/20 dark:border-[#5d87ff]/30"
                     >
                       {skill}
                     </span>
@@ -553,7 +564,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                 </h4>
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-[#5d87ff] dark:text-[#5d87ff] flex items-center justify-center">
                       <CreditCard className="w-4 h-4" />
                     </div>
                     <div>
@@ -594,7 +605,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                 <button
                   type="button"
                   onClick={() => setShowTaskForm(!showTaskForm)}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition-colors"
+                  className="px-3 py-1.5 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Assign Task</span>
@@ -605,11 +616,11 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
               {showTaskForm && (
                 <form
                   onSubmit={handleAssignTask}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-indigo-500/30 space-y-3 animate-scale-up"
+                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-[#5d87ff] dark:border-[#5d87ff]/30 space-y-3 animate-scale-up"
                 >
                   <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
                     <h5 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#5d87ff] dark:text-[#5d87ff]" />
                       <span>Assign New Task to {currentFreelancer.name}</span>
                     </h5>
                     <button
@@ -630,7 +641,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                       value={taskTitle}
                       onChange={(e) => setTaskTitle(e.target.value)}
                       placeholder="e.g. Color grade 4K Commercial Cut"
-                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       required
                     />
                   </div>
@@ -643,7 +654,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                       <select
                         value={taskPriority}
                         onChange={(e) => setTaskPriority(e.target.value as any)}
-                        className="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                        className="w-full px-2 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       >
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>
@@ -660,7 +671,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                         type="date"
                         value={taskDueDate}
                         onChange={(e) => setTaskDueDate(e.target.value)}
-                        className="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                        className="w-full px-2 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       />
                     </div>
                   </div>
@@ -675,7 +686,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                     </button>
                     <button
                       type="submit"
-                      className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg"
+                      className="px-3 py-1 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white text-xs font-semibold rounded-lg"
                     >
                       Create Assignment
                     </button>
@@ -729,9 +740,9 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                           task.status === 'completed'
                             ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
                             : task.status === 'in_progress'
-                            ? 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20'
+                            ? 'bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-[#5d87ff] dark:text-[#5d87ff] border-[#5d87ff] dark:border-[#5d87ff]/20'
                             : task.status === 'review'
-                            ? 'bg-purple-500/10 text-purple-600 border-purple-500/20'
+                            ? 'bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-[#5d87ff] dark:text-[#5d87ff] border-[#5d87ff] dark:border-[#5d87ff]/20'
                             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300'
                         }`}
                       >
@@ -763,7 +774,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                           <p className="text-xs font-bold text-slate-900 dark:text-white">{proj.title}</p>
                           <p className="text-[11px] text-slate-500">Client: {proj.clientName}</p>
                         </div>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff]">
                           {proj.status.replace('_', ' ')}
                         </span>
                       </div>
@@ -787,7 +798,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                 <button
                   type="button"
                   onClick={() => setShowSubmissionForm(!showSubmissionForm)}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition-colors"
+                  className="px-3 py-1.5 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Record Submission</span>
@@ -798,11 +809,11 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
               {showSubmissionForm && (
                 <form
                   onSubmit={handleRecordSubmission}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-indigo-500/30 space-y-3 animate-scale-up"
+                  className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-[#5d87ff] dark:border-[#5d87ff]/30 space-y-3 animate-scale-up"
                 >
                   <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
                     <h5 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#5d87ff] dark:text-[#5d87ff]" />
                       <span>Log Freelancer Deliverable URL</span>
                     </h5>
                     <button
@@ -823,7 +834,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                       value={subTaskTitle}
                       onChange={(e) => setSubTaskTitle(e.target.value)}
                       placeholder="e.g. 4K Commercial Video Cut V2"
-                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       required
                     />
                   </div>
@@ -837,7 +848,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                       value={subUrl}
                       onChange={(e) => setSubUrl(e.target.value)}
                       placeholder="https://frame.io/... or https://drive.google.com/..."
-                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       required
                     />
                   </div>
@@ -853,7 +864,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                         max="20"
                         value={subRevisionRound}
                         onChange={(e) => setSubRevisionRound(Number(e.target.value))}
-                        className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       />
                     </div>
 
@@ -864,7 +875,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                       <select
                         value={subStatus}
                         onChange={(e) => setSubStatus(e.target.value as any)}
-                        className="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                        className="w-full px-2 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       >
                         <option value="pending_review">Pending Review</option>
                         <option value="approved">Approved</option>
@@ -882,7 +893,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                       value={subNotes}
                       onChange={(e) => setSubNotes(e.target.value)}
                       placeholder="Notes on color passes, audio sync, client feedback..."
-                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                     />
                   </div>
 
@@ -897,7 +908,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                     <button
                       type="submit"
                       disabled={isSavingSub}
-                      className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg"
+                      className="px-3 py-1 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white text-xs font-semibold rounded-lg"
                     >
                       Save Submission
                     </button>
@@ -924,7 +935,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                             <h5 className="text-xs font-bold text-slate-900 dark:text-white">
                               {sub.taskTitle || 'Project Deliverable'}
                             </h5>
-                            <span className="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-[#5d87ff] dark:text-[#5d87ff] text-[10px] font-bold">
                               Round {sub.revisionRound}
                             </span>
                           </div>
@@ -938,7 +949,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                             ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
                             : sub.status === 'revision_requested'
                             ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
-                            : 'bg-purple-500/10 text-purple-600 border-purple-500/20'
+                            : 'bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-[#5d87ff] dark:text-[#5d87ff] border-[#5d87ff] dark:border-[#5d87ff]/20'
                         }`}>
                           {sub.status === 'approved'
                             ? 'Approved'
@@ -954,7 +965,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                           href={sub.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
+                          className="inline-flex items-center gap-1.5 text-xs text-[#5d87ff] dark:text-[#5d87ff] font-semibold hover:underline"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           <span className="truncate max-w-md">{sub.url}</span>
@@ -962,7 +973,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                       </div>
 
                       {sub.notes && (
-                        <p className="text-xs text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                        <p className="text-xs text-slate-600 dark:text-slate-400 bg-white dark:bg-[#1c2536] p-2.5 rounded-xl border border-[#dfe5ef] dark:border-[#232732]">
                           {sub.notes}
                         </p>
                       )}
@@ -979,7 +990,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
               {/* Financial Summary Card */}
               <div className="p-5 rounded-2xl bg-gradient-to-r from-slate-900 to-indigo-950 text-white border border-slate-800 shadow-md">
                 <div className="flex items-center justify-between mb-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-400">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#5d87ff] dark:text-[#5d87ff]">
                     Payment Ledger
                   </h4>
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
@@ -1068,7 +1079,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                         value={payoutAmount}
                         onChange={(e) => setPayoutAmount(e.target.value === '' ? '' : Number(e.target.value))}
                         placeholder="e.g. 12000"
-                        className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                         required
                       />
                     </div>
@@ -1080,7 +1091,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                       <select
                         value={payoutMethod}
                         onChange={(e) => setPayoutMethod(e.target.value as any)}
-                        className="w-full px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                        className="w-full px-2 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       >
                         <option value="UPI">UPI</option>
                         <option value="Bank Transfer">Bank Transfer (IMPS/NEFT)</option>
@@ -1099,7 +1110,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                         value={payoutRef}
                         onChange={(e) => setPayoutRef(e.target.value)}
                         placeholder="UPI/2026/..."
-                        className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       />
                     </div>
 
@@ -1112,7 +1123,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                         value={payoutNotes}
                         onChange={(e) => setPayoutNotes(e.target.value)}
                         placeholder="e.g. Milestone 1 cut complete"
-                        className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
                       />
                     </div>
                   </div>
@@ -1188,7 +1199,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                     onClick={() => setNewNoteType('note')}
                     className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
                       newNoteType === 'note'
-                        ? 'bg-indigo-600 text-white'
+                        ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                   >
@@ -1199,7 +1210,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                     onClick={() => setNewNoteType('call')}
                     className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
                       newNoteType === 'call'
-                        ? 'bg-indigo-600 text-white'
+                        ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                   >
@@ -1210,7 +1221,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                     onClick={() => setNewNoteType('whatsapp')}
                     className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
                       newNoteType === 'whatsapp'
-                        ? 'bg-indigo-600 text-white'
+                        ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                   >
@@ -1224,12 +1235,12 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                     onChange={(e) => setNewNoteContent(e.target.value)}
                     rows={2}
                     placeholder={`Log a ${newNoteType} with ${currentFreelancer.name}...`}
-                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   />
                   <button
                     type="submit"
                     disabled={isAddingNote || !newNoteContent.trim()}
-                    className="absolute right-2.5 bottom-2.5 px-3 py-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors"
+                    className="absolute right-2.5 bottom-2.5 px-3 py-1 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors"
                   >
                     <Send className="w-3 h-3" />
                     <span>Post</span>
@@ -1249,7 +1260,7 @@ export const FreelancerProfileDrawer: React.FC<FreelancerProfileDrawerProps> = (
                   <div className="space-y-3 relative before:absolute before:inset-0 before:left-3.5 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
                     {(currentFreelancer.activities || []).map((act) => (
                       <div key={act.id} className="flex items-start gap-3 relative">
-                        <div className="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border-2 border-white dark:border-slate-900 shadow-sm z-10">
+                        <div className="w-7 h-7 rounded-full bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:bg-indigo-950 text-[#5d87ff] dark:text-[#5d87ff] flex items-center justify-center shrink-0 border-2 border-white dark:border-slate-900 shadow-sm z-10">
                           {act.type === 'call' ? (
                             <Phone className="w-3.5 h-3.5" />
                           ) : act.type === 'whatsapp' ? (

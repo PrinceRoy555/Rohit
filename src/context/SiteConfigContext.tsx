@@ -32,6 +32,24 @@ interface SiteConfigContextType {
 const SiteConfigContext = createContext<SiteConfigContextType | undefined>(undefined);
 
 /**
+ * Strip legacy public GitHub references from dynamic site branding configurations
+ * without mutating backend Firestore records.
+ */
+function sanitizePublicSiteConfig(cfg: SiteConfig): SiteConfig {
+  if (!cfg?.branding?.socials) return cfg;
+  return {
+    ...cfg,
+    branding: {
+      ...cfg.branding,
+      socials: cfg.branding.socials.filter((item) => {
+        const signature = `${item.name || ''} ${item.url || ''} ${item.icon || ''} ${item.label || ''}`.toLowerCase();
+        return !signature.includes('github');
+      })
+    }
+  };
+}
+
+/**
  * Helper to apply dynamic Brand CSS variables to document root.
  * Mode tokens (surfaces, backgrounds, text colors, card colors, borders) are strictly
  * managed by CSS semantic variables for Light & Dark mode ([data-theme="light"] and [data-theme="dark"]).
@@ -119,7 +137,7 @@ export const SiteConfigProvider: React.FC<{ children: ReactNode }> = ({ children
         // Fetch draft if logged in
         const draftRes = await fetchDraftSiteConfig();
         if (draftRes.success && draftRes.config) {
-          setDraftConfig(draftRes.config);
+          setDraftConfig(sanitizePublicSiteConfig(draftRes.config));
           setHasUnpublishedChanges(Boolean(draftRes.hasUnpublishedChanges));
         }
       }
@@ -127,9 +145,10 @@ export const SiteConfigProvider: React.FC<{ children: ReactNode }> = ({ children
       // Fetch public live config
       const publicRes = await fetchPublicSiteConfig();
       if (publicRes.success && publicRes.config) {
-        setConfig(publicRes.config);
+        const cleanConfig = sanitizePublicSiteConfig(publicRes.config);
+        setConfig(cleanConfig);
         if (!getAdminToken()) {
-          setDraftConfig(publicRes.config);
+          setDraftConfig(cleanConfig);
         }
       }
     } catch (err: any) {

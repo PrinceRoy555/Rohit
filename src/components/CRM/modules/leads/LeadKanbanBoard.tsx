@@ -1,6 +1,10 @@
 import React from 'react';
 import { CrmLead, LeadPipelineStage } from '../../../../types/crm';
-import { updateLeadPipelineStage, normalizePhoneNumber } from '../../../../services/crmStorageService';
+import {
+  updateLeadPipelineStage,
+  updateLeadStatusWithCloud,
+  normalizePhoneNumber
+} from '../../../../services/crmStorageService';
 import { LeadStatusBadge, getStatusMeta } from './LeadStatusBadge';
 import {
   MessageSquare,
@@ -22,9 +26,9 @@ interface LeadKanbanBoardProps {
 
 const STAGES: { id: LeadPipelineStage; label: string; dot: string; border: string; bg: string }[] = [
   { id: 'new', label: 'New Inquiries', dot: 'bg-blue-500', border: 'border-blue-500/20', bg: 'bg-blue-500/5' },
-  { id: 'contacted', label: 'Contacted', dot: 'bg-indigo-500', border: 'border-indigo-500/20', bg: 'bg-indigo-500/5' },
+  { id: 'contacted', label: 'Contacted', dot: 'bg-indigo-500', border: 'border-[#5d87ff] dark:border-[#5d87ff]/20', bg: 'bg-indigo-500/5' },
   { id: 'follow_up', label: 'Follow-up Due', dot: 'bg-amber-500', border: 'border-amber-500/20', bg: 'bg-amber-500/5' },
-  { id: 'qualified', label: 'Qualified', dot: 'bg-purple-500', border: 'border-purple-500/20', bg: 'bg-purple-500/5' },
+  { id: 'qualified', label: 'Qualified', dot: 'bg-purple-500', border: 'border-[#5d87ff] dark:border-[#5d87ff]/20', bg: 'bg-purple-500/5' },
   { id: 'won', label: 'Won / Converted', dot: 'bg-emerald-500', border: 'border-emerald-500/20', bg: 'bg-emerald-500/5' },
   { id: 'lost', label: 'Lost / Closed', dot: 'bg-rose-500', border: 'border-rose-500/20', bg: 'bg-rose-500/5' }
 ];
@@ -34,7 +38,7 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
   onSelectLead,
   onRefresh
 }) => {
-  const handleMoveStage = (leadId: string, currentStage: LeadPipelineStage, direction: 'prev' | 'next', e: React.MouseEvent) => {
+  const handleMoveStage = async (leadId: string, currentStage: LeadPipelineStage, direction: 'prev' | 'next', e: React.MouseEvent) => {
     e.stopPropagation();
     const stageIds = STAGES.map((s) => s.id);
     const currentIndex = stageIds.indexOf(currentStage);
@@ -42,7 +46,10 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
 
     const nextIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
     if (nextIndex >= 0 && nextIndex < stageIds.length) {
-      updateLeadPipelineStage(leadId, stageIds[nextIndex]);
+      const res = await updateLeadStatusWithCloud(leadId, stageIds[nextIndex]);
+      if (!res.success) {
+        alert(res.error || 'Failed to update lead stage in cloud.');
+      }
       if (onRefresh) onRefresh();
     }
   };
@@ -58,10 +65,10 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
           return (
             <div
               key={col.id}
-              className="flex-1 min-w-[280px] max-w-[320px] rounded-2xl bg-slate-100/60 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 p-3 flex flex-col"
+              className="flex-1 min-w-[280px] max-w-[320px] rounded-2xl bg-slate-100/60 dark:bg-slate-900/60 border border-[#dfe5ef] dark:border-[#232732] p-3 flex flex-col"
             >
               {/* Column Header */}
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#dfe5ef] dark:border-[#232732]">
                 <div className="flex items-center gap-2">
                   <span className={`w-2.5 h-2.5 rounded-full ${col.dot}`} />
                   <h3 className="font-bold text-xs text-slate-800 dark:text-slate-200 tracking-wide uppercase">
@@ -92,11 +99,11 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
                       <div
                         key={lead.id}
                         onClick={() => onSelectLead(lead)}
-                        className="group p-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/60 shadow-sm hover:shadow-md hover:border-indigo-500/50 dark:hover:border-indigo-500/50 cursor-pointer transition relative"
+                        className="group p-3.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/60 shadow-sm hover:border-[#5d87ff] dark:border-[#5d87ff]/50 dark:hover:border-[#5d87ff] dark:border-[#5d87ff]/50 cursor-pointer transition relative"
                       >
                         {/* Top: Name & Priority */}
                         <div className="flex items-start justify-between gap-2 mb-1.5">
-                          <h4 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition line-clamp-1">
+                          <h4 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-[#5d87ff] dark:group-hover:text-[#5d87ff] transition line-clamp-1">
                             {lead.name}
                           </h4>
                           {lead.priority && (
@@ -124,7 +131,7 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
 
                         {/* Service & Budget Tags */}
                         <div className="flex items-center gap-1.5 flex-wrap mb-2 text-[11px]">
-                          <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium truncate max-w-[170px]">
+                          <span className="px-2 py-0.5 rounded-md bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] font-medium truncate max-w-[170px]">
                             {lead.service || 'Creative Project'}
                           </span>
                           {(lead.budget || lead.budgetRange) && (

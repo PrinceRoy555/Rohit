@@ -18,6 +18,7 @@ import {
 import { PaymentTableView } from './PaymentTableView';
 import { RecordPaymentModal } from './RecordPaymentModal';
 import { CrmPageHeader } from '../../shared/CrmPageHeader';
+import { CrmMetricStrip } from '../../shared/CrmMetricStrip';
 import { CrmLoadingState } from '../../shared/CrmLoadingState';
 import { CrmEmptyState } from '../../shared/CrmEmptyState';
 import {
@@ -239,8 +240,8 @@ export const PaymentsModule: React.FC<PaymentsModuleProps> = ({ onNavigateToModu
           <div className="flex items-center gap-2.5">
             <button
               onClick={handleRefresh}
-              className={`p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer shadow-2xs ${
-                isRefreshing ? 'animate-spin text-[#7c3aed]' : ''
+              className={`p-2.5 rounded-xl border border-[#dfe5ef] dark:border-[#232732] bg-white dark:bg-[#1c2536] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer ${
+                isRefreshing ? 'animate-spin text-[#5d87ff] dark:text-[#5d87ff]' : ''
               }`}
               title="Refresh ledger"
             >
@@ -249,7 +250,7 @@ export const PaymentsModule: React.FC<PaymentsModuleProps> = ({ onNavigateToModu
 
             <button
               onClick={handleExportCsv}
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="px-3.5 py-2.5 rounded-xl border border-[#dfe5ef] dark:border-[#232732] bg-white dark:bg-[#1c2536] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Export as CSV"
             >
               <Download className="w-3.5 h-3.5 text-slate-500" />
@@ -261,7 +262,7 @@ export const PaymentsModule: React.FC<PaymentsModuleProps> = ({ onNavigateToModu
                 setDefaultPaymentType('client_payment');
                 setIsRecordModalOpen(true);
               }}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-purple-600/20 flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+              className="px-4 py-2.5 rounded-xl bg-[#5d87ff] hover:bg-[#012CA3] dark:bg-[#5d87ff] dark:hover:bg-[#1D5AE0] text-white text-xs font-bold shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Record Transaction</span>
@@ -270,87 +271,42 @@ export const PaymentsModule: React.FC<PaymentsModuleProps> = ({ onNavigateToModu
         }
       />
 
-      {/* 2. KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Collected Inflows */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Total Client Collections
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-emerald-600 dark:text-emerald-400 mt-1 tracking-tight">
-              +₹{kpis.totalCollected.toLocaleString('en-IN')}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
-              {kpis.clientCount} cleared client remittances
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shadow-2xs">
-            <ArrowDownLeft className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
+      {/* 2. Stripe Financial Summary Strip */}
+      <CrmMetricStrip
+        items={[
+          {
+            label: 'Client Collections',
+            value: kpis.totalCollected > 0 ? `+₹${Math.round(kpis.totalCollected).toLocaleString('en-IN')}` : '₹0',
+            hint: `${kpis.clientCount} inflows`,
+            accent: 'emerald',
+            icon: ArrowDownLeft,
+          },
+          {
+            label: 'Freelancer Payouts',
+            value: kpis.totalFreelancerPayouts > 0 ? `-₹${Math.round(kpis.totalFreelancerPayouts).toLocaleString('en-IN')}` : '₹0',
+            hint: `${kpis.payoutCount} payouts`,
+            accent: 'blue',
+            icon: ArrowUpRight,
+          },
+          {
+            label: 'Net Cashflow',
+            value:
+              kpis.netCashflow < 0
+                ? `-₹${Math.round(Math.abs(kpis.netCashflow)).toLocaleString('en-IN')}`
+                : `₹${Math.round(kpis.netCashflow || 0).toLocaleString('en-IN')}`,
+            accent: kpis.netCashflow >= 0 ? 'emerald' : 'rose',
+            icon: IndianRupee,
+          },
+          { label: 'Entries Recorded', value: kpis.transactionCount, accent: 'default', icon: CreditCard },
+        ]}
+      />
 
-        {/* KPI 2: Freelancer Payouts */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Freelancer Payouts
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-[#7c3aed] dark:text-purple-400 mt-1 tracking-tight">
-              -₹{kpis.totalFreelancerPayouts.toLocaleString('en-IN')}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
-              {kpis.payoutCount} subcontractor disbursements
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-[#7c3aed] dark:text-purple-300 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shadow-2xs">
-            <ArrowUpRight className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        {/* KPI 3: Net Cashflow */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Net Agency Cashflow
-            </div>
-            <div className={`text-2xl sm:text-[26px] font-black mt-1 tracking-tight ${kpis.netCashflow >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}`}>
-              ₹{kpis.netCashflow.toLocaleString('en-IN')}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
-              Revenue minus all costs
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shadow-2xs">
-            <TrendingUp className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        {/* KPI 4: Total Transactions */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Total Recorded Entries
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-1 tracking-tight">
-              {kpis.transactionCount}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
-              Reconciled across bank accounts
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-center shadow-2xs">
-            <CreditCard className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Toolbar */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+      {/* 3. Unified Compact Ledger Filter Bar */}
+      <div className="px-3 py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
           {/* Search Box */}
           <div className="md:col-span-4 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by UTR ref, party name, invoice #, project..."
@@ -359,7 +315,7 @@ export const PaymentsModule: React.FC<PaymentsModuleProps> = ({ onNavigateToModu
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full h-8 pl-8 pr-8 text-[12px] rounded-md bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             {searchQuery && (
               <button
@@ -490,7 +446,7 @@ export const PaymentsModule: React.FC<PaymentsModuleProps> = ({ onNavigateToModu
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-white dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] text-xs text-slate-500 dark:text-slate-400">
               <div>
                 Showing{' '}
                 <span className="font-bold text-slate-900 dark:text-white">
@@ -507,7 +463,7 @@ export const PaymentsModule: React.FC<PaymentsModuleProps> = ({ onNavigateToModu
                 <button
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors font-medium"
+                  className="px-3 py-1.5 rounded-lg border border-[#dfe5ef] dark:border-[#232732] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors font-medium"
                 >
                   Previous
                 </button>
@@ -517,7 +473,7 @@ export const PaymentsModule: React.FC<PaymentsModuleProps> = ({ onNavigateToModu
                 <button
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors font-medium"
+                  className="px-3 py-1.5 rounded-lg border border-[#dfe5ef] dark:border-[#232732] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors font-medium"
                 >
                   Next
                 </button>

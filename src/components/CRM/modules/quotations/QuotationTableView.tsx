@@ -89,23 +89,23 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
   };
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+    <div className="overflow-x-auto rounded-lg border border-[#E7E9EF] dark:border-[#21252F] bg-white dark:bg-[#1c2536]">
       <table className="w-full text-left border-collapse text-xs">
         {/* Table Header */}
         <thead>
-          <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold">
-            <th className="py-3.5 px-4">Quotation # & Scope</th>
-            <th className="py-3.5 px-4">Client</th>
-            <th className="py-3.5 px-4">Status</th>
-            <th className="py-3.5 px-4">Deliverables & Timeline</th>
-            <th className="py-3.5 px-4">Validity</th>
-            <th className="py-3.5 px-4 text-right">Total & Advance</th>
-            <th className="py-3.5 px-4 text-right">Actions</th>
+          <tr className="border-b border-[#E7E9EF] dark:border-[#21252F] bg-[#F7F8FA] dark:bg-[#1c2536] text-[10.5px] text-[#70788A] dark:text-[#727B8E] uppercase tracking-[0.06em] font-semibold">
+            <th className="py-2.5 px-3.5">Quotation # & Scope</th>
+            <th className="py-2.5 px-3.5">Client</th>
+            <th className="py-2.5 px-3.5">Status</th>
+            <th className="py-2.5 px-3.5">Deliverables & Timeline</th>
+            <th className="py-2.5 px-3.5">Validity</th>
+            <th className="py-2.5 px-3.5 text-right">Total & Advance</th>
+            <th className="py-2.5 px-3.5 text-right">Actions</th>
           </tr>
         </thead>
 
         {/* Table Body */}
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+        <tbody className="divide-y divide-slate-100 dark:divide-[#232732]">
           {quotations.map((q) => {
             const rawPhone = q.clientPhone || '';
             const digits = normalizePhoneNumber(rawPhone);
@@ -120,17 +120,17 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
               <tr
                 key={q.id}
                 onClick={() => onSelectQuotation(q)}
-                className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer group"
+                className="hover:bg-[#F7F8FA] dark:hover:bg-[#1A1E26] transition-colors cursor-pointer group"
               >
                 {/* 1. Quote Number & Project Scope */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white font-bold flex items-center justify-center shrink-0 shadow-sm text-sm">
+                    <div className="w-7 h-7 rounded-md bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-[#5d87ff] dark:text-[#5d87ff] font-semibold flex items-center justify-center shrink-0 text-xs">
                       <FileText className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                        <span className="font-mono font-semibold text-slate-900 dark:text-white group-hover:text-[#5d87ff] dark:group-hover:text-[#5d87ff] transition-colors whitespace-nowrap tabular-nums">
                           {q.quotationNumber}
                         </span>
                         {q.convertedToInvoiceId && (
@@ -151,7 +151,7 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
                 </td>
 
                 {/* 2. Client Info */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div>
                     <div className="font-semibold text-slate-800 dark:text-slate-200">
                       {q.clientName}
@@ -166,7 +166,7 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
                 </td>
 
                 {/* 3. Status Badge with Quick Switcher */}
-                <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
+                <td className="py-2.5 px-3.5" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center gap-1.5">
                     <QuotationStatusBadge status={q.status} size="sm" />
                     <select
@@ -186,7 +186,7 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
                 </td>
 
                 {/* 4. Deliverables Count & Timeline */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="space-y-1">
                     <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                       {q.items ? q.items.length : 0} line item{q.items?.length === 1 ? '' : 's'}
@@ -201,7 +201,7 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
                 </td>
 
                 {/* 5. Validity & Expiry Countdown */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="space-y-1">
                     <div className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                       {new Date(q.validUntil).toLocaleDateString('en-IN', {
@@ -215,12 +215,12 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
                 </td>
 
                 {/* 6. Total Amount & Advance */}
-                <td className="py-3.5 px-4 text-right">
+                <td className="py-2.5 px-3.5 text-right">
                   <div className="font-mono font-bold text-slate-900 dark:text-white text-sm">
                     ₹{q.totalAmount.toLocaleString('en-IN')}
                   </div>
                   {q.advanceAmount && q.advanceAmount > 0 ? (
-                    <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium mt-0.5">
+                    <div className="text-[11px] text-[#5d87ff] dark:text-[#5d87ff] font-medium mt-0.5">
                       Adv: ₹{q.advanceAmount.toLocaleString('en-IN')} ({q.advancePercentage || 50}%)
                     </div>
                   ) : (
@@ -229,7 +229,7 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
                 </td>
 
                 {/* 7. Action Icons */}
-                <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                <td className="py-2.5 px-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-end gap-1">
                     {/* Direct WhatsApp Share */}
                     <a
@@ -261,7 +261,7 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
                       type="button"
                       onClick={(e) => handleQuickDuplicate(q, e)}
                       title="Duplicate Quotation"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                     >
                       <Copy className="w-3.5 h-3.5" />
                     </button>
@@ -272,7 +272,7 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
                         type="button"
                         onClick={() => onEditQuotation(q)}
                         title="Edit Quotation"
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                       >
                         <Edit className="w-3.5 h-3.5" />
                       </button>
@@ -283,7 +283,7 @@ export const QuotationTableView: React.FC<QuotationTableViewProps> = ({
                       type="button"
                       onClick={() => onSelectQuotation(q)}
                       title="Inspect Proposal"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>

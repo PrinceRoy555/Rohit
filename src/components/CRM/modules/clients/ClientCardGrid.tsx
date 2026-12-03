@@ -41,17 +41,17 @@ export const ClientCardGrid: React.FC<ClientCardGridProps> = ({
           <div
             key={client.id}
             onClick={() => onSelectClient(client)}
-            className="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md hover:border-indigo-500/40 cursor-pointer transition flex flex-col justify-between"
+            className="group p-5 rounded-lg bg-white dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] shadow-sm hover:border-[#5d87ff] dark:border-[#5d87ff]/40 cursor-pointer transition flex flex-col justify-between"
           >
             <div>
               {/* Top Row: Avatar, Name, Status */}
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-sm flex items-center justify-center shadow-sm shrink-0">
+                  <div className="w-10 h-10 rounded-2xl bg-[#5d87ff] dark:bg-[#5d87ff] text-white font-bold text-sm flex items-center justify-center shadow-sm shrink-0">
                     {client.name.charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition flex items-center gap-1.5 line-clamp-1">
+                    <h3 className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-[#5d87ff] dark:group-hover:text-[#5d87ff] transition flex items-center gap-1.5 line-clamp-1">
                       <span>{client.name}</span>
                       {client.isDemo ? (
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
@@ -140,7 +140,7 @@ export const ClientCardGrid: React.FC<ClientCardGridProps> = ({
                   {client.tags.slice(0, 3).map((t) => (
                     <span
                       key={t}
-                      className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-medium"
+                      className="text-[10px] px-2 py-0.5 rounded-md bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] font-medium"
                     >
                       {t}
                     </span>
@@ -175,7 +175,7 @@ export const ClientCardGrid: React.FC<ClientCardGridProps> = ({
                       onEditClient(client);
                     }}
                     title="Edit Client"
-                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
+                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] transition"
                   >
                     <Edit className="w-4 h-4" />
                   </button>
@@ -183,7 +183,7 @@ export const ClientCardGrid: React.FC<ClientCardGridProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectClient(client)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-0.5 transition"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#5d87ff] dark:text-[#5d87ff] group-hover:translate-x-0.5 transition"
                 >
                   <span>Profile</span>
                   <ChevronRight className="w-3.5 h-3.5" />

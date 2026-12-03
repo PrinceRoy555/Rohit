@@ -170,8 +170,8 @@ export const SEO_ROUTES: Record<string, RouteSeoData> = {
     ]
   },
   admin: {
-    title: 'Admin Portal | Rohit Verma Portfolio',
-    description: 'Restricted administrative and CMS management portal.',
+    title: 'Rohitwork CRM — Your Business Workspace',
+    description: 'Rohitwork CRM — Restricted business workspace and agency operations portal.',
     canonicalPath: '/admin',
     noindex: true
   },
@@ -276,10 +276,48 @@ export function generateStructuredData(route: string = 'home', baseUrl: string =
 }
 
 /**
+ * Ensure canonical approved Rohitwork favicons remain intact across client-side
+ * route changes and domains without creating duplicate link elements.
+ */
+export function ensureApprovedFaviconLinks(): void {
+  if (typeof document === 'undefined') return;
+  const ensureLink = (selector: string, attrs: Record<string, string>) => {
+    let el = document.head.querySelector<HTMLLinkElement>(selector);
+    if (!el) {
+      el = document.createElement('link');
+      document.head.appendChild(el);
+    }
+    for (const [k, v] of Object.entries(attrs)) {
+      if (el.getAttribute(k) !== v) {
+        el.setAttribute(k, v);
+      }
+    }
+  };
+
+  ensureLink('link[rel="icon"][type="image/svg+xml"]', {
+    rel: 'icon',
+    type: 'image/svg+xml',
+    href: '/favicon.svg?v=3'
+  });
+  ensureLink('link[rel="icon"][sizes="32x32"]', {
+    rel: 'icon',
+    type: 'image/png',
+    sizes: '32x32',
+    href: '/favicon-32x32.png?v=3'
+  });
+  ensureLink('link[rel="apple-touch-icon"]', {
+    rel: 'apple-touch-icon',
+    sizes: '180x180',
+    href: '/apple-touch-icon.png?v=3'
+  });
+}
+
+/**
  * Safely update DOM meta tags for client-side navigation
  */
 export function updateDocumentMetadata(route: string): void {
   if (typeof document === 'undefined') return;
+  ensureApprovedFaviconLinks();
 
   const seoData = SEO_ROUTES[route] || SEO_ROUTES.home;
   const baseUrl = PRIMARY_DOMAIN;

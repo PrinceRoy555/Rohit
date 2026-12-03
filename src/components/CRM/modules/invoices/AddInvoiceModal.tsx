@@ -25,6 +25,7 @@ import {
   getStoredClients,
   getStoredProjects,
   getStoredQuotations,
+  getStoredSettings,
   saveStoredInvoice,
   saveInvoiceWithCloud,
   getNextInvoiceNumber,
@@ -41,12 +42,12 @@ interface AddInvoiceModalProps {
 }
 
 const PRESET_SERVICES = [
-  { description: '4K Commercial Master Video Edit & Sound Foley', unitPrice: 35000 },
-  { description: '3D CAD Photorealistic Modeling & Octane Renders', unitPrice: 30000 },
-  { description: 'DaVinci Resolve Cinema Master Color Grading', unitPrice: 15000 },
-  { description: 'Responsive Webflow SaaS Portal & CMS Integration', unitPrice: 45000 },
-  { description: 'Corporate Visual Identity System & Brand Guidelines', unitPrice: 30000 },
-  { description: 'Social Media 9:16 High-Conversion Reel Cutdowns (Pack of 3)', unitPrice: 18000 }
+  { description: 'Graphic Design — Marketing Banners & Promo Collateral', unitPrice: 5000 },
+  { description: 'Branding & Brand Identity — Vector Logo & Style Guide', unitPrice: 25000 },
+  { description: 'Website Design & Development — High-Performance Web App', unitPrice: 40000 },
+  { description: 'Video Editing & Color Grading — 4K ProRes Master Cut & DaVinci Grading', unitPrice: 15000 },
+  { description: 'Motion Graphics — Kinetic Typography & Broadcast Bumpers', unitPrice: 20000 },
+  { description: '3D CGI & Product Animation — Photorealistic Modeling & Renders', unitPrice: 45000 }
 ];
 
 export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
@@ -94,6 +95,15 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   const [isGstEnabled, setIsGstEnabled] = useState<boolean>(false);
   const [taxPercentage, setTaxPercentage] = useState<number>(18);
   const [notes, setNotes] = useState<string>('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   // Load clients, projects, quotations on modal open
   useEffect(() => {
@@ -151,8 +161,9 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
         setDiscountPercentage(0);
         setAdditionalCharges(0);
         setAdditionalChargesDescription('');
-        setIsGstEnabled(false);
-        setTaxPercentage(18);
+        const agencySettings = getStoredSettings();
+        setIsGstEnabled(agencySettings.isGstEnabled || false);
+        setTaxPercentage(agencySettings.defaultGstRate || 18);
         setNotes('Payment is due within 15 days of invoice date. Thank you for partnering with RohitWork Creative Studios.');
 
         // Preset Client
@@ -334,13 +345,13 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div
-        className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-4xl bg-white dark:bg-[#1c2536] rounded-xl shadow-2xl border border-[#dfe5ef] dark:border-[#232732] flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         role="dialog"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70">
+        <div className="flex items-center justify-between p-6 border-b border-[#dfe5ef] dark:border-[#232732] bg-slate-50/70 dark:bg-slate-900/70">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-[#5d87ff]/10 dark:bg-[#5d87ff]/20 text-[#5d87ff] dark:text-[#5d87ff] flex items-center justify-center font-bold border border-[#5d87ff]/15 dark:border-[#5d87ff]/30">
               <Receipt className="w-5 h-5" />
             </div>
             <div>
@@ -380,7 +391,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   required
                   value={invoiceNumber}
                   onChange={(e) => setInvoiceNumber(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl font-mono text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl font-mono text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#5d87ff] dark:text-[#5d87ff] focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -394,7 +405,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   <select
                     value={selectedClientId}
                     onChange={(e) => handleClientChange(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   >
                     <option value="">Choose Client...</option>
                     {clientsList.map((c) => (
@@ -416,7 +427,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   <select
                     value={selectedProjectId}
                     onChange={(e) => handleProjectChange(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   >
                     <option value="">No Project (Standalone Invoice)</option>
                     {projectsList.map((p) => (
@@ -441,7 +452,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   placeholder="e.g. Nexora Health Tech"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -454,7 +465,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   placeholder="e.g. Nexora Technologies Pvt Ltd"
                   value={clientCompany}
                   onChange={(e) => setClientCompany(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -467,7 +478,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   placeholder="billing@client.com"
                   value={clientEmail}
                   onChange={(e) => setClientEmail(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -480,7 +491,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   placeholder="+91 98112 23344"
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
             </div>
@@ -495,7 +506,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   type="date"
                   value={issueDate}
                   onChange={(e) => setIssueDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -507,7 +518,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -518,7 +529,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 <select
                   value={paymentTerms}
                   onChange={(e) => setPaymentTerms(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 >
                   <option value="Net 15 Days from Invoice Date">Net 15 Days</option>
                   <option value="Due on Receipt">Due on Receipt</option>
@@ -534,7 +545,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as CrmInvoiceStatus)}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 >
                   <option value="draft">Draft</option>
                   <option value="sent">Sent to Client</option>
@@ -548,7 +559,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           </div>
 
           {/* Section 2: Line Items & Rates */}
-          <div className="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div className="space-y-3 pt-3 border-t border-[#dfe5ef] dark:border-[#232732]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
@@ -561,7 +572,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               <button
                 type="button"
                 onClick={handleAddItem}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold text-xs border border-indigo-200/60 dark:border-indigo-800/60 hover:bg-indigo-100 transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-[#5d87ff] dark:text-[#5d87ff] font-semibold text-xs border border-indigo-200/60 dark:border-indigo-800/60 hover:bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 transition"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Line Item</span>
@@ -590,7 +601,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               {items.map((item, index) => (
                 <div
                   key={item.id || index}
-                  className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+                  className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-[#dfe5ef] dark:border-[#232732] flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
                 >
                   <span className="font-mono text-slate-400 font-semibold w-6 text-center shrink-0">
                     #{index + 1}
@@ -603,7 +614,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                       placeholder="Service Deliverable & Scope description..."
                       value={item.description}
                       onChange={(e) => handleItemChange(index, 'description', e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                     />
                   </div>
 
@@ -614,7 +625,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         min="1"
                         value={item.quantity}
                         onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
-                        className="w-full px-2 py-1.5 rounded-lg text-xs text-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-2 py-1.5 rounded-lg text-xs text-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                       />
                     </div>
 
@@ -626,7 +637,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                         step="100"
                         value={item.unitPrice}
                         onChange={(e) => handleItemChange(index, 'unitPrice', e.target.value)}
-                        className="w-full pl-6 pr-2 py-1.5 rounded-lg text-xs text-right font-mono bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full pl-6 pr-2 py-1.5 rounded-lg text-xs text-right font-mono bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                       />
                     </div>
 
@@ -649,7 +660,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           </div>
 
           {/* Section 3: Commercial Adjustments, Taxes & Totals */}
-          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="pt-3 border-t border-[#dfe5ef] dark:border-[#232732] grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Left Column: Surcharges, GST Toggle, and Bank Details */}
             <div className="space-y-4">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
@@ -668,7 +679,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     max="100"
                     value={discountPercentage}
                     onChange={(e) => setDiscountPercentage(parseFloat(e.target.value) || 0)}
-                    className="w-full px-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-right pr-6 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-right pr-6 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   />
                   <Percent className="w-3 h-3 absolute right-2 top-1/2 -translate-y-1/2 text-slate-400" />
                 </div>
@@ -692,7 +703,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                       step="500"
                       value={additionalCharges}
                       onChange={(e) => setAdditionalCharges(parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-right font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-right font-mono focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                     />
                   </div>
                 </div>
@@ -702,13 +713,13 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                     placeholder="Charge description (e.g. Expedited 48h rush turnaround)"
                     value={additionalChargesDescription}
                     onChange={(e) => setAdditionalChargesDescription(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   />
                 )}
               </div>
 
               {/* GST Toggle */}
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
+              <div className="p-3.5 rounded-xl border border-[#dfe5ef] dark:border-[#232732] bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-bold text-slate-900 dark:text-white block">
@@ -725,12 +736,12 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                       onChange={(e) => setIsGstEnabled(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#5d87ff] dark:bg-[#5d87ff]"></div>
                   </label>
                 </div>
 
                 {isGstEnabled && (
-                  <div className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs text-indigo-600 dark:text-indigo-400 font-medium">
+                  <div className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-xs text-[#5d87ff] dark:text-[#5d87ff] font-medium">
                     <span>GST Rate: 18% standard IGST / CGST+SGST</span>
                   </div>
                 )}
@@ -769,7 +780,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               )}
 
               <div className="flex justify-between items-center text-slate-600 dark:text-slate-300">
-                <span>{isGstEnabled ? 'GST @ 18%:' : 'GST / Taxes (Non-GST):'}</span>
+                <span>{isGstEnabled ? `GST @ ${taxPercentage}%:` : 'GST / Taxes (Non-GST):'}</span>
                 <span className="font-mono font-semibold">
                   {isGstEnabled ? `₹${totals.taxAmount.toLocaleString('en-IN')}` : '₹0.00'}
                 </span>
@@ -779,7 +790,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
                 <span className="text-sm font-bold text-slate-900 dark:text-white">
                   Grand Total (INR):
                 </span>
-                <span className="text-xl font-black font-mono text-indigo-600 dark:text-indigo-400">
+                <span className="text-xl font-black font-mono text-[#5d87ff] dark:text-[#5d87ff]">
                   ₹{totals.total.toLocaleString('en-IN')}
                 </span>
               </div>
@@ -787,7 +798,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
           </div>
 
           {/* Section 4: Notes & Terms */}
-          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="pt-3 border-t border-[#dfe5ef] dark:border-[#232732] space-y-2">
             <label className="block font-semibold text-slate-700 dark:text-slate-300">
               Payment Instructions & Commercial Terms
             </label>
@@ -795,12 +806,12 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
             />
           </div>
 
           {/* Modal Footer Controls */}
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div className="pt-4 border-t border-[#dfe5ef] dark:border-[#232732] flex items-center justify-between">
             <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
               <span>Decimal-safe currency in INR (₹)</span>
@@ -816,7 +827,7 @@ export const AddInvoiceModal: React.FC<AddInvoiceModalProps> = ({
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md transition"
+                className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] shadow-md transition"
               >
                 {initialInvoice ? 'Save Invoice Changes' : 'Create Invoice'}
               </button>

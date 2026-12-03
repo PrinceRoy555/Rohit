@@ -36,7 +36,7 @@ const KANBAN_COLUMNS: ColumnConfig[] = [
   {
     id: 'in_progress',
     title: 'In Production',
-    headerBg: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20',
+    headerBg: 'bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-[#5d87ff] dark:text-[#5d87ff] border-[#5d87ff] dark:border-[#5d87ff]/20',
     dotColor: 'bg-indigo-500'
   },
   {
@@ -120,7 +120,7 @@ export const ProjectKanbanBoard: React.FC<ProjectKanbanBoardProps> = ({
             {/* Cards List */}
             <div className="space-y-3 flex-1 overflow-y-auto max-h-[70vh] pr-0.5">
               {colProjects.length === 0 ? (
-                <div className="text-center py-10 px-3 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-slate-400 text-xs">
+                <div className="text-center py-10 px-3 rounded-xl border border-dashed border-[#dfe5ef] dark:border-[#232732] text-slate-400 text-xs">
                   No projects in this stage
                 </div>
               ) : (
@@ -137,7 +137,7 @@ export const ProjectKanbanBoard: React.FC<ProjectKanbanBoardProps> = ({
                     <div
                       key={p.id}
                       onClick={() => onSelectProject(p)}
-                      className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow hover:border-indigo-500/40 cursor-pointer transition-all space-y-2.5"
+                      className="p-3.5 bg-white dark:bg-[#1c2536] rounded-xl border border-[#dfe5ef] dark:border-[#232732] shadow-sm hover:shadow hover:border-[#5d87ff] dark:border-[#5d87ff]/40 cursor-pointer transition-all space-y-2.5"
                     >
                       {/* Top: Priority & Client */}
                       <div className="flex items-center justify-between">
@@ -156,7 +156,7 @@ export const ProjectKanbanBoard: React.FC<ProjectKanbanBoardProps> = ({
                       <div className="space-y-1">
                         <div className="flex items-center justify-between text-[10px] text-slate-500">
                           <span>Progress</span>
-                          <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                          <span className="font-bold text-[#5d87ff] dark:text-[#5d87ff]">
                             {p.progress || 0}%
                           </span>
                         </div>
@@ -166,7 +166,7 @@ export const ProjectKanbanBoard: React.FC<ProjectKanbanBoardProps> = ({
                               p.progress === 100
                                 ? 'bg-emerald-500'
                                 : (p.progress || 0) > 50
-                                ? 'bg-indigo-600'
+                                ? 'bg-[#5d87ff] dark:bg-[#5d87ff]'
                                 : 'bg-amber-500'
                             }`}
                             style={{ width: `${p.progress || 0}%` }}
@@ -181,7 +181,7 @@ export const ProjectKanbanBoard: React.FC<ProjectKanbanBoardProps> = ({
                             {assignedFreelancers.slice(0, 2).map((f) => (
                               <div
                                 key={f.id}
-                                className="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[9px] flex items-center justify-center border-2 border-white dark:border-slate-900 shadow-xs"
+                                className="w-5 h-5 rounded-full bg-[#5d87ff] dark:bg-[#5d87ff] text-white font-bold text-[9px] flex items-center justify-center border-2 border-white dark:border-slate-900 shadow-xs"
                               >
                                 {f.name.charAt(0)}
                               </div>
@@ -231,7 +231,7 @@ export const ProjectKanbanBoard: React.FC<ProjectKanbanBoardProps> = ({
                           {col.id !== 'completed' && (
                             <button
                               onClick={(e) => handleMoveStage(e, p, 'next')}
-                              className="p-1 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded transition-colors"
+                              className="p-1 text-[#5d87ff] dark:text-[#5d87ff] hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded transition-colors"
                               title="Move to Next Stage"
                             >
                               <ArrowRight className="w-3 h-3" />

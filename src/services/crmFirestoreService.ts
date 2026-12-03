@@ -49,7 +49,8 @@ import {
   CrmPayment,
   CrmExpense,
   CrmReminder,
-  CrmAgencySettings
+  CrmAgencySettings,
+  ConfiguredServicePricing
 } from '../types/crm';
 
 export interface CrmCloudOperationResult<T = unknown> {
@@ -1095,6 +1096,94 @@ export async function saveCrmSettingsToFirestore(settings: CrmAgencySettings): P
   } catch (err: any) {
     const details = translateFirestoreError(err, 'crmSettings', 'write');
     return { success: false, id: 'agency_settings', error: details.error, errorCode: details.errorCode };
+  }
+}
+
+/**
+ * Fetch configured service pricing catalog from Firestore cloud.
+ * Resolves from /crmSettings/service_pricing first, then falls back to /crmSettings/agency_settings.
+ */
+export async function fetchServicePricingFromFirestore(): Promise<ConfiguredServicePricing[] | null> {
+  if (!isFirebaseConfigured() || !db) return null;
+  try {
+    // 1. Primary path: /crmSettings/service_pricing
+    const docRef = doc(db, 'crmSettings', 'service_pricing');
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      if (Array.isArray(data.items) && data.items.length > 0) {
+        return data.items as ConfiguredServicePricing[];
+      }
+    }
+
+    // 2. Fallback to /crmSettings/agency_settings.servicePricingCatalog
+    const settingsDocRef = doc(db, 'crmSettings', 'agency_settings');
+    const settingsSnap = await getDoc(settingsDocRef);
+    if (settingsSnap.exists()) {
+      const data = settingsSnap.data();
+      if (Array.isArray(data.servicePricingCatalog) && data.servicePricingCatalog.length > 0) {
+        return data.servicePricingCatalog as ConfiguredServicePricing[];
+      }
+    }
+
+    // 3. Fallback to legacy path /crmSettings/agency
+    const legacyDocRef = doc(db, 'crmSettings', 'agency');
+    const legacySnap = await getDoc(legacyDocRef);
+    if (legacySnap.exists()) {
+      const data = legacySnap.data();
+      if (Array.isArray(data.servicePricingCatalog) && data.servicePricingCatalog.length > 0) {
+        return data.servicePricingCatalog as ConfiguredServicePricing[];
+      }
+    }
+
+    return null;
+  } catch (err) {
+    const details = translateFirestoreError(err, 'crmSettings', 'read');
+    console.warn(details.error);
+    return null;
+  }
+}
+
+/**
+ * Save configured service pricing catalog to Firestore cloud with admin-only preflight.
+ * Stores in dedicated document /crmSettings/service_pricing and dual-writes to agency_settings.
+ */
+export async function saveServicePricingToFirestore(
+  catalog: ConfiguredServicePricing[]
+): Promise<CrmCloudOperationResult<ConfiguredServicePricing[]>> {
+  const preflight = checkCloudWritePreflight('crmSettings', 'write');
+  if (!preflight.ok) return preflight.result!;
+
+  const nowIso = new Date().toISOString();
+  const cleanItems = catalog.map(item => removeUndefinedValues(item));
+  const payload = {
+    items: cleanItems,
+    count: cleanItems.length,
+    updatedAtIso: nowIso,
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    // 1. Primary dedicated document /crmSettings/service_pricing
+    const docRef = doc(db, 'crmSettings', 'service_pricing');
+    await setDoc(docRef, payload, { merge: true });
+
+    // 2. Dual-write to /crmSettings/agency_settings for backward compatibility
+    try {
+      const settingsRef = doc(db, 'crmSettings', 'agency_settings');
+      await setDoc(settingsRef, {
+        servicePricingCatalog: cleanItems,
+        updatedAtIso: nowIso,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    } catch {
+      // Non-fatal if secondary doc fails
+    }
+
+    return { success: true, id: 'service_pricing', data: catalog };
+  } catch (err: any) {
+    const details = translateFirestoreError(err, 'crmSettings', 'write');
+    return { success: false, id: 'service_pricing', error: details.error, errorCode: details.errorCode };
   }
 }
 

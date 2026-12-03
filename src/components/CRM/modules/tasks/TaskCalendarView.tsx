@@ -83,9 +83,9 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({
     {
       title: 'Due This Week (Next 7 Days)',
       badge: `${dueThisWeekTasks.length} Tasks`,
-      badgeClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-400',
+      badgeClass: 'bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-indigo-700 dark:bg-indigo-950/80 dark:text-[#5d87ff] dark:text-[#5d87ff]',
       icon: CalendarIcon,
-      iconColor: 'text-indigo-500',
+      iconColor: 'text-[#5d87ff] dark:text-[#5d87ff]',
       tasks: dueThisWeekTasks,
       borderClass: 'border-indigo-200 dark:border-indigo-900/60'
     },
@@ -96,7 +96,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({
       icon: CalendarIcon,
       iconColor: 'text-slate-500',
       tasks: dueLaterTasks,
-      borderClass: 'border-slate-200 dark:border-slate-800'
+      borderClass: 'border-[#dfe5ef] dark:border-[#232732]'
     },
     {
       title: 'Delivered & Completed',
@@ -105,16 +105,16 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({
       icon: CheckCircle2,
       iconColor: 'text-emerald-500',
       tasks: completedTasks,
-      borderClass: 'border-slate-200 dark:border-slate-800'
+      borderClass: 'border-[#dfe5ef] dark:border-[#232732]'
     }
   ];
 
   return (
     <div className="space-y-6">
       {/* Top Calendar Overview Banner */}
-      <div className="p-5 bg-gradient-to-r from-slate-900 to-indigo-950 rounded-3xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm border border-slate-800">
+      <div className="p-5 bg-gradient-to-r from-slate-900 to-indigo-950 rounded-xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm border border-slate-800">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-400 bg-indigo-950/80 px-2.5 py-1 rounded-full border border-indigo-800">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#5d87ff] dark:text-[#5d87ff] bg-indigo-950/80 px-2.5 py-1 rounded-full border border-indigo-800">
             Chronological Task Schedule
           </span>
           <h3 className="text-xl font-black mt-2">
@@ -132,7 +132,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({
           </div>
           <div className="text-center p-3 bg-white/10 rounded-2xl border border-white/10">
             <span className="text-[10px] text-slate-300 uppercase font-bold block">This Week</span>
-            <span className="text-lg font-black text-indigo-300">{dueThisWeekTasks.length + dueTodayTasks.length}</span>
+            <span className="text-lg font-black text-[#5d87ff]">{dueThisWeekTasks.length + dueTodayTasks.length}</span>
           </div>
           <div className="text-center p-3 bg-white/10 rounded-2xl border border-white/10">
             <span className="text-[10px] text-slate-300 uppercase font-bold block">Completed</span>
@@ -150,7 +150,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({
           return (
             <div
               key={idx}
-              className={`bg-white dark:bg-slate-900 rounded-3xl border ${sec.borderClass} p-5 shadow-xs space-y-4`}
+              className={`bg-white dark:bg-[#1c2536] rounded-xl border ${sec.borderClass} p-5 shadow-xs space-y-4`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -173,7 +173,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({
                     <div
                       key={task.id}
                       onClick={() => onSelectTask(task)}
-                      className="p-4 bg-slate-50/70 dark:bg-slate-800/70 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-sm transition-all cursor-pointer space-y-3"
+                      className="p-4 bg-slate-50/70 dark:bg-slate-800/70 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 dark:hover:border-[#5d87ff] dark:border-[#5d87ff] hover:shadow-sm transition-all cursor-pointer space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <TaskPriorityBadge priority={task.priority} size="sm" />
@@ -181,12 +181,12 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({
                       </div>
 
                       <div>
-                        <h5 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 hover:text-indigo-600 transition-colors">
+                        <h5 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 hover:text-[#5d87ff] dark:text-[#5d87ff] transition-colors">
                           {task.title}
                         </h5>
                         {task.projectTitle && (
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
-                            <FolderKanban className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                            <FolderKanban className="w-3.5 h-3.5 text-[#5d87ff] dark:text-[#5d87ff] shrink-0" />
                             <span className="truncate">{task.projectTitle}</span>
                           </div>
                         )}
@@ -194,7 +194,7 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({
 
                       <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60 text-xs">
                         <div className="flex items-center gap-1.5">
-                          <div className="w-5 h-5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                          <div className="w-5 h-5 rounded-md bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:bg-indigo-950 text-[#5d87ff] dark:text-[#5d87ff] text-[10px] font-bold flex items-center justify-center shrink-0">
                             {task.assignedFreelancerName ? task.assignedFreelancerName.charAt(0) : 'H'}
                           </div>
                           <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium truncate max-w-[100px]">

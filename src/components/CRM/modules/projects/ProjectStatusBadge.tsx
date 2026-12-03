@@ -21,10 +21,10 @@ export const getProjectStatusMeta = (status?: string): { label: string; bg: stri
     case 'in_progress':
       return {
         label: 'In Progress',
-        bg: 'bg-indigo-500/10 dark:bg-indigo-500/15',
-        text: 'text-indigo-600 dark:text-indigo-400',
-        dot: 'bg-indigo-500',
-        border: 'border-indigo-500/20'
+        bg: 'bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16',
+        text: 'text-[#5d87ff] dark:text-[#5d87ff]',
+        dot: 'bg-[#5d87ff] dark:bg-[#5d87ff]',
+        border: 'border-[#5d87ff]/20 dark:border-[#5d87ff]/30'
       };
     case 'in_review':
       return {
@@ -33,6 +33,30 @@ export const getProjectStatusMeta = (status?: string): { label: string; bg: stri
         text: 'text-amber-600 dark:text-amber-400',
         dot: 'bg-amber-500',
         border: 'border-amber-500/20'
+      };
+    case 'revisions':
+      return {
+        label: 'Revisions',
+        bg: 'bg-orange-500/10 dark:bg-orange-500/15',
+        text: 'text-orange-600 dark:text-orange-400',
+        dot: 'bg-orange-500',
+        border: 'border-orange-500/20'
+      };
+    case 'approved':
+      return {
+        label: 'Approved',
+        bg: 'bg-teal-500/10 dark:bg-teal-500/15',
+        text: 'text-teal-600 dark:text-teal-400',
+        dot: 'bg-teal-500',
+        border: 'border-teal-500/20'
+      };
+    case 'delivered':
+      return {
+        label: 'Delivered',
+        bg: 'bg-emerald-500/10 dark:bg-emerald-500/15',
+        text: 'text-emerald-600 dark:text-emerald-400',
+        dot: 'bg-emerald-500',
+        border: 'border-emerald-500/20'
       };
     case 'completed':
       return {
@@ -74,7 +98,7 @@ export const ProjectStatusBadge: React.FC<ProjectStatusBadgeProps> = ({ status, 
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-medium rounded-full border ${meta.bg} ${meta.text} ${meta.border} ${
+      className={`inline-flex items-center gap-1.5 font-medium rounded-full border whitespace-nowrap shrink-0 ${meta.bg} ${meta.text} ${meta.border} ${
         size === 'sm' ? 'px-2.5 py-0.5 text-xs' : 'px-3 py-1 text-sm'
       }`}
     >

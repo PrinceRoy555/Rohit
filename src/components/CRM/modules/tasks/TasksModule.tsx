@@ -17,9 +17,16 @@ import {
   deleteStoredTask,
   deleteTaskWithCloud,
   toggleTaskStatus,
-  updateTaskStatus
+  updateTaskStatus,
+  updateTaskStatusWithCloud,
+  toggleTaskStatusWithCloud
 } from '../../../../services/crmStorageService';
+import {
+  consumeCrmWorkflowIntent,
+  CRM_WORKFLOW_INTENT_EVENT
+} from '../../../../services/crmBusinessEngine';
 import { CrmPageHeader } from '../../shared/CrmPageHeader';
+import { CrmMetricStrip } from '../../shared/CrmMetricStrip';
 import { CrmLoadingState } from '../../shared/CrmLoadingState';
 import { CrmEmptyState } from '../../shared/CrmEmptyState';
 import { TaskTableView } from './TaskTableView';
@@ -61,6 +68,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
   const [selectedFreelancerId, setSelectedFreelancerId] = useState<string>('all');
+  const [selectedDueBucket, setSelectedDueBucket] = useState<'all' | 'today' | 'upcoming' | 'overdue'>('all');
   const [sortBy, setSortBy] = useState<'dueDate' | 'priority' | 'newest' | 'title' | 'progress'>('dueDate');
 
   // View Mode: 'table' | 'kanban' | 'calendar'
@@ -94,6 +102,22 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
   useEffect(() => {
     loadTasks();
 
+    const applyIntent = () => {
+      const intent = consumeCrmWorkflowIntent('tasks');
+      if (!intent) return;
+      if (intent.action === 'open_record' && intent.taskId) {
+        const matched = getStoredTasks().find((t) => t.id === intent.taskId) || null;
+        if (matched) setSelectedTaskForProfile(matched);
+      } else if (intent.action === 'filter_tasks' && intent.filterKey) {
+        if (['today', 'upcoming', 'overdue'].includes(intent.filterKey)) {
+          setSelectedDueBucket(intent.filterKey as any);
+        }
+      }
+    };
+
+    applyIntent();
+    window.addEventListener(CRM_WORKFLOW_INTENT_EVENT, applyIntent);
+
     const unsubscribe = subscribeCrmStore(() => {
       setTasks(getStoredTasks());
       setProjects(getStoredProjects());
@@ -103,6 +127,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
 
     return () => {
       unsubscribe();
+      window.removeEventListener(CRM_WORKFLOW_INTENT_EVENT, applyIntent);
     };
   }, []);
 
@@ -174,6 +199,19 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
       result = result.filter((t) => t.assignedFreelancerId === selectedFreelancerId);
     }
 
+    // Due Date quick bucket filter (Today / Upcoming / Overdue)
+    if (selectedDueBucket !== 'all') {
+      const todayIso = new Date().toISOString().split('T')[0];
+      result = result.filter((t) => {
+        if (t.status === 'completed') return false;
+        const dueDay = (t.dueDate || '').split('T')[0];
+        if (!dueDay) return false;
+        if (selectedDueBucket === 'today') return dueDay === todayIso;
+        if (selectedDueBucket === 'overdue') return dueDay < todayIso;
+        return dueDay > todayIso;
+      });
+    }
+
     // Sorting
     result.sort((a, b) => {
       if (sortBy === 'dueDate') {
@@ -213,8 +251,11 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
     await loadTasks();
   };
 
-  const handleToggleTaskStatus = (taskId: string) => {
-    toggleTaskStatus(taskId);
+  const handleToggleTaskStatus = async (taskId: string) => {
+    const res = await toggleTaskStatusWithCloud(taskId);
+    if (!res.success) {
+      alert(res.error || 'Failed to toggle task status.');
+    }
     setTasks(getStoredTasks());
     if (selectedTaskForProfile && selectedTaskForProfile.id === taskId) {
       const match = getStoredTasks().find((t) => t.id === taskId);
@@ -222,11 +263,14 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
     }
   };
 
-  const handleUpdateTaskStatus = (taskId: string, newStatus: CrmTaskStatus) => {
-    const updated = updateTaskStatus(taskId, newStatus);
+  const handleUpdateTaskStatus = async (taskId: string, newStatus: CrmTaskStatus) => {
+    const res = await updateTaskStatusWithCloud(taskId, newStatus);
+    if (!res.success) {
+      alert(res.error || 'Failed to update task status.');
+    }
     setTasks(getStoredTasks());
-    if (updated && selectedTaskForProfile && selectedTaskForProfile.id === taskId) {
-      setSelectedTaskForProfile(updated);
+    if (res.task && selectedTaskForProfile && selectedTaskForProfile.id === taskId) {
+      setSelectedTaskForProfile(res.task);
     }
   };
 
@@ -278,17 +322,17 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="p-2 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="p-2 border border-[#dfe5ef] dark:border-[#232732] text-slate-700 dark:text-slate-300 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 cursor-pointer"
               title="Refresh Task Stream"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#7c3aed]' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#5d87ff] dark:text-[#5d87ff]' : ''}`} />
             </button>
             <button
               onClick={() => {
                 setSelectedTaskForEdit(null);
                 setIsAddModalOpen(true);
               }}
-              className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-purple-600/20 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              className="px-4 py-2 bg-[#5d87ff] hover:bg-[#012CA3] dark:bg-[#5d87ff] dark:hover:bg-[#1D5AE0] text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Create Task</span>
@@ -297,78 +341,42 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
         }
       />
 
-      {/* 2. Top KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Total Tasks */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
-            <span className="text-xs font-bold uppercase tracking-wider">Total Tasks</span>
-            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shadow-2xs">
-              <CheckSquare className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-2 tracking-tight">
-            {metrics.total}
-          </h3>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Active & completed scope
-          </p>
-        </div>
+      {/* 2. Compact Attio/Linear Metric Strip */}
+      <CrmMetricStrip
+        items={[
+          { label: 'Total Tasks', value: metrics.total, accent: 'blue', icon: CheckSquare },
+          { label: 'In Progress', value: metrics.inProgress, accent: 'cyan', icon: PlayCircle },
+          { label: 'Due Soon / Overdue', value: metrics.dueSoonOrOverdue, accent: metrics.dueSoonOrOverdue > 0 ? 'amber' : 'default', icon: Clock },
+          { label: 'Completed', value: metrics.completed, accent: 'emerald', icon: CheckCircle2 },
+        ]}
+      />
 
-        {/* Metric 2: In Progress */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between text-[#7c3aed] dark:text-purple-400">
-            <span className="text-xs font-bold uppercase tracking-wider">In Progress</span>
-            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-[#7c3aed] dark:text-purple-300 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shadow-2xs">
-              <PlayCircle className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-2 tracking-tight">
-            {metrics.inProgress}
-          </h3>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Active creative execution
-          </p>
-        </div>
-
-        {/* Metric 3: Due Soon / Overdue */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between text-amber-600 dark:text-amber-400">
-            <span className="text-xs font-bold uppercase tracking-wider">Due Soon / Overdue</span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/40 flex items-center justify-center shadow-2xs">
-              <AlertCircle className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-2 tracking-tight">
-            {metrics.dueSoonOrOverdue}
-          </h3>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Within 3 days or past deadline
-          </p>
-        </div>
-
-        {/* Metric 4: Completed */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all">
-          <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
-            <span className="text-xs font-bold uppercase tracking-wider">Completed</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shadow-2xs">
-              <CheckCircle2 className="w-4 h-4 stroke-[2.2]" />
-            </div>
-          </div>
-          <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-2 tracking-tight">
-            {metrics.completed}
-          </h3>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Delivered creative assets
-          </p>
-        </div>
+      {/* 2B. Today / Upcoming / Overdue Quick Filter Bar */}
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {(['all', 'today', 'upcoming', 'overdue'] as const).map((bucket) => (
+          <button
+            key={bucket}
+            type="button"
+            onClick={() => {
+              setSelectedDueBucket(bucket);
+              setCurrentPage(1);
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
+              selectedDueBucket === bucket
+                ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white shadow-sm'
+                : 'bg-[#F7F8FA] dark:bg-[#1c2536] text-slate-600 dark:text-slate-300 border border-[#E7E9EF] dark:border-[#21252F] hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            {bucket === 'all' ? 'All Tasks' : bucket}
+          </button>
+        ))}
       </div>
 
-      {/* 3. Toolbar: Search, Filters & View Mode */}
-      <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      {/* 3. Unified Compact Control Toolbar */}
+      <div className="px-3 py-2 bg-[#F7F8FA] dark:bg-[#1c2536] rounded-lg border border-[#E7E9EF] dark:border-[#21252F] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
         {/* Left: Search input */}
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
@@ -377,7 +385,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
               setCurrentPage(1);
             }}
             placeholder="Search tasks, deliverables, projects, freelancers..."
-            className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
           />
           {searchQuery && (
             <button
@@ -398,7 +406,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
               setSelectedStatus(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+            className="h-8 px-2.5 text-[12px] bg-white dark:bg-[#101216] border border-[#E7E9EF] dark:border-[#2A303D] rounded-md text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 font-medium"
           >
             <option value="all">All Statuses</option>
             <option value="to_do">To Do</option>
@@ -415,7 +423,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
               setSelectedPriority(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+            className="h-8 px-2.5 text-[12px] bg-white dark:bg-[#101216] border border-[#E7E9EF] dark:border-[#2A303D] rounded-md text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 font-medium"
           >
             <option value="all">All Priorities</option>
             <option value="urgent">Urgent</option>
@@ -431,7 +439,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
               setSelectedProjectId(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium max-w-[150px] truncate"
+            className="h-8 px-2.5 text-[12px] bg-white dark:bg-[#101216] border border-[#E7E9EF] dark:border-[#2A303D] rounded-md text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 font-medium max-w-[150px] truncate"
           >
             <option value="all">All Projects</option>
             {projects.map((p) => (
@@ -448,7 +456,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
               setSelectedFreelancerId(e.target.value);
               setCurrentPage(1);
             }}
-            className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium max-w-[150px] truncate"
+            className="h-8 px-2.5 text-[12px] bg-white dark:bg-[#101216] border border-[#E7E9EF] dark:border-[#2A303D] rounded-md text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 font-medium max-w-[150px] truncate"
           >
             <option value="all">All Freelancers</option>
             {freelancers.map((f) => (
@@ -462,7 +470,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
-            className="px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+            className="h-8 px-2.5 text-[12px] bg-white dark:bg-[#101216] border border-[#E7E9EF] dark:border-[#2A303D] rounded-md text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 font-medium"
           >
             <option value="dueDate">Soonest Due</option>
             <option value="priority">Highest Priority</option>
@@ -477,7 +485,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-lg transition-colors ${
                 viewMode === 'table'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-700 text-[#5d87ff] dark:text-[#5d87ff] shadow-xs'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
               title="Table View"
@@ -488,7 +496,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
               onClick={() => setViewMode('kanban')}
               className={`p-1.5 rounded-lg transition-colors ${
                 viewMode === 'kanban'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-700 text-[#5d87ff] dark:text-[#5d87ff] shadow-xs'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
               title="Kanban Board View"
@@ -499,7 +507,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
               onClick={() => setViewMode('calendar')}
               className={`p-1.5 rounded-lg transition-colors ${
                 viewMode === 'calendar'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-700 text-[#5d87ff] dark:text-[#5d87ff] shadow-xs'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
               title="Calendar View"
@@ -529,7 +537,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
                 setSelectedFreelancerId('all');
                 setIsAddModalOpen(true);
               }}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-indigo-600/20 transition-all flex items-center gap-2"
+              className="px-4 py-2 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white rounded-xl text-xs font-semibold shadow-md transition-all flex items-center gap-2"
             >
               <Plus className="w-4 h-4" />
               <span>Create Task</span>
@@ -552,7 +560,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onNavigateToModule }) 
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
+            <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-[#1c2536] rounded-2xl border border-[#dfe5ef] dark:border-[#232732] text-xs">
               <span className="text-slate-500">
                 Showing {(currentPage - 1) * pageSize + 1} to{' '}
                 {Math.min(currentPage * pageSize, filteredTasks.length)} of {filteredTasks.length} tasks

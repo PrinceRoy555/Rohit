@@ -1,0 +1,23 @@
+{
+  "name": "Rohitwork",
+  "short_name": "Rohitwork",
+  "description": "Rohitwork — Creative Studio & Business Workspace",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111317",
+  "theme_color": "#0136C9",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png?v=3",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png?v=3",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

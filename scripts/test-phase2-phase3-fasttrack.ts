@@ -467,9 +467,17 @@ async function runFastTrackTests() {
   );
 
   // 4.5: Freelancer Payout reconciliation
+  const testFreelancer2 = saveStoredFreelancer({
+    id: `fl_recon_${Date.now()}`,
+    name: 'Reconciliation Freelancer',
+    phone: '+91 97777 55555',
+    agreedAmount: 30000,
+    status: 'available'
+  });
+
   const flPayoutPayment1 = recordPayment({
-    freelancerId: testFreelancer.id,
-    freelancerName: testFreelancer.name,
+    freelancerId: testFreelancer2.id,
+    freelancerName: testFreelancer2.name,
     amount: 15000,
     paymentType: 'freelancer_payout',
     status: 'completed'
@@ -477,15 +485,15 @@ async function runFastTrackTests() {
   assert(Boolean(flPayoutPayment1.id), 'recordPayment: records first freelancer payout');
 
   const flPayoutPayment2 = recordPayment({
-    freelancerId: testFreelancer.id,
-    freelancerName: testFreelancer.name,
+    freelancerId: testFreelancer2.id,
+    freelancerName: testFreelancer2.name,
     amount: 15000,
     paymentType: 'freelancer_payout',
     status: 'completed'
   });
   assert(Boolean(flPayoutPayment2.id), 'recordPayment: records second freelancer payout');
 
-  const flAfterPayout = getStoredFreelancers().find((f) => f.id === testFreelancer.id);
+  const flAfterPayout = getStoredFreelancers().find((f) => f.id === testFreelancer2.id);
   assert(
     Boolean(flAfterPayout && flAfterPayout.paidAmount === 30000 && flAfterPayout.pendingBalance === 0 && flAfterPayout.paymentStatus === 'paid'),
     'reconcileFreelancerPayouts: freelancer reflects full payout (paidAmount: ₹30,000, balance: 0, paymentStatus: paid)'
@@ -495,7 +503,7 @@ async function runFastTrackTests() {
   for (let i = 0; i < 5; i++) {
     reconcileInvoicePayments(invoice.id);
     reconcileProjectFinancials(testProject.id);
-    reconcileFreelancerPayouts(testFreelancer.id);
+    reconcileFreelancerPayouts(testFreelancer2.id);
   }
   const invAfterLoops = getStoredInvoices().find((i) => i.id === invoice.id);
   assert(invAfterLoops?.amountPaid === 85000, 'Idempotence: Repeated reconciliation calls do not double count amounts');

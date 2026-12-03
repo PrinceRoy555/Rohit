@@ -41,17 +41,17 @@ export const ProjectCardGrid: React.FC<ProjectCardGridProps> = ({
           <div
             key={p.id}
             onClick={() => onSelectProject(p)}
-            className="group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md hover:border-indigo-500/40 dark:hover:border-indigo-500/40 transition-all cursor-pointer flex flex-col justify-between"
+            className="group p-5 rounded-2xl border border-[#dfe5ef] dark:border-[#232732] bg-white dark:bg-[#1c2536] shadow-sm hover:border-[#5d87ff] dark:border-[#5d87ff]/40 dark:hover:border-[#5d87ff] dark:border-[#5d87ff]/40 transition-all cursor-pointer flex flex-col justify-between"
           >
             {/* Top Row: Title, Service & Status */}
             <div>
               <div className="flex items-start justify-between gap-3 mb-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold flex items-center justify-center shrink-0 shadow-sm">
+                  <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-[#5d87ff] dark:text-[#5d87ff] font-bold flex items-center justify-center shrink-0 shadow-sm">
                     <FolderKanban className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors text-sm line-clamp-1">
+                    <h3 className="font-bold text-slate-900 dark:text-white group-hover:text-[#5d87ff] dark:group-hover:text-[#5d87ff] transition-colors text-sm line-clamp-1">
                       {p.title}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
@@ -90,7 +90,7 @@ export const ProjectCardGrid: React.FC<ProjectCardGridProps> = ({
                       p.progress === 100
                         ? 'bg-emerald-500'
                         : (p.progress || 0) > 50
-                        ? 'bg-indigo-600'
+                        ? 'bg-[#5d87ff] dark:bg-[#5d87ff]'
                         : 'bg-amber-500'
                     }`}
                     style={{ width: `${p.progress || 0}%` }}
@@ -111,7 +111,7 @@ export const ProjectCardGrid: React.FC<ProjectCardGridProps> = ({
                       {assignedFreelancers.slice(0, 3).map((f) => (
                         <div
                           key={f.id}
-                          className="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center border-2 border-white dark:border-slate-900 shadow-sm"
+                          className="w-6 h-6 rounded-full bg-[#5d87ff] dark:bg-[#5d87ff] text-white font-bold text-[10px] flex items-center justify-center border-2 border-white dark:border-slate-900 shadow-sm"
                           title={`${f.name} (${f.specialty})`}
                         >
                           {f.name.charAt(0)}

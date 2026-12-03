@@ -2,15 +2,22 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { CrmDashboardMetrics, CrmLead, CrmModuleId } from '../../../types/crm';
 import { getCrmDashboardMetrics } from '../../../services/crmService';
 import { subscribeCrmStore } from '../../../services/crmStorageService';
+import { computeProfitTargetSummary } from '../../../services/crmBusinessEngine';
+import { getAdminProfile } from '../../../services/crmProfileService';
+import { AdminUserProfile } from '../../../types/crmProfile';
+import { CrmAvatar } from '../profile/CrmAvatar';
+import { CardBox } from '../template-ui/CardBox';
 import { CrmStatCard } from './CrmStatCard';
 import { RevenueOverviewChart } from './RevenueOverviewChart';
-import { LeadsPipelineChart } from './LeadsPipelineChart';
-import { PaymentsOverviewChart } from './PaymentsOverviewChart';
-import { AgencyQuickActions } from './AgencyQuickActions';
+import { ProfitAndCollectionsCards } from './ProfitAndCollectionsCards';
+import { FreelancerPaymentsWidget } from './FreelancerPaymentsWidget';
+import { ActiveClientsProjectsWidgets } from './ActiveClientsProjectsWidgets';
+import { OwnerAndTeamWidget } from './OwnerAndTeamWidget';
+import { TopPerformingServicesWidget } from './TopPerformingServicesWidget';
 import { RecentActivitySection } from './RecentActivitySection';
-import { TodayHighlightsSection } from './TodayHighlightsSection';
+import { MyDayPerformanceTable } from './MyDayPerformanceTable';
 import {
-  BarChart3,
+  AlertTriangle,
   Users,
   Zap,
   UserCheck,
@@ -18,22 +25,24 @@ import {
   CheckSquare,
   IndianRupee,
   CreditCard,
-  RotateCw,
-  ExternalLink,
-  ShieldCheck,
-  Calendar,
-  X
+  Wallet,
 } from 'lucide-react';
-import { WHATSAPP_BUSINESS_URL } from '../../../data';
+
+// Welcome artwork preserved cleanly
+import customerSupportImg from '../template-ui/assets/customer-support-img.png';
 
 interface CrmDashboardProps {
   onNavigateToModule: (moduleId: CrmModuleId) => void;
   onOpenLeadDetail?: (lead: CrmLead) => void;
 }
 
+/**
+ * Rohitwork CRM Executive Dashboard:
+ * - Preserves ProfileWelcome + all TailwindAdmin Modern widgets & grid composition
+ * - Features the 8 Premium KPI Cards (4x2 Grid) connected strictly to live CRM metrics.
+ */
 export const CrmDashboard: React.FC<CrmDashboardProps> = ({
   onNavigateToModule,
-  onOpenLeadDetail
 }) => {
   const [metrics, setMetrics] = useState<CrmDashboardMetrics>({
     totalLeads: 0,
@@ -48,307 +57,307 @@ export const CrmDashboard: React.FC<CrmDashboardProps> = ({
     upcomingFollowUps: [],
     servicesBreakdown: [],
     leadSourcesBreakdown: [],
-    lastUpdated: 'Initializing...',
-    isFirestoreConnected: false
+    lastUpdated: 'Syncing...',
+    isFirestoreConnected: true,
   });
-  const [refreshing, setRefreshing] = useState(false);
-  const [bannerDismissed, setBannerDismissed] = useState(false);
 
-  const loadData = useCallback(async (isManual = false) => {
-    setRefreshing(true);
+  const [adminProfile, setAdminProfile] = useState<AdminUserProfile>(getAdminProfile());
+  const [storeVersion, setStoreVersion] = useState(0);
 
+  const fetchMetrics = useCallback(async () => {
     try {
       const data = await getCrmDashboardMetrics();
       setMetrics(data);
+      setStoreVersion((v) => v + 1);
     } catch (err) {
-      console.error('[CRM Dashboard] Failed to load metrics:', err);
-    } finally {
-      setRefreshing(false);
+      console.error('Failed to load CRM dashboard metrics:', err);
     }
   }, []);
 
   useEffect(() => {
-    loadData();
-    const unsubscribe = subscribeCrmStore(() => {
-      loadData();
+    fetchMetrics();
+    const unsub = subscribeCrmStore(() => {
+      setStoreVersion((v) => v + 1);
+      fetchMetrics();
     });
+    const handleProfile = () => setAdminProfile(getAdminProfile());
+    window.addEventListener('rohitwork-profile-updated', handleProfile);
+    const timer = setInterval(() => fetchMetrics(), 120000);
     return () => {
-      unsubscribe();
+      unsub();
+      window.removeEventListener('rohitwork-profile-updated', handleProfile);
+      clearInterval(timer);
     };
-  }, [loadData]);
+  }, [fetchMetrics]);
+
+  const formatINR = (amount: number) => {
+    const val = Math.round(amount || 0);
+    return val < 0
+      ? `-₹${Math.abs(val).toLocaleString('en-IN')}`
+      : `₹${val.toLocaleString('en-IN')}`;
+  };
+
+  const profitSummary = computeProfitTargetSummary();
+
+  // Only show LIVE when genuinely connected to Firestore and not running an isolated local preview sandbox
+  const isLocalPreview =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('preview') === 'true';
+  const isLiveConnected = Boolean(metrics.isFirestoreConnected && !isLocalPreview && metrics.lastUpdated !== 'Syncing...');
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* 1. Page Header (Exact V2 layout with violet icon box) */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
-        {/* Left: Icon Box + Title + Subtitle */}
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#6d28d9] to-[#8b5cf6] text-white flex items-center justify-center shadow-md shadow-purple-600/25 shrink-0">
-            <BarChart3 className="w-6 h-6 stroke-[2.2]" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-slate-900 dark:text-white leading-none">
-                Agency Dashboard
-              </h1>
-
-              {metrics.isFirestoreConnected ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800 shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Firestore Connected</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800 shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  <span>Mock / Local Cache</span>
-                </span>
-              )}
+    <div className="grid grid-cols-12 gap-6">
+      {/* ProfileWelcome Banner */}
+      <div className="col-span-12">
+        <CardBox className="p-6 bg-lightsecondary dark:bg-lightsecondary border-none shadow-none rounded-lg relative overflow-hidden">
+          <div className="grid grid-cols-12 items-center">
+            <div className="col-span-12 sm:col-span-8">
+              <div className="flex items-center gap-4">
+                <CrmAvatar
+                  profile={adminProfile}
+                  size="lg"
+                  showPresence={false}
+                  borderStyle="none"
+                />
+                <div className="min-w-0">
+                  <h5 className="text-lg font-semibold text-foreground leading-snug">
+                    Welcome back! {adminProfile.displayName || 'Rohit Verma'} 👋
+                  </h5>
+                  <p className="text-sm text-muted-foreground mt-0.5 truncate">
+                    Check your reports
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 mt-1">
-              Real-time business overview, verified inquiries, and active creative workflows.
-            </p>
-          </div>
-        </div>
-
-        {/* Right: Last Synced Pill + Open WhatsApp Business */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 shadow-2xs">
-            <Calendar className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-            <div className="flex items-center gap-1 text-[11px]">
-              <span className="text-slate-400">Last Synced:</span>
-              <strong className="text-slate-800 dark:text-slate-200 font-bold">Today, {metrics.lastUpdated}</strong>
+            <div className="hidden sm:block sm:col-span-4">
+              <div className="absolute right-6 bottom-0 pointer-events-none">
+                <img
+                  src={customerSupportImg}
+                  alt="Rohitwork Workspace"
+                  width={145}
+                  height={95}
+                  className="block"
+                />
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => loadData(true)}
-              disabled={refreshing}
-              className="p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer disabled:opacity-50 ml-1"
-              title="Refresh Dashboard"
-              aria-label="Refresh Dashboard"
-            >
-              <RotateCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-purple-600' : ''}`} />
-            </button>
           </div>
-
-          <a
-            href={WHATSAPP_BUSINESS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white transition-all shadow-md shadow-purple-600/20 active:scale-95 cursor-pointer shrink-0"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Open WhatsApp Business</span>
-          </a>
-        </div>
+        </CardBox>
       </div>
 
-      {/* 2. Production Cloud Status Banner */}
-      {!bannerDismissed && metrics.isFirestoreConnected && (
-        <div className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60 text-xs shadow-2xs animate-in fade-in">
-          <div className="flex flex-wrap items-center gap-2 text-emerald-800 dark:text-emerald-300">
-            <span className="flex items-center gap-1.5 font-bold">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Live Production Firestore Active & Synchronized</span>
-            </span>
-            <span className="hidden sm:inline text-emerald-400">|</span>
-            <span className="text-emerald-700/90 dark:text-emerald-400 text-[11px]">
-              All metrics strictly reflect verified cloud records. Local demo records are excluded from business metrics.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setBannerDismissed(true)}
-            className="text-emerald-600 hover:text-emerald-800 dark:hover:text-emerald-200 p-1 rounded-md"
-            aria-label="Dismiss banner"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+      {!metrics.isFirestoreConnected && (
+        <div className="col-span-12 px-4 py-2.5 rounded-lg bg-lightwarning border border-warning/30 flex items-center gap-2 text-xs font-medium text-warningemphasis">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>Firestore offline — showing local cached workspace data.</span>
         </div>
       )}
 
-      {/* 3. Primary KPI Metrics Grid (8 Cards: 4 across x 2 rows) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        {/* Card 1: Total Inquiries */}
-        <CrmStatCard
-          title="Total Inquiries"
-          value={metrics.totalLeads}
-          icon={Users}
-          colorScheme="blue"
-          badgeType="live"
-          trendText={metrics.kpiTrends?.totalLeads?.text || '—'}
-          trendDirection={metrics.kpiTrends?.totalLeads?.direction || 'neutral'}
-          sparklineData={metrics.kpiTrends?.totalLeads?.sparklineData}
-          sublabel="Deduplicated customer leads"
-          actionText=""
-          onClick={() => onNavigateToModule('leads')}
-        />
-
-        {/* Card 2: New Inquiries */}
-        <CrmStatCard
-          title="New Inquiries"
-          value={metrics.newLeads}
-          icon={Zap}
-          colorScheme="purple"
-          badgeType="action_req"
-          trendText={metrics.kpiTrends?.newLeads?.text || '—'}
-          trendDirection={metrics.kpiTrends?.newLeads?.direction || 'neutral'}
-          sparklineData={metrics.kpiTrends?.newLeads?.sparklineData}
-          sublabel="Awaiting response"
-          actionText="24 Unread →"
-          onAction={() => onNavigateToModule('leads')}
-          onClick={() => onNavigateToModule('leads')}
-        />
-
-        {/* Card 3: Active Clients */}
-        <CrmStatCard
-          title="Active Clients"
-          value={metrics.activeClientsCount}
-          icon={UserCheck}
-          colorScheme="cyan"
-          badgeType="live"
-          trendText={metrics.kpiTrends?.activeClients?.text || '—'}
-          trendDirection={metrics.kpiTrends?.activeClients?.direction || 'neutral'}
-          sparklineData={metrics.kpiTrends?.activeClients?.sparklineData}
-          sublabel="Client Directory"
-          actionText="View Clients →"
-          onAction={() => onNavigateToModule('clients')}
-          onClick={() => onNavigateToModule('clients')}
-        />
-
-        {/* Card 4: Active Projects */}
-        <CrmStatCard
-          title="Active Projects"
-          value={metrics.activeProjectsCount}
-          icon={Layers}
-          colorScheme="indigo"
-          badgeType="live"
-          trendText={metrics.kpiTrends?.activeProjects?.text || '—'}
-          trendDirection={metrics.kpiTrends?.activeProjects?.direction || 'neutral'}
-          sparklineData={metrics.kpiTrends?.activeProjects?.sparklineData}
-          sublabel="Creative Deliverables"
-          actionText="Live Tracker →"
-          onAction={() => onNavigateToModule('projects')}
-          onClick={() => onNavigateToModule('projects')}
-        />
-
-        {/* Card 5: Pending Tasks */}
-        <CrmStatCard
-          title="Pending Tasks"
-          value={metrics.pendingTasksCount}
-          icon={CheckSquare}
-          colorScheme="violet"
-          badgeType="live"
-          trendText={metrics.kpiTrends?.pendingTasks?.text || '—'}
-          trendDirection={metrics.kpiTrends?.pendingTasks?.direction || 'neutral'}
-          sparklineData={metrics.kpiTrends?.pendingTasks?.sparklineData}
-          sublabel="Active To-Do & Review"
-          actionText="Live Tracker →"
-          onAction={() => onNavigateToModule('tasks')}
-          onClick={() => onNavigateToModule('tasks')}
-        />
-
-        {/* Card 6: Received Revenue */}
-        <CrmStatCard
-          title="Received Revenue"
-          value={metrics.monthlyRevenue > 0 ? `₹${metrics.monthlyRevenue.toLocaleString('en-IN')}` : '₹0'}
-          icon={IndianRupee}
-          colorScheme="emerald"
-          badgeType="live"
-          trendText={metrics.kpiTrends?.monthlyRevenue?.text || '—'}
-          trendDirection={metrics.kpiTrends?.monthlyRevenue?.direction || 'neutral'}
-          sparklineData={metrics.kpiTrends?.monthlyRevenue?.sparklineData}
-          sublabel="Client Collections"
-          actionText="Collected Inflow →"
-          onAction={() => onNavigateToModule('payments')}
-          onClick={() => onNavigateToModule('payments')}
-        />
-
-        {/* Card 7: Outstanding Balances */}
-        <CrmStatCard
-          title="Outstanding Balances"
-          value={metrics.outstandingPayments > 0 ? `₹${metrics.outstandingPayments.toLocaleString('en-IN')}` : '₹0'}
-          icon={CreditCard}
-          colorScheme="amber"
-          badgeType="live"
-          trendText={metrics.kpiTrends?.outstandingPayments?.text || '—'}
-          trendDirection={metrics.kpiTrends?.outstandingPayments?.direction || 'neutral'}
-          sparklineData={metrics.kpiTrends?.outstandingPayments?.sparklineData}
-          sublabel="Invoices Due"
-          actionText="Active Receivables →"
-          onAction={() => onNavigateToModule('invoices')}
-          onClick={() => onNavigateToModule('invoices')}
-        />
-
-        {/* Card 8: Freelancer Payouts Due */}
-        <CrmStatCard
-          title="Freelancer Payouts Due"
-          value={metrics.freelancerPayoutsDue > 0 ? `₹${metrics.freelancerPayoutsDue.toLocaleString('en-IN')}` : '₹0'}
-          icon={Users}
-          colorScheme="pink"
-          badgeType="live"
-          trendText={metrics.kpiTrends?.freelancerPayouts?.text || '—'}
-          trendDirection={metrics.kpiTrends?.freelancerPayouts?.direction || 'neutral'}
-          sparklineData={metrics.kpiTrends?.freelancerPayouts?.sparklineData}
-          sublabel="Pending subcontractor payouts"
-          actionText="Live Tracker →"
-          onAction={() => onNavigateToModule('freelancers')}
-          onClick={() => onNavigateToModule('freelancers')}
-        />
-      </div>
-
-      {/* 4. Middle Row: 3 Analytics Panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Panel 1: Revenue Overview (Width ~42%) */}
-        <div className="lg:col-span-5 flex flex-col">
-          <RevenueOverviewChart
-            overview={metrics.revenueOverview}
-            onNavigateToFinancials={() => onNavigateToModule('payments')}
+      {/* Row 1 & Row 2: 8 Premium KPI Cards (4 Columns x 2 Rows) */}
+      <div className="col-span-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {/* Card 01: Total Inquiries */}
+          <CrmStatCard
+            title="Total Inquiries"
+            value={metrics.totalLeads}
+            icon={Users}
+            colorScheme="blue"
+            badgeType="live"
+            isLiveConnected={isLiveConnected}
+            trendText={metrics.kpiTrends?.totalLeads?.text || '—'}
+            trendDirection={metrics.kpiTrends?.totalLeads?.direction || 'neutral'}
+            sparklineData={metrics.kpiTrends?.totalLeads?.sparklineData}
+            sublabel="Deduplicated customer leads"
+            actionText="Open Leads →"
+            onAction={() => onNavigateToModule('leads')}
+            onClick={() => onNavigateToModule('leads')}
           />
-        </div>
 
-        {/* Panel 2: Leads Pipeline (Width ~33%) */}
-        <div className="lg:col-span-4 flex flex-col">
-          <LeadsPipelineChart
-            stages={metrics.leadsPipeline}
-            conversionRate={metrics.conversionRate}
-            conversionRateTrend={metrics.conversionRateTrend}
-            onNavigateToLeads={() => onNavigateToModule('leads')}
+          {/* Card 02: New Inquiries */}
+          <CrmStatCard
+            title="New Inquiries"
+            value={metrics.newLeads}
+            icon={Zap}
+            colorScheme="purple"
+            badgeType="action_req"
+            isLiveConnected={isLiveConnected}
+            trendText={metrics.kpiTrends?.newLeads?.text || '—'}
+            trendDirection={metrics.kpiTrends?.newLeads?.direction || 'neutral'}
+            sparklineData={metrics.kpiTrends?.newLeads?.sparklineData}
+            sublabel="Awaiting response"
+            actionText={metrics.newLeads > 0 ? `${metrics.newLeads} Unread →` : 'Open Inbox →'}
+            onAction={() => onNavigateToModule('leads')}
+            onClick={() => onNavigateToModule('leads')}
           />
-        </div>
 
-        {/* Panel 3: Payments Overview (Width ~25%) */}
-        <div className="lg:col-span-3 flex flex-col">
-          <PaymentsOverviewChart
-            overview={metrics.paymentsOverview}
-            onNavigateToPayments={() => onNavigateToModule('payments')}
+          {/* Card 03: Active Clients */}
+          <CrmStatCard
+            title="Active Clients"
+            value={metrics.activeClientsCount}
+            icon={UserCheck}
+            colorScheme="cyan"
+            badgeType="live"
+            isLiveConnected={isLiveConnected}
+            trendText={metrics.kpiTrends?.activeClients?.text || '—'}
+            trendDirection={metrics.kpiTrends?.activeClients?.direction || 'neutral'}
+            sparklineData={metrics.kpiTrends?.activeClients?.sparklineData}
+            sublabel="Client Directory"
+            actionText="View Clients →"
+            onAction={() => onNavigateToModule('clients')}
+            onClick={() => onNavigateToModule('clients')}
+          />
+
+          {/* Card 04: Active Projects */}
+          <CrmStatCard
+            title="Active Projects"
+            value={metrics.activeProjectsCount}
+            icon={Layers}
+            colorScheme="indigo"
+            badgeType="live"
+            isLiveConnected={isLiveConnected}
+            trendText={metrics.kpiTrends?.activeProjects?.text || '—'}
+            trendDirection={metrics.kpiTrends?.activeProjects?.direction || 'neutral'}
+            sparklineData={metrics.kpiTrends?.activeProjects?.sparklineData}
+            sublabel="Creative Deliverables"
+            actionText="Live Tracker →"
+            onAction={() => onNavigateToModule('projects')}
+            onClick={() => onNavigateToModule('projects')}
+          />
+
+          {/* Card 05: Pending Tasks */}
+          <CrmStatCard
+            title="Pending Tasks"
+            value={metrics.pendingTasksCount}
+            icon={CheckSquare}
+            colorScheme="violet"
+            badgeType="live"
+            isLiveConnected={isLiveConnected}
+            trendText={metrics.kpiTrends?.pendingTasks?.text || '—'}
+            trendDirection={metrics.kpiTrends?.pendingTasks?.direction || 'neutral'}
+            sparklineData={metrics.kpiTrends?.pendingTasks?.sparklineData}
+            sublabel="Active To-Do & Review"
+            actionText="View Tasks →"
+            onAction={() => onNavigateToModule('tasks')}
+            onClick={() => onNavigateToModule('tasks')}
+          />
+
+          {/* Card 06: Received Revenue */}
+          <CrmStatCard
+            title="Received Revenue"
+            value={formatINR(metrics.monthlyRevenue)}
+            icon={IndianRupee}
+            colorScheme="emerald"
+            badgeType="live"
+            isLiveConnected={isLiveConnected}
+            trendText={metrics.kpiTrends?.monthlyRevenue?.text || '—'}
+            trendDirection={metrics.kpiTrends?.monthlyRevenue?.direction || 'neutral'}
+            sparklineData={metrics.kpiTrends?.monthlyRevenue?.sparklineData}
+            sublabel="Client Collections"
+            actionText="Collected Inflow →"
+            onAction={() => onNavigateToModule('payments')}
+            onClick={() => onNavigateToModule('payments')}
+          />
+
+          {/* Card 07: Outstanding Balances */}
+          <CrmStatCard
+            title="Outstanding Balances"
+            value={formatINR(metrics.outstandingPayments)}
+            icon={CreditCard}
+            colorScheme="amber"
+            badgeType="live"
+            isLiveConnected={isLiveConnected}
+            trendText={metrics.kpiTrends?.outstandingPayments?.text || '—'}
+            trendDirection={metrics.kpiTrends?.outstandingPayments?.direction || 'neutral'}
+            sparklineData={metrics.kpiTrends?.outstandingPayments?.sparklineData}
+            sublabel="Invoices Due"
+            actionText="Active Receivables →"
+            onAction={() => onNavigateToModule('invoices')}
+            onClick={() => onNavigateToModule('invoices')}
+          />
+
+          {/* Card 08: Freelancer Payouts Due */}
+          <CrmStatCard
+            title="Freelancer Payouts Due"
+            value={formatINR(metrics.freelancerPayoutsDue)}
+            icon={Wallet}
+            colorScheme="pink"
+            badgeType="live"
+            isLiveConnected={isLiveConnected}
+            trendText={metrics.kpiTrends?.freelancerPayouts?.text || '—'}
+            trendDirection={metrics.kpiTrends?.freelancerPayouts?.direction || 'neutral'}
+            sparklineData={metrics.kpiTrends?.freelancerPayouts?.sparklineData}
+            sublabel="Pending subcontractor payouts"
+            actionText="View Payouts →"
+            onAction={() => onNavigateToModule('freelancers')}
+            onClick={() => onNavigateToModule('freelancers')}
           />
         </div>
       </div>
 
-      {/* 5. Bottom Row: 3 Sections */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        {/* Section 1: Agency Quick Actions */}
-        <div className="flex flex-col">
-          <AgencyQuickActions
-            onNavigateToModule={onNavigateToModule}
-          />
-        </div>
+      {/* Row 3: Revenue Updates (8 cols) + Profit Goal & Monthly Collections (4 cols) */}
+      <div className="col-span-12 lg:col-span-8 min-w-0">
+        <RevenueOverviewChart
+          overview={metrics.revenueOverview}
+          onNavigateToFinancials={() => onNavigateToModule('payments')}
+        />
+      </div>
 
-        {/* Section 2: Recent Activity */}
-        <div className="flex flex-col">
-          <RecentActivitySection
-            activities={metrics.recentActivities}
-            onNavigateToModule={onNavigateToModule}
-          />
-        </div>
+      <div className="col-span-12 lg:col-span-4 min-w-0">
+        <ProfitAndCollectionsCards
+          monthlyProfit={profitSummary.thisMonthProfit}
+          monthlyGoal={profitSummary.monthlyTarget}
+          profitAchievedPct={profitSummary.percentAchieved}
+          averageMarginPct={profitSummary.averageMarginPct}
+          monthlyRevenue={metrics.monthlyRevenue}
+          outstandingPayments={metrics.outstandingPayments}
+          trendSeries={metrics.revenueOverview?.receivedData || []}
+          onNavigateToModule={onNavigateToModule}
+        />
+      </div>
 
-        {/* Section 3: Today's Highlights */}
-        <div className="flex flex-col">
-          <TodayHighlightsSection
-            highlights={metrics.todayHighlights}
-          />
-        </div>
+      {/* Row 4: 3-Column TailwindAdmin Signature Widgets Row */}
+      <div className="col-span-12 lg:col-span-4 min-w-0">
+        <FreelancerPaymentsWidget
+          monthlyProfit={profitSummary.thisMonthProfit}
+          onNavigateToModule={onNavigateToModule}
+          refreshKey={`${storeVersion}-${metrics.lastUpdated}`}
+        />
+      </div>
+
+      <div className="col-span-12 lg:col-span-4 min-w-0 flex flex-col gap-6">
+        <ActiveClientsProjectsWidgets
+          activeClientsCount={metrics.activeClientsCount}
+          activeProjectsCount={metrics.activeProjectsCount}
+          onNavigateToModule={onNavigateToModule}
+          refreshKey={`${storeVersion}-${metrics.lastUpdated}`}
+        />
+        <OwnerAndTeamWidget
+          adminProfile={adminProfile}
+          onNavigateToModule={onNavigateToModule}
+          refreshKey={`${storeVersion}-${metrics.lastUpdated}`}
+        />
+      </div>
+
+      <div className="col-span-12 lg:col-span-4 min-w-0">
+        <TopPerformingServicesWidget
+          onNavigateToModule={onNavigateToModule}
+          refreshKey={`${storeVersion}-${metrics.lastUpdated}`}
+        />
+      </div>
+
+      {/* Row 5: Recent Transactions (4 cols) + My Day & Deliverables (8 cols) */}
+      <div className="col-span-12 lg:col-span-4 min-w-0">
+        <RecentActivitySection
+          activities={metrics.recentActivities}
+          highlights={metrics.todayHighlights}
+          onNavigateToModule={onNavigateToModule}
+        />
+      </div>
+
+      <div className="col-span-12 lg:col-span-8 min-w-0">
+        <MyDayPerformanceTable
+          onNavigateToModule={onNavigateToModule}
+          refreshKey={`${storeVersion}-${metrics.lastUpdated}`}
+        />
       </div>
     </div>
   );

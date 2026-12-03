@@ -44,17 +44,17 @@ export const FreelancerCardGrid: React.FC<FreelancerCardGridProps> = ({
           <div
             key={f.id}
             onClick={() => onSelectFreelancer(f)}
-            className="group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md hover:border-indigo-500/40 dark:hover:border-indigo-500/40 transition-all cursor-pointer flex flex-col justify-between"
+            className="group p-5 rounded-2xl border border-[#dfe5ef] dark:border-[#232732] bg-white dark:bg-[#1c2536] shadow-sm hover:border-[#5d87ff] dark:border-[#5d87ff]/40 dark:hover:border-[#5d87ff] dark:border-[#5d87ff]/40 transition-all cursor-pointer flex flex-col justify-between"
           >
             {/* Top Row: Avatar, Name & Status */}
             <div>
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-base flex items-center justify-center shrink-0 shadow-sm">
+                  <div className="w-11 h-11 rounded-2xl bg-[#5d87ff] dark:bg-[#5d87ff] text-white font-bold text-base flex items-center justify-center shrink-0 shadow-sm">
                     {f.name.charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors text-sm flex items-center gap-1.5">
+                    <h3 className="font-bold text-slate-900 dark:text-white group-hover:text-[#5d87ff] dark:group-hover:text-[#5d87ff] transition-colors text-sm flex items-center gap-1.5">
                       <span>{f.name}</span>
                       {f.portfolioUrl && (
                         <a
@@ -62,7 +62,7 @@ export const FreelancerCardGrid: React.FC<FreelancerCardGridProps> = ({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="text-slate-400 hover:text-indigo-600"
+                          className="text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff]"
                           title="Open Portfolio"
                         >
                           <ExternalLink className="w-3 h-3" />
@@ -162,7 +162,7 @@ export const FreelancerCardGrid: React.FC<FreelancerCardGridProps> = ({
                 {onEditFreelancer && (
                   <button
                     onClick={() => onEditFreelancer(f)}
-                    className="p-2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                    className="p-2 text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
                     title="Edit Profile"
                   >
                     <Edit className="w-3.5 h-3.5" />

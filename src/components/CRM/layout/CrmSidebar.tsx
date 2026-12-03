@@ -1,34 +1,32 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import SimpleBar from 'simplebar-react';
+import 'simplebar-react/dist/simplebar.min.css';
 import { CrmModuleId } from '../../../types/crm';
+import { getAdminProfile } from '../../../services/crmProfileService';
+import { AdminUserProfile } from '../../../types/crmProfile';
+import { CrmAvatar } from '../profile/CrmAvatar';
 import {
-  LayoutDashboard,
+  LayoutGrid,
   Users,
   UserCheck,
+  Sparkles,
   FolderKanban,
-  Briefcase,
   CheckSquare,
-  PackageCheck,
-  FileSpreadsheet,
+  Briefcase,
+  FileText,
   Receipt,
   CreditCard,
   TrendingDown,
-  Sparkles,
   BarChart3,
   Bell,
-  Settings,
-  Database,
-  ChevronsLeft,
-  ChevronsRight,
-  LogOut,
-  ExternalLink,
-  Crown,
   Boxes,
-  ShieldCheck,
-  HelpCircle,
-  X
+  Settings,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Power,
+  X,
 } from 'lucide-react';
-import { WHATSAPP_BUSINESS_URL } from '../../../data';
-import { RohitworkBrandLockup } from '../branding/RohitworkLogo';
+import { RohitworkApprovedIcon } from '../branding/RohitworkSignatureLogo';
 
 interface CrmSidebarProps {
   activeModule: CrmModuleId;
@@ -38,68 +36,68 @@ interface CrmSidebarProps {
   isMobileOpen: boolean;
   onCloseMobile: () => void;
   adminEmail?: string;
-  adminRole?: 'super_admin' | 'admin' | 'editor';
+  adminRole?: string;
+  newLeadsCount?: number;
   onLogout: () => void;
   onViewWebsite: () => void;
-  newLeadsCount?: number;
+  onOpenSearch?: () => void;
 }
 
-interface NavSection {
-  category: string;
-  items: {
-    id: string;
-    label: string;
-    icon: React.FC<{ className?: string }>;
-    targetModule: CrmModuleId;
-    badge?: string;
-  }[];
+interface NavItem {
+  id: string;
+  label: string;
+  icon: React.ElementType;
+  targetModule: CrmModuleId;
 }
 
-const NAV_SECTIONS: NavSection[] = [
+const NAV_SECTIONS: { category: string; items: NavItem[] }[] = [
   {
-    category: 'RELATIONSHIPS',
+    category: 'HOME',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid, targetModule: 'dashboard' },
+    ],
+  },
+  {
+    category: 'SALES & CLIENTS',
     items: [
       { id: 'leads', label: 'Leads & Inquiries', icon: Users, targetModule: 'leads' },
-      { id: 'clients', label: 'Clients', icon: UserCheck, targetModule: 'clients' },
-      { id: 'freelancers', label: 'Freelancer Hub', icon: Briefcase, targetModule: 'freelancers' }
-    ]
+      { id: 'clients', label: 'Clients Management', icon: UserCheck, targetModule: 'clients' },
+      { id: 'ai-assistant', label: 'AI Inquiry Assistant', icon: Sparkles, targetModule: 'ai-assistant' },
+    ],
   },
   {
-    category: 'EXECUTION',
+    category: 'OPERATIONS',
     items: [
-      { id: 'projects', label: 'Projects', icon: FolderKanban, targetModule: 'projects' },
+      { id: 'projects', label: 'Project Management', icon: FolderKanban, targetModule: 'projects' },
       { id: 'tasks', label: 'Tasks & Activities', icon: CheckSquare, targetModule: 'tasks' },
-      { id: 'deliverables', label: 'Deliverables', icon: PackageCheck, targetModule: 'projects' }
-    ]
+      { id: 'freelancers', label: 'Freelancer Hub', icon: Briefcase, targetModule: 'freelancers' },
+    ],
   },
   {
-    category: 'FINANCIALS',
+    category: 'FINANCE',
     items: [
-      { id: 'quotations', label: 'Quotations & Proposals', icon: FileSpreadsheet, targetModule: 'quotations' },
+      { id: 'quotations', label: 'Quotations & Proposals', icon: FileText, targetModule: 'quotations' },
       { id: 'invoices', label: 'Invoices & Billing', icon: Receipt, targetModule: 'invoices' },
       { id: 'payments', label: 'Payments', icon: CreditCard, targetModule: 'payments' },
-      { id: 'expenses', label: 'Expenses', icon: TrendingDown, targetModule: 'expenses' }
-    ]
+      { id: 'expenses', label: 'Expenses', icon: TrendingDown, targetModule: 'expenses' },
+    ],
   },
   {
-    category: 'INTELLIGENCE & TOOLS',
+    category: 'MANAGEMENT',
     items: [
-      { id: 'ai-assistant', label: 'AI Inquiry Assistant', icon: Sparkles, targetModule: 'ai-assistant' },
       { id: 'reports', label: 'Reports & Analytics', icon: BarChart3, targetModule: 'reports' },
       { id: 'reminders', label: 'Reminders', icon: Bell, targetModule: 'reminders' },
-      { id: 'integrations', label: 'Integrations', icon: Boxes, targetModule: 'settings' }
-    ]
-  },
-  {
-    category: 'SYSTEM',
-    items: [
+      { id: 'integrations', label: 'Integrations', icon: Boxes, targetModule: 'integrations' },
       { id: 'settings', label: 'Settings', icon: Settings, targetModule: 'settings' },
-      { id: 'team', label: 'Team & Access', icon: ShieldCheck, targetModule: 'settings' },
-      { id: 'help', label: 'Help & Support', icon: HelpCircle, targetModule: 'settings' }
-    ]
-  }
+    ],
+  },
 ];
 
+/**
+ * Ported directly from TailwindAdmin React Sidebar.tsx (MIT License):
+ * 270px fixed sidebar, #5d87ff active pills, SimpleBar scroll region,
+ * uppercase group captions, Rohitwork CRM branding, and authenticated owner footer.
+ */
 export const CrmSidebar: React.FC<CrmSidebarProps> = ({
   activeModule,
   onSelectModule,
@@ -107,197 +105,212 @@ export const CrmSidebar: React.FC<CrmSidebarProps> = ({
   onToggleCollapse,
   isMobileOpen,
   onCloseMobile,
-  adminEmail = 'workall724038@gmail.com',
   adminRole = 'super_admin',
+  newLeadsCount = 0,
   onLogout,
-  onViewWebsite,
-  newLeadsCount = 0
 }) => {
-  const sidebarContent = (
-    <div className="flex flex-col h-full bg-gradient-to-b from-[#0b091f] via-[#0f0c2a] to-[#150e38] text-slate-200 border-r border-[#1e1552] select-none shadow-2xl">
-      {/* 1. Header / Logo Branding (Approved Rohitwork CRM Logo) */}
-      <div
-        className={`h-16 flex items-center border-b border-[#1e1552]/80 shrink-0 transition-all ${
-          isCollapsed ? 'justify-between px-3' : 'justify-between px-3 sm:px-3.5'
-        }`}
-      >
-        <RohitworkBrandLockup
-          collapsed={isCollapsed}
-          size={isCollapsed ? 'sm' : 'md'}
-          onClick={isCollapsed ? onToggleCollapse : undefined}
-        />
+  const [adminProfile, setAdminProfile] = useState<AdminUserProfile>(getAdminProfile());
 
-        {/* Mobile close button */}
-        <button
-          type="button"
-          onClick={onCloseMobile}
-          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
-          aria-label="Close menu"
-        >
-          <X className="w-5 h-5" />
-        </button>
+  useEffect(() => {
+    setAdminProfile(getAdminProfile());
+    const onProfileChange = () => setAdminProfile(getAdminProfile());
+    window.addEventListener('rohitwork-profile-updated', onProfileChange);
+    return () => window.removeEventListener('rohitwork-profile-updated', onProfileChange);
+  }, []);
 
-        {/* Desktop collapse button */}
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          className={`hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer ${
-            isCollapsed ? 'ml-0.5' : ''
+  const handleNavClick = (target: CrmModuleId) => {
+    onSelectModule(target);
+    onCloseMobile();
+  };
+
+  const renderSidebarBody = (mobileView = false) => {
+    const collapsed = isCollapsed && !mobileView;
+
+    return (
+      <div className="group/sidebar flex flex-col h-full bg-sidebar text-sidebar-foreground border-r border-border select-none">
+        {/* TailwindAdmin Brand Logo Row */}
+        <div
+          className={`min-h-[68px] flex items-center shrink-0 ${
+            collapsed ? 'justify-center px-2' : 'justify-between px-6'
           }`}
-          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {isCollapsed ? (
-            <ChevronsRight className="w-4 h-4" />
-          ) : (
-            <ChevronsLeft className="w-4 h-4" />
-          )}
-        </button>
-      </div>
-
-      {/* 2. Scrollable Navigation List */}
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4 scrollbar-thin scrollbar-thumb-slate-700/60">
-        {/* Core: Dashboard Button */}
-        <div>
           <button
             type="button"
-            onClick={() => {
-              onSelectModule('dashboard');
-              onCloseMobile();
-            }}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all duration-200 cursor-pointer ${
-              activeModule === 'dashboard'
-                ? 'bg-gradient-to-r from-[#6d28d9] to-[#8b5cf6] text-white shadow-md shadow-purple-900/40 ring-1 ring-purple-400/40'
-                : 'text-slate-300 hover:bg-white/5 hover:text-white'
-            }`}
-            title="Dashboard"
+            onClick={() => handleNavClick('dashboard')}
+            className="flex items-center gap-2.5 min-w-0 cursor-pointer"
+            title="Rohitwork CRM"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <LayoutDashboard className="w-4 h-4 shrink-0" />
-              {!isCollapsed && <span className="truncate">Dashboard</span>}
-            </div>
-
-            {!isCollapsed && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-[#10b981]/25 text-[#10b981] border border-[#10b981]/40">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse" />
-                <span>LIVE</span>
+            <RohitworkApprovedIcon size={28} className="shrink-0" />
+            {!collapsed && (
+              <span className="text-[18px] tracking-[-0.02em] text-foreground truncate leading-none">
+                <strong className="font-bold">Rohitwork</strong>
+                <span className="font-normal ml-1 text-muted-foreground">CRM</span>
               </span>
             )}
           </button>
+
+          {!collapsed && !mobileView && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="opacity-0 group-hover/sidebar:opacity-100 focus-visible:opacity-100 p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-lightprimary transition-all cursor-pointer"
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <PanelLeftClose className="w-4 h-4" />
+            </button>
+          )}
+
+          {mobileView && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-lightprimary cursor-pointer"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        {/* Section Groups */}
-        {NAV_SECTIONS.map((section) => (
-          <div key={section.category} className="space-y-1">
-            {!isCollapsed && (
-              <div className="px-3 pt-2 pb-1 text-[10px] font-black tracking-wider text-slate-400 uppercase select-none">
-                {section.category}
-              </div>
-            )}
-
-            {section.items.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeModule === item.targetModule && (item.id === activeModule || (item.id === 'deliverables' && activeModule === 'projects'));
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    if (item.id === 'help') {
-                      window.open(WHATSAPP_BUSINESS_URL, '_blank');
-                    } else {
-                      onSelectModule(item.targetModule);
-                    }
-                    onCloseMobile();
-                  }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                    isActive
-                      ? 'bg-gradient-to-r from-purple-700/80 to-indigo-700/80 text-white font-bold shadow-xs'
-                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                  }`}
-                  title={item.label}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Icon className="w-4 h-4 shrink-0 opacity-80" />
-                    {!isCollapsed && (
-                      <span className="truncate">{item.label}</span>
-                    )}
-                  </div>
-
-                  {!isCollapsed && item.id === 'leads' && newLeadsCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-indigo-500 text-white">
-                      {newLeadsCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-
-      {/* 3. Bottom Card: Rohitwork CRM Pro */}
-      <div className="p-3 border-t border-[#1e1552] shrink-0 space-y-2.5 bg-[#0a0724]/60">
-        {!isCollapsed && (
-          <div className="p-3 rounded-2xl bg-gradient-to-r from-[#20104e]/90 to-[#32136e]/90 border border-purple-500/30 flex items-center gap-3 shadow-lg">
-            <div className="w-8 h-8 rounded-xl bg-purple-500/30 border border-purple-400/40 text-purple-300 flex items-center justify-center shrink-0">
-              <Crown className="w-4 h-4 text-purple-200" />
-            </div>
-            <div className="overflow-hidden">
-              <div className="text-xs font-bold text-white tracking-tight truncate">
-                Rohitwork CRM Pro
-              </div>
-              <div className="text-[10px] font-medium text-purple-300/80 truncate">
-                Agency Business Suite
-              </div>
-            </div>
+        {/* Expand Trigger when Collapsed */}
+        {collapsed && !mobileView && (
+          <div className="px-3 pb-2 shrink-0 flex flex-col items-center">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="w-10 h-9 flex items-center justify-center rounded-md text-muted-foreground hover:text-primary hover:bg-lightprimary transition-colors cursor-pointer"
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+            >
+              <PanelLeftOpen className="w-4.5 h-4.5" />
+            </button>
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-1">
-          <button
-            type="button"
-            onClick={onViewWebsite}
-            className="flex items-center gap-1.5 py-1 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            {!isCollapsed && <span>Public Website</span>}
-          </button>
+        {/* SimpleBar Vertical Menu */}
+        <SimpleBar className="flex-1 h-[calc(100vh-136px)] px-4">
+          <nav aria-label="CRM Navigation" className="pb-4 space-y-2.5">
+            {NAV_SECTIONS.map((section) => (
+              <div key={section.category}>
+                {!collapsed && (
+                  <h5 className="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+                    {section.category}
+                  </h5>
+                )}
+                <div className="space-y-0.5">
+                  {section.items.map((item) => {
+                    const IconComponent = item.icon;
+                    const isActive = activeModule === item.targetModule;
+                    const showLeadBadge = item.id === 'leads' && newLeadsCount > 0;
 
-          <button
-            type="button"
-            onClick={onLogout}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-            title="Log Out"
-            aria-label="Log Out"
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleNavClick(item.targetModule)}
+                        title={collapsed ? item.label : undefined}
+                        className={`group relative w-full h-9 flex items-center gap-3 px-3 rounded-md text-[13.5px] transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-primary text-white font-medium shadow-xs'
+                            : 'text-sidebar-foreground hover:bg-lightprimary hover:text-primary font-normal'
+                        } ${collapsed ? 'justify-center px-0' : ''}`}
+                      >
+                        <IconComponent
+                          className={`w-[18px] h-[18px] shrink-0 ${
+                            isActive
+                              ? 'text-white'
+                              : 'text-sidebar-foreground/80 group-hover:text-primary'
+                          }`}
+                          strokeWidth={1.65}
+                        />
+                        {!collapsed ? (
+                          <span className="flex-1 text-left truncate">{item.label}</span>
+                        ) : (
+                          <span className="sr-only">{item.label}</span>
+                        )}
+
+                        {!collapsed && showLeadBadge && (
+                          <span
+                            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full leading-none ${
+                              isActive
+                                ? 'bg-white/20 text-white'
+                                : 'bg-lightprimary text-primary'
+                            }`}
+                          >
+                            {newLeadsCount}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </SimpleBar>
+
+        {/* Bottom Authenticated Owner Profile Card (matches TailwindAdmin Sidebar bottom section) */}
+        <div className="shrink-0 p-4 border-t border-border">
+          <div
+            className={`flex items-center ${
+              collapsed ? 'justify-center p-2' : 'justify-between gap-2.5 p-3'
+            } rounded-lg bg-lightsecondary dark:bg-lightprimary/15`}
           >
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
+            <div className="flex items-center gap-3 min-w-0">
+              <CrmAvatar
+                profile={adminProfile}
+                size="md"
+                showPresence={false}
+                borderStyle="none"
+              />
+              {!collapsed && (
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-foreground truncate leading-tight">
+                    {adminProfile.displayName || 'Rohit Verma'}
+                  </div>
+                  <div className="text-xs text-muted-foreground capitalize truncate mt-0.5">
+                    {adminRole.replace('_', ' ')}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Logout"
+                aria-label="Logout"
+                className="p-2 rounded-md text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                <Power className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <>
-      {/* Desktop Persistent Sidebar */}
       <aside
-        className={`hidden lg:block h-screen fixed inset-y-0 left-0 z-30 transition-all duration-300 ${
-          isCollapsed ? 'w-20' : 'w-64'
+        className={`hidden lg:flex flex-col fixed left-0 top-0 bottom-0 z-30 transition-all duration-150 ease-out ${
+          isCollapsed ? 'w-[72px]' : 'w-[270px]'
         }`}
       >
-        {sidebarContent}
+        {renderSidebarBody(false)}
       </aside>
 
-      {/* Mobile Backdrop & Drawer */}
       {isMobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity"
-            onClick={onCloseMobile}
-          />
-          <div className="relative w-72 max-w-[85vw] h-full shadow-2xl z-10 animate-in slide-in-from-left duration-200">
-            {sidebarContent}
-          </div>
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px]"
+          onClick={onCloseMobile}
+        >
+          <aside className="w-[270px] h-full" onClick={(e) => e.stopPropagation()}>
+            {renderSidebarBody(true)}
+          </aside>
         </div>
       )}
     </>

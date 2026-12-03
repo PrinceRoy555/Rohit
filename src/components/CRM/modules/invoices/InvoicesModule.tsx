@@ -20,6 +20,7 @@ import { AddInvoiceModal } from './AddInvoiceModal';
 import { InvoicePreviewDrawer } from './InvoicePreviewDrawer';
 import { RecordPaymentModal } from '../payments/RecordPaymentModal';
 import { CrmPageHeader } from '../../shared/CrmPageHeader';
+import { CrmMetricStrip } from '../../shared/CrmMetricStrip';
 import { CrmLoadingState } from '../../shared/CrmLoadingState';
 import { CrmEmptyState } from '../../shared/CrmEmptyState';
 import {
@@ -278,8 +279,8 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
           <div className="flex items-center gap-2.5">
             <button
               onClick={handleRefresh}
-              className={`p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer shadow-2xs ${
-                isRefreshing ? 'animate-spin text-[#7c3aed]' : ''
+              className={`p-2.5 rounded-xl border border-[#dfe5ef] dark:border-[#232732] bg-white dark:bg-[#1c2536] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer ${
+                isRefreshing ? 'animate-spin text-[#5d87ff] dark:text-[#5d87ff]' : ''
               }`}
               title="Refresh ledger"
             >
@@ -288,7 +289,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
 
             <button
               onClick={handleExportCsv}
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="px-3.5 py-2.5 rounded-xl border border-[#dfe5ef] dark:border-[#232732] bg-white dark:bg-[#1c2536] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Export as CSV"
             >
               <Download className="w-3.5 h-3.5 text-slate-500" />
@@ -297,7 +298,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
 
             <button
               onClick={handleOpenAddModal}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-purple-600/20 flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+              className="px-4 py-2.5 rounded-xl bg-[#5d87ff] hover:bg-[#012CA3] dark:bg-[#5d87ff] dark:hover:bg-[#1D5AE0] text-white text-xs font-bold shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Create Invoice</span>
@@ -306,87 +307,22 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
         }
       />
 
-      {/* 2. KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Total Invoiced */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Total Invoiced
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-1 tracking-tight">
-              ₹{kpis.totalInvoiced.toLocaleString('en-IN')}
-            </div>
-            <div className="text-[11px] text-slate-400 mt-0.5">
-              Across {kpis.totalCount} issued invoices
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shadow-2xs">
-            <Receipt className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
+      {/* 2. Stripe Financial Summary Strip */}
+      <CrmMetricStrip
+        items={[
+          { label: 'Total Invoiced', value: `₹${Math.round(kpis.totalInvoiced || 0).toLocaleString('en-IN')}`, hint: `${kpis.totalCount} ${kpis.totalCount === 1 ? 'invoice' : 'invoices'}`, accent: 'blue', icon: Receipt },
+          { label: 'Collected Revenue', value: `₹${Math.round(kpis.totalCollected || 0).toLocaleString('en-IN')}`, hint: `${kpis.paidCount} paid`, accent: 'emerald', icon: CheckCircle2 },
+          { label: 'Outstanding Balance', value: `₹${Math.round(kpis.totalOutstanding || 0).toLocaleString('en-IN')}`, accent: kpis.totalOutstanding > 0 ? 'amber' : 'default', icon: Clock },
+          { label: 'Overdue Receivables', value: `₹${Math.round(kpis.overdueAmount || 0).toLocaleString('en-IN')}`, hint: `${kpis.overdueCount} past due`, accent: kpis.overdueAmount > 0 ? 'rose' : 'default', icon: AlertCircle },
+        ]}
+      />
 
-        {/* KPI 2: Total Collected */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              Collected Revenue
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-emerald-600 dark:text-emerald-400 mt-1 tracking-tight">
-              ₹{kpis.totalCollected.toLocaleString('en-IN')}
-            </div>
-            <div className="text-[11px] text-emerald-600/80 font-medium mt-0.5">
-              {kpis.paidCount} fully settled, {kpis.partiallyPaidCount} partial
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shadow-2xs">
-            <CheckCircle2 className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        {/* KPI 3: Outstanding Receivables */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-              Outstanding Balance
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-amber-600 dark:text-amber-400 mt-1 tracking-tight">
-              ₹{kpis.totalOutstanding.toLocaleString('en-IN')}
-            </div>
-            <div className="text-[11px] text-amber-600/80 font-medium mt-0.5">
-              Pending client clearance
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/40 flex items-center justify-center shadow-2xs">
-            <Clock className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        {/* KPI 4: Overdue Invoices */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-rose-600 dark:text-rose-400">
-              Overdue Receivables
-            </div>
-            <div className="text-2xl sm:text-[26px] font-black text-rose-600 dark:text-rose-400 mt-1 tracking-tight">
-              ₹{kpis.overdueAmount.toLocaleString('en-IN')}
-            </div>
-            <div className="text-[11px] text-rose-600/80 font-medium mt-0.5">
-              {kpis.overdueCount} {kpis.overdueCount === 1 ? 'invoice' : 'invoices'} past due
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/40">
-            <AlertCircle className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Toolbar: Search, Filters, Sorters */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+      {/* 3. Unified Compact Filter Toolbar */}
+      <div className="px-3 py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
           {/* Search Box */}
           <div className="md:col-span-4 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by invoice #, client, scope, or item..."
@@ -395,7 +331,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500"
+              className="w-full h-8 pl-8 pr-8 text-[12px] rounded-md bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
             />
             {searchQuery && (
               <button
@@ -415,7 +351,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
                 setSelectedStatus(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer"
+              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 cursor-pointer"
             >
               <option value="all">All Statuses</option>
               <option value="draft">Draft</option>
@@ -435,7 +371,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
                 setSelectedClientId(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer"
+              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 cursor-pointer"
             >
               <option value="all">All Clients</option>
               {clients.map((c) => (
@@ -454,11 +390,11 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
                 setSelectedTaxFilter(e.target.value as any);
                 setCurrentPage(1);
               }}
-              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer"
+              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 cursor-pointer"
             >
-              <option value="all">All Invoices (GST & Non-GST)</option>
-              <option value="non_gst">Non-GST Only (Default)</option>
-              <option value="gst">GST Registered Only (18%)</option>
+              <option value="all">All Tax Modes</option>
+              <option value="non_gst">Non-GST (Default)</option>
+              <option value="gst">18% GST Registered</option>
             </select>
           </div>
 
@@ -467,7 +403,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer"
+              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 cursor-pointer"
             >
               <option value="newest">Sort: Newest First</option>
               <option value="due_date">Sort: Due Date</option>
@@ -490,7 +426,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
                 setSelectedTaxFilter('all');
                 setCurrentPage(1);
               }}
-              className="text-violet-600 dark:text-violet-400 hover:underline font-semibold"
+              className="text-[#5d87ff] dark:text-[#5d87ff] hover:underline font-semibold"
             >
               Reset all filters
             </button>
@@ -510,7 +446,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
           action={
             <button
               onClick={handleOpenAddModal}
-              className="px-4 py-2 bg-violet-600 text-white rounded-xl text-xs font-bold"
+              className="px-4 py-2 bg-[#5d87ff] dark:bg-[#5d87ff] text-white rounded-xl text-xs font-bold"
             >
               Create Invoice
             </button>
@@ -532,7 +468,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-white dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] text-xs text-slate-500 dark:text-slate-400">
               <div>
                 Showing{' '}
                 <span className="font-bold text-slate-900 dark:text-white">
@@ -549,7 +485,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
                 <button
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors font-medium"
+                  className="px-3 py-1.5 rounded-lg border border-[#dfe5ef] dark:border-[#232732] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors font-medium"
                 >
                   Previous
                 </button>
@@ -559,7 +495,7 @@ export const InvoicesModule: React.FC<InvoicesModuleProps> = ({ onNavigateToModu
                 <button
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors font-medium"
+                  className="px-3 py-1.5 rounded-lg border border-[#dfe5ef] dark:border-[#232732] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors font-medium"
                 >
                   Next
                 </button>

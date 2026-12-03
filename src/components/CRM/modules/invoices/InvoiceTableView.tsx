@@ -21,8 +21,8 @@ import {
 import { CrmInvoice, CrmInvoiceStatus } from '../../../../types/crm';
 import { InvoiceStatusBadge, InvoiceDueBadge } from './InvoiceStatusBadge';
 import {
-  updateInvoiceStatus,
-  duplicateStoredInvoice,
+  updateInvoiceStatusWithCloud,
+  duplicateInvoiceWithCloud,
   normalizePhoneNumber
 } from '../../../../services/crmStorageService';
 
@@ -45,21 +45,28 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
   onRefresh,
   onNavigateToQuotation
 }) => {
-  const handleQuickStatus = (
+  const handleQuickStatus = async (
     invId: string,
     newStatus: CrmInvoiceStatus,
     e: React.ChangeEvent<HTMLSelectElement>
   ) => {
     e.stopPropagation();
-    updateInvoiceStatus(invId, newStatus);
+    const res = await updateInvoiceStatusWithCloud(invId, newStatus);
+    if (!res.success) {
+      alert(res.error || 'Failed to update invoice status.');
+    }
     if (onRefresh) onRefresh();
   };
 
-  const handleQuickDuplicate = (inv: CrmInvoice, e: React.MouseEvent) => {
+  const handleQuickDuplicate = async (inv: CrmInvoice, e: React.MouseEvent) => {
     e.stopPropagation();
-    const dup = duplicateStoredInvoice(inv.id);
-    if (dup) {
-      alert(`Invoice duplicated as ${dup.invoiceNumber}`);
+    const res = await duplicateInvoiceWithCloud(inv.id);
+    if (!res.success) {
+      alert(res.error || 'Failed to duplicate invoice.');
+      return;
+    }
+    if (res.invoice) {
+      alert(`Invoice duplicated as ${res.invoice.invoiceNumber}`);
       if (onRefresh) onRefresh();
     }
   };
@@ -90,23 +97,23 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
   };
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+    <div className="overflow-x-auto rounded-lg border border-[#E7E9EF] dark:border-[#21252F] bg-white dark:bg-[#1c2536]">
       <table className="w-full text-left border-collapse text-xs">
         {/* Table Header */}
         <thead>
-          <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold">
-            <th className="py-3.5 px-4">Invoice # & Scope</th>
-            <th className="py-3.5 px-4">Client</th>
-            <th className="py-3.5 px-4">Status & Due</th>
-            <th className="py-3.5 px-4">Amount & Tax</th>
-            <th className="py-3.5 px-4">Paid / Balance Due</th>
-            <th className="py-3.5 px-4">Due Date</th>
-            <th className="py-3.5 px-4 text-right">Actions</th>
+          <tr className="border-b border-[#E7E9EF] dark:border-[#21252F] bg-[#F7F8FA] dark:bg-[#1c2536] text-[10.5px] text-[#70788A] dark:text-[#727B8E] uppercase tracking-[0.06em] font-semibold">
+            <th className="py-2.5 px-3.5">Invoice # & Scope</th>
+            <th className="py-2.5 px-3.5">Client</th>
+            <th className="py-2.5 px-3.5">Status & Due</th>
+            <th className="py-2.5 px-3.5">Amount & Tax</th>
+            <th className="py-2.5 px-3.5">Paid / Balance Due</th>
+            <th className="py-2.5 px-3.5">Due Date</th>
+            <th className="py-2.5 px-3.5 text-right">Actions</th>
           </tr>
         </thead>
 
         {/* Table Body */}
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
+        <tbody className="divide-y divide-slate-100 dark:divide-[#232732] font-medium">
           {invoices.map((inv) => {
             const amountPaid = inv.amountPaid || 0;
             const balanceDue = inv.balanceDue ?? Math.max(0, inv.totalAmount - amountPaid);
@@ -117,17 +124,17 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
               <tr
                 key={inv.id}
                 onClick={() => onSelectInvoice(inv)}
-                className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+                className="group hover:bg-[#F7F8FA] dark:hover:bg-[#1A1E26] transition-colors cursor-pointer"
               >
                 {/* 1. Invoice Number & Scope */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="flex items-start gap-2.5">
-                    <div className="p-2 rounded-xl bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 border border-violet-100 dark:border-violet-900/40 mt-0.5">
+                    <div className="p-2 rounded-xl bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border border-[#5d87ff]/15 dark:border-[#5d87ff]/25 mt-0.5">
                       <Receipt className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-slate-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors font-mono">
+                        <span className="font-semibold text-slate-900 dark:text-white group-hover:text-[#5d87ff] dark:group-hover:text-[#5d87ff] transition-colors font-mono whitespace-nowrap tabular-nums">
                           {inv.invoiceNumber}
                         </span>
                         {inv.isDemo && (
@@ -159,7 +166,7 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                 </td>
 
                 {/* 2. Client */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="space-y-0.5">
                     <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                       <span>{inv.clientName}</span>
@@ -180,7 +187,7 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                 </td>
 
                 {/* 3. Status & Due Status */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="flex flex-col gap-1 items-start">
                     <InvoiceStatusBadge status={inv.status} />
                     <InvoiceDueBadge dueDate={inv.dueDate} status={inv.status} />
@@ -188,9 +195,9 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                 </td>
 
                 {/* 4. Total Amount & Tax */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5 whitespace-nowrap">
                   <div>
-                    <div className="font-bold text-slate-900 dark:text-white text-sm">
+                    <div className="font-semibold text-slate-900 dark:text-white text-sm tabular-nums">
                       ₹{inv.totalAmount.toLocaleString('en-IN')}
                     </div>
                     <div className="flex items-center gap-1 mt-0.5">
@@ -208,7 +215,7 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                 </td>
 
                 {/* 5. Paid / Balance Due */}
-                <td className="py-3.5 px-4 min-w-[150px]">
+                <td className="py-2.5 px-3.5 min-w-[150px]">
                   <div>
                     <div className="flex items-center justify-between text-[11px] mb-1">
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold">
@@ -248,9 +255,9 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                 </td>
 
                 {/* 6. Due Date */}
-                <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300">
+                <td className="py-2.5 px-3.5 text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">
                   <div className="flex items-center gap-1.5 font-medium">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>
                       {new Date(inv.dueDate).toLocaleDateString('en-IN', {
                         month: 'short',
@@ -265,7 +272,7 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                 </td>
 
                 {/* 7. Action Icons */}
-                <td className="py-3.5 px-4 text-right">
+                <td className="py-2.5 px-3.5 text-right">
                   <div
                     className="flex items-center justify-end gap-1 opacity-90 group-hover:opacity-100 transition-opacity"
                     onClick={(e) => e.stopPropagation()}
@@ -294,7 +301,7 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                     {/* Print / View */}
                     <button
                       onClick={() => onSelectInvoice(inv)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition-colors"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-violet-50 dark:hover:bg-violet-950/40 transition-colors"
                       title="View / Print Branded Invoice"
                     >
                       <Printer className="w-3.5 h-3.5" />
@@ -324,7 +331,7 @@ export const InvoiceTableView: React.FC<InvoiceTableViewProps> = ({
                     <select
                       value={inv.status}
                       onChange={(e) => handleQuickStatus(inv.id, e.target.value as CrmInvoiceStatus, e)}
-                      className="ml-1 text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg px-2 py-1 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-violet-500 cursor-pointer"
+                      className="ml-1 text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg px-2 py-1 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 cursor-pointer"
                     >
                       <option value="draft">Draft</option>
                       <option value="sent">Sent</option>

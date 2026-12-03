@@ -1,9 +1,11 @@
-import React, { useState, ReactNode } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CrmModuleId, CrmLead } from '../../../types/crm';
 import { CrmSidebar } from './CrmSidebar';
 import { CrmHeader } from './CrmHeader';
 import { CrmSearchModal } from './CrmSearchModal';
 import { CrmProfileModal } from '../profile/CrmProfileModal';
+
+const SIDEBAR_COLLAPSE_KEY = 'rohitwork_crm_sidebar_collapsed_v1';
 
 interface CrmLayoutProps {
   activeModule: CrmModuleId;
@@ -18,13 +20,15 @@ interface CrmLayoutProps {
   leads?: CrmLead[];
   onSelectLead?: (lead: CrmLead) => void;
   onOpenProfileModal?: () => void;
-  children: ReactNode;
+  onProfileUpdated?: () => void;
+  onRefreshData?: () => void;
+  children: React.ReactNode;
 }
 
 export const CrmLayout: React.FC<CrmLayoutProps> = ({
   activeModule,
   onSelectModule,
-  adminEmail = 'workall724038@gmail.com',
+  adminEmail,
   adminRole = 'super_admin',
   theme,
   onToggleTheme,
@@ -33,58 +37,107 @@ export const CrmLayout: React.FC<CrmLayoutProps> = ({
   newLeadsCount = 0,
   leads = [],
   onSelectLead,
-  children
+  onProfileUpdated,
+  onRefreshData,
+  children,
 }) => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return new URLSearchParams(window.location.search).get('collapsed') === 'true';
+    const queryCollapsed = new URLSearchParams(window.location.search).get('collapsed');
+    if (queryCollapsed === 'true') return true;
+    if (queryCollapsed === 'false') return false;
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === 'true';
+    } catch {
+      return false;
+    }
   });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
+  const handleToggleCollapse = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   return (
-    <div className="min-h-screen bg-[#f8f9fe] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 flex flex-col transition-colors selection:bg-indigo-500 selection:text-white">
-      {/* 1. Global Search Modal (Ctrl+K) */}
+    <div
+      id="crm-workspace-root"
+      className="rw-crm-workspace min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-white"
+    >
       <CrmSearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
-        onSelectModule={onSelectModule}
+        onSelectModule={(modId) => {
+          onSelectModule(modId);
+          setIsSearchOpen(false);
+        }}
         leads={leads}
-        onSelectLead={onSelectLead}
+        onSelectLead={(lead) => {
+          if (onSelectLead) {
+            onSelectLead(lead);
+          } else {
+            onSelectModule('leads');
+          }
+          setIsSearchOpen(false);
+        }}
       />
 
-      {/* 1b. My Profile & Avatar Customizer Modal */}
       <CrmProfileModal
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}
+        onProfileUpdated={() => {
+          if (onProfileUpdated) onProfileUpdated();
+        }}
       />
 
-      {/* 2. Responsive Sidebar (Desktop Fixed & Mobile Drawer) */}
       <CrmSidebar
         activeModule={activeModule}
-        onSelectModule={onSelectModule}
+        onSelectModule={(modId) => {
+          onSelectModule(modId);
+          setIsMobileSidebarOpen(false);
+        }}
         isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        onToggleCollapse={handleToggleCollapse}
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         adminEmail={adminEmail}
         adminRole={adminRole}
         onLogout={onLogout}
         onViewWebsite={onViewWebsite}
+        onOpenSearch={() => setIsSearchOpen(true)}
         newLeadsCount={newLeadsCount}
       />
 
-      {/* 3. Main Content Wrapper */}
       <div
-        className={`flex-1 flex flex-col transition-all duration-300 ${
-          isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'
+        className={`flex-1 flex flex-col min-w-0 bg-background transition-all duration-150 ease-out ${
+          isSidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[270px]'
         }`}
       >
-        {/* Sticky Top Navigation Bar */}
         <CrmHeader
           activeModule={activeModule}
           onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+          onToggleSidebar={handleToggleCollapse}
+          isSidebarCollapsed={isSidebarCollapsed}
           adminEmail={adminEmail}
           adminRole={adminRole}
           theme={theme}
@@ -92,13 +145,16 @@ export const CrmLayout: React.FC<CrmLayoutProps> = ({
           onLogout={onLogout}
           onViewWebsite={onViewWebsite}
           onOpenSearch={() => setIsSearchOpen(true)}
-          onNavigateToModule={onSelectModule}
+          onNavigateToModule={(modId) => {
+            onSelectModule(modId);
+            setIsMobileSidebarOpen(false);
+          }}
           newLeadsCount={newLeadsCount}
-          onOpenProfile={() => setIsProfileModalOpen(true)}
+          onRefreshData={onRefreshData}
+          onOpenProfileModal={() => setIsProfileModalOpen(true)}
         />
 
-        {/* Page Content Container */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1550px] w-full mx-auto animate-in fade-in duration-150">
+        <main className="flex-1 w-full max-w-[1640px] mx-auto px-4 sm:px-6 pb-6 pt-2">
           {children}
         </main>
       </div>

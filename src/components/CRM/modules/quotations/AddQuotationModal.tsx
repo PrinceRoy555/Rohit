@@ -20,16 +20,19 @@ import {
   CrmQuotationItem,
   CrmQuotationMilestone,
   CrmClient,
-  CrmProject
+  CrmProject,
+  CrmLead
 } from '../../../../types/crm';
 import {
   getStoredClients,
   getStoredProjects,
+  getStoredSettings,
   saveStoredQuotation,
   saveQuotationWithCloud,
   getNextQuotationNumber,
   calculateQuotationTotals
 } from '../../../../services/crmStorageService';
+import { calculateTargetSellingPrice } from '../../../../services/crmBusinessEngine';
 
 interface AddQuotationModalProps {
   isOpen: boolean;
@@ -38,15 +41,16 @@ interface AddQuotationModalProps {
   initialQuotation?: CrmQuotation | null;
   defaultClientId?: string;
   defaultProjectId?: string;
+  defaultLead?: CrmLead | null;
 }
 
 const PRESET_SERVICES = [
-  { description: '4K Commercial Master Video Edit & Sound Foley', unitPrice: 35000 },
-  { description: '3D CAD Photorealistic Modeling & Octane Renders', unitPrice: 30000 },
-  { description: 'DaVinci Resolve Cinema Master Color Grading', unitPrice: 15000 },
-  { description: 'Responsive Webflow SaaS Portal & CMS Integration', unitPrice: 45000 },
-  { description: 'Corporate Visual Identity System & Brand Guidelines', unitPrice: 30000 },
-  { description: 'Social Media 9:16 High-Conversion Reel Cutdowns (Pack of 3)', unitPrice: 18000 }
+  { description: 'Graphic Design — Marketing Banners & Promo Collateral', unitPrice: 5000 },
+  { description: 'Branding & Brand Identity — Vector Logo & Style Guide', unitPrice: 25000 },
+  { description: 'Website Design & Development — High-Performance Web App', unitPrice: 40000 },
+  { description: 'Video Editing & Color Grading — 4K ProRes Master Cut & DaVinci Grading', unitPrice: 15000 },
+  { description: 'Motion Graphics — Kinetic Typography & Broadcast Bumpers', unitPrice: 20000 },
+  { description: '3D CGI & Product Animation — Photorealistic Modeling & Renders', unitPrice: 45000 }
 ];
 
 export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
@@ -55,7 +59,8 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
   onQuotationSaved,
   initialQuotation,
   defaultClientId,
-  defaultProjectId
+  defaultProjectId,
+  defaultLead
 }) => {
   const [clientsList, setClientsList] = useState<CrmClient[]>([]);
   const [projectsList, setProjectsList] = useState<CrmProject[]>([]);
@@ -99,10 +104,24 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
   const [revisionPolicy, setRevisionPolicy] = useState('');
   const [notes, setNotes] = useState('');
 
+  // Private Owner Internal Pricing Calculator (excluded from Client PDF)
+  const [estimatedFreelancerCost, setEstimatedFreelancerCost] = useState<number>(0);
+  const [estimatedAdditionalCost, setEstimatedAdditionalCost] = useState<number>(0);
+  const [targetMarginPercentage, setTargetMarginPercentage] = useState<number>(45);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isEditing = Boolean(initialQuotation && initialQuotation.id);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -139,6 +158,9 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
       setIsGstEnabled(Boolean(initialQuotation.isGstEnabled));
       setTaxPercentage(initialQuotation.taxPercentage ?? 18);
       setAdvancePercentage(initialQuotation.advancePercentage ?? 50);
+      setEstimatedFreelancerCost(initialQuotation.estimatedFreelancerCost ?? 0);
+      setEstimatedAdditionalCost(initialQuotation.estimatedAdditionalCost ?? 0);
+      setTargetMarginPercentage(initialQuotation.targetMarginPercentage ?? getStoredSettings().targetProfitMarginPct ?? 45);
 
       setTerms(initialQuotation.terms || '');
       setRevisionPolicy(initialQuotation.revisionPolicy || '');
@@ -150,17 +172,57 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
       const initialQuoteNum = getNextQuotationNumber();
       setQuotationNumber(initialQuoteNum);
 
-      const targetClient = defaultClientId
-        ? cList.find((c) => c.id === defaultClientId)
-        : cList.length > 0
-        ? cList[0]
-        : null;
+      const agencySettings = getStoredSettings();
+      if (defaultLead) {
+        setClientId(defaultLead.convertedClientId || '');
+        setClientName(defaultLead.name || '');
+        setClientCompany(defaultLead.company || defaultLead.businessName || '');
+        setClientEmail(defaultLead.email || '');
+        setClientPhone(defaultLead.phone || '');
+        setProposalScope(
+          defaultLead.message?.trim() ||
+            `Custom ${defaultLead.service || 'Digital Creative'} execution tailored for ${defaultLead.name}.`
+        );
+        const leadEstimate = Number(defaultLead.estimatedValue) || 15000;
+        setItems([
+          {
+            id: 'item_1',
+            description: `${defaultLead.service || 'Creative Production'} Package`,
+            quantity: 1,
+            unitPrice: leadEstimate,
+            amount: leadEstimate
+          }
+        ]);
+      } else {
+        const targetClient = defaultClientId
+          ? cList.find((c) => c.id === defaultClientId)
+          : cList.length > 0
+          ? cList[0]
+          : null;
 
-      setClientId(targetClient ? targetClient.id : '');
-      setClientName(targetClient ? targetClient.name : '');
-      setClientCompany(targetClient ? targetClient.company || '' : '');
-      setClientEmail(targetClient ? targetClient.email || '' : '');
-      setClientPhone(targetClient ? targetClient.phone || '' : '');
+        setClientId(targetClient ? targetClient.id : '');
+        setClientName(targetClient ? targetClient.name : '');
+        setClientCompany(targetClient ? targetClient.company || '' : '');
+        setClientEmail(targetClient ? targetClient.email || '' : '');
+        setClientPhone(targetClient ? targetClient.phone || '' : '');
+        setProposalScope('Creative production and post-production delivery according to agency specifications.');
+        setItems([
+          {
+            id: 'item_1',
+            description: '4K Commercial Master Video Edit & Sound Foley',
+            quantity: 1,
+            unitPrice: 35000,
+            amount: 35000
+          },
+          {
+            id: 'item_2',
+            description: 'DaVinci Resolve Cinema Master Color Grading',
+            quantity: 1,
+            unitPrice: 15000,
+            amount: 15000
+          }
+        ]);
+      }
 
       setProjectId(defaultProjectId || '');
       setProjectTitle('');
@@ -169,33 +231,18 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
       setValidUntil(expiry);
       setStatus('draft');
 
-      setProposalScope('Creative production and post-production delivery according to agency specifications.');
-      setDeliverablesSummary('• 4K Video Master Cut\n• High-Resolution Render Stills\n• Formatted Social Media Edits');
+      setDeliverablesSummary('• Primary Deliverables\n• High-Resolution Master Exports\n• Revision Rounds Included');
       setEstimatedTimeline('10-14 business days from kickoff deposit');
-
-      setItems([
-        {
-          id: 'item_1',
-          description: '4K Commercial Master Video Edit & Sound Foley',
-          quantity: 1,
-          unitPrice: 35000,
-          amount: 35000
-        },
-        {
-          id: 'item_2',
-          description: 'DaVinci Resolve Cinema Master Color Grading',
-          quantity: 1,
-          unitPrice: 15000,
-          amount: 15000
-        }
-      ]);
 
       setDiscountPercentage(0);
       setAdditionalCharges(0);
       setAdditionalChargesDescription('');
-      setIsGstEnabled(false);
-      setTaxPercentage(18);
-      setAdvancePercentage(50);
+      setIsGstEnabled(agencySettings.isGstEnabled || false);
+      setTaxPercentage(agencySettings.defaultGstRate || 18);
+      setAdvancePercentage(agencySettings.defaultClientAdvancePct ?? 50);
+      setEstimatedFreelancerCost(0);
+      setEstimatedAdditionalCost(0);
+      setTargetMarginPercentage(agencySettings.targetProfitMarginPct ?? 45);
 
       setTerms(
         '1. 50% advance deposit is required to schedule and commence production.\n2. Final deliverables, source files, and high-resolution master exports will be transferred upon full settlement of invoice.\n3. Client provides all brand assets, trademarks, and references in high resolution.'
@@ -206,7 +253,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
       setNotes('');
     }
     setErrors({});
-  }, [isOpen, initialQuotation, defaultClientId, defaultProjectId]);
+  }, [isOpen, initialQuotation, defaultClientId, defaultProjectId, defaultLead]);
 
   // Handle Client Selection
   const handleClientChange = (selectedId: string) => {
@@ -334,6 +381,13 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
         isGstEnabled,
         taxPercentage: isGstEnabled ? Number(taxPercentage) || 18 : 0,
         advancePercentage,
+        estimatedFreelancerCost: Number(estimatedFreelancerCost) || 0,
+        estimatedAdditionalCost: Number(estimatedAdditionalCost) || 0,
+        targetMarginPercentage: Number(targetMarginPercentage) || 0,
+        estimatedProfit:
+          Math.round(
+            (computedTotals.total - (Number(estimatedFreelancerCost) || 0) - (Number(estimatedAdditionalCost) || 0)) * 100
+          ) / 100,
         status,
         terms: terms.trim() || undefined,
         revisionPolicy: revisionPolicy.trim() || undefined,
@@ -362,13 +416,13 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scale-up"
+        className="bg-white dark:bg-[#1c2536] rounded-xl border border-[#dfe5ef] dark:border-[#232732] shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-[#5d87ff] dark:text-[#5d87ff] flex items-center justify-center font-bold">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
@@ -415,7 +469,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   value={quotationNumber}
                   onChange={(e) => setQuotationNumber(e.target.value)}
                   placeholder="RW-QT-2026-001"
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-[#5d87ff] dark:text-[#5d87ff] focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -428,7 +482,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   <select
                     value={clientId}
                     onChange={(e) => handleClientChange(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   >
                     <option value="">Select or Type Below...</option>
                     {clientsList.map((c) => (
@@ -449,7 +503,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   <select
                     value={projectId}
                     onChange={(e) => handleProjectChange(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   >
                     <option value="">No Project (Standalone Quote)</option>
                     {projectsList.map((p) => (
@@ -476,7 +530,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   placeholder="e.g. Rahul Sharma"
                   className={`w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border ${
                     errors.client ? 'border-red-500' : 'border-slate-200 dark:border-slate-700'
-                  } rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500`}
+                  } rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30`}
                 />
               </div>
 
@@ -489,7 +543,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   value={clientCompany}
                   onChange={(e) => setClientCompany(e.target.value)}
                   placeholder="e.g. Nexora Health Tech"
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -502,7 +556,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   value={clientEmail}
                   onChange={(e) => setClientEmail(e.target.value)}
                   placeholder="client@company.com"
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -515,7 +569,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
             </div>
@@ -533,7 +587,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                     required
                     value={issueDate}
                     onChange={(e) => setIssueDate(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   />
                 </div>
               </div>
@@ -549,7 +603,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                     required
                     value={validUntil}
                     onChange={(e) => setValidUntil(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   />
                 </div>
               </div>
@@ -561,7 +615,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as CrmQuotationStatus)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 >
                   <option value="draft">Draft (Private)</option>
                   <option value="sent">Sent to Client</option>
@@ -589,7 +643,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   onChange={(e) => setProposalScope(e.target.value)}
                   rows={3}
                   placeholder="Detailed narrative describing the creative concept, visual style, and execution framework..."
-                  className="w-full p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
 
@@ -602,7 +656,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   onChange={(e) => setDeliverablesSummary(e.target.value)}
                   rows={3}
                   placeholder="• 4K Video Master Cut&#10;• High-Resolution Render Stills&#10;• Formatted Social Media Edits"
-                  className="w-full p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
               </div>
             </div>
@@ -616,7 +670,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                 value={estimatedTimeline}
                 onChange={(e) => setEstimatedTimeline(e.target.value)}
                 placeholder="e.g. 10-14 business days from kickoff deposit"
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
               />
             </div>
           </div>
@@ -637,7 +691,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                 <button
                   type="button"
                   onClick={handleAddItem}
-                  className="px-3 py-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:hover:bg-indigo-900 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Line Item</span>
@@ -653,7 +707,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   key={idx}
                   type="button"
                   onClick={() => handleAddPreset(preset)}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-slate-700 transition-colors shrink-0"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-50 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:bg-slate-700 transition-colors shrink-0"
                 >
                   + {preset.description.split(' ')[0]} {preset.description.split(' ')[1]} (₹{preset.unitPrice.toLocaleString('en-IN')})
                 </button>
@@ -661,10 +715,10 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
             </div>
 
             {/* Line items table */}
-            <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+            <div className="border border-[#dfe5ef] dark:border-[#232732] rounded-2xl overflow-hidden">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-[#dfe5ef] dark:border-[#232732] text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     <th className="py-2.5 px-3">#</th>
                     <th className="py-2.5 px-3 w-1/2">Service Description</th>
                     <th className="py-2.5 px-3 w-20">Qty</th>
@@ -673,7 +727,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                     <th className="py-2.5 px-3 w-12 text-center"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#232732]">
                   {items.map((item, index) => (
                     <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
                       <td className="py-3 px-3 text-slate-400 font-bold">{index + 1}</td>
@@ -684,7 +738,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                           value={item.description}
                           onChange={(e) => handleUpdateItem(item.id, 'description', e.target.value)}
                           placeholder="e.g. 4K Commercial Master Cut"
-                          className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                         />
                       </td>
                       <td className="py-3 px-3">
@@ -693,7 +747,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                           min="1"
                           value={item.quantity}
                           onChange={(e) => handleUpdateItem(item.id, 'quantity', e.target.value)}
-                          className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 text-center"
+                          className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 text-center"
                         />
                       </td>
                       <td className="py-3 px-3">
@@ -703,7 +757,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                           step="100"
                           value={item.unitPrice}
                           onChange={(e) => handleUpdateItem(item.id, 'unitPrice', e.target.value)}
-                          className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 text-right"
+                          className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 text-right"
                         />
                       </td>
                       <td className="py-3 px-3 text-right font-bold text-slate-900 dark:text-white">
@@ -750,7 +804,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                       onChange={(e) =>
                         setDiscountPercentage(e.target.value === '' ? '' : Number(e.target.value))
                       }
-                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                     />
                   </div>
                 </div>
@@ -768,7 +822,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                       onChange={(e) =>
                         setAdditionalCharges(e.target.value === '' ? '' : Number(e.target.value))
                       }
-                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                     />
                   </div>
                 </div>
@@ -784,7 +838,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                     value={additionalChargesDescription}
                     onChange={(e) => setAdditionalChargesDescription(e.target.value)}
                     placeholder="e.g. Express 48-hour delivery fee"
-                    className="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   />
                 </div>
               )}
@@ -796,7 +850,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                     type="checkbox"
                     checked={isGstEnabled}
                     onChange={(e) => setIsGstEnabled(e.target.checked)}
-                    className="w-4 h-4 rounded-md text-indigo-600 focus:ring-indigo-500 border-slate-300"
+                    className="w-4 h-4 rounded-md text-[#5d87ff] dark:text-[#5d87ff] focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 border-slate-300"
                   />
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     Enable GST Invoice Tax
@@ -817,7 +871,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                       max="28"
                       value={taxPercentage}
                       onChange={(e) => setTaxPercentage(e.target.value === '' ? '' : Number(e.target.value))}
-                      className="w-20 px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-center font-bold"
+                      className="w-20 px-2 py-1 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-center font-bold"
                     />
                   </div>
                 )}
@@ -826,7 +880,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
               {/* Advance Requirement */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Kickoff Advance Deposit Requirement: <span className="font-bold text-indigo-600">{advancePercentage}%</span> (₹{computedTotals.advanceAmount.toLocaleString('en-IN')})
+                  Kickoff Advance Deposit Requirement: <span className="font-bold text-[#5d87ff] dark:text-[#5d87ff]">{advancePercentage}%</span> (₹{computedTotals.advanceAmount.toLocaleString('en-IN')})
                 </label>
                 <input
                   type="range"
@@ -864,7 +918,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                 )}
 
                 {computedTotals.additionalCharges > 0 && (
-                  <div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400">
+                  <div className="flex items-center justify-between text-[#5d87ff] dark:text-[#5d87ff]">
                     <span>Additional Charges:</span>
                     <span className="font-semibold">
                       +₹{computedTotals.additionalCharges.toLocaleString('en-IN')}
@@ -885,7 +939,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                   <span className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">
                     Grand Total:
                   </span>
-                  <span className="text-xl font-black text-indigo-600 dark:text-indigo-400">
+                  <span className="text-xl font-black text-[#5d87ff] dark:text-[#5d87ff]">
                     ₹{computedTotals.total.toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -900,6 +954,105 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
             </div>
           </div>
 
+          {/* Section 4B: Private Internal Owner Cost & Margin Calculator */}
+          {(() => {
+            const calc = calculateTargetSellingPrice(
+              estimatedFreelancerCost,
+              estimatedAdditionalCost,
+              targetMarginPercentage
+            );
+            const currentEstimatedProfit = Math.round((computedTotals.total - calc.totalCost) * 100) / 100;
+            const currentMarginPct =
+              computedTotals.total > 0 ? Math.round((currentEstimatedProfit / computedTotals.total) * 1000) / 10 : 0;
+            return (
+              <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/40 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                      Internal Profit & Pricing Calculator
+                    </span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold uppercase tracking-wide">
+                      Owner Only · Excluded from Client PDF
+                    </span>
+                  </div>
+                  {calc.isValid && calc.sellingPrice > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (items.length > 0) {
+                          const next = [...items];
+                          next[0] = {
+                            ...next[0],
+                            quantity: 1,
+                            unitPrice: Math.round(calc.sellingPrice),
+                            amount: Math.round(calc.sellingPrice)
+                          };
+                          setItems(next);
+                        }
+                      }}
+                      className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#5d87ff] dark:bg-[#5d87ff] text-white hover:opacity-90 transition"
+                    >
+                      Apply Recommended Quote (₹{Math.round(calc.sellingPrice).toLocaleString('en-IN')})
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Freelancer Cost (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={estimatedFreelancerCost}
+                      onChange={(e) => setEstimatedFreelancerCost(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg font-semibold text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Extra / Tool Cost (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={estimatedAdditionalCost}
+                      onChange={(e) => setEstimatedAdditionalCost(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg font-semibold text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Target Margin (%)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="90"
+                      value={targetMarginPercentage}
+                      onChange={(e) => setTargetMarginPercentage(Math.min(90, Math.max(0, Number(e.target.value) || 0)))}
+                      className="w-full px-2.5 py-1.5 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-lg font-semibold text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div className="p-2 rounded-lg bg-white/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex flex-col justify-center">
+                    <span className="text-[10px] text-slate-400 uppercase font-semibold">Quote Est. Profit</span>
+                    <span
+                      className={`text-sm font-black ${
+                        currentEstimatedProfit >= 0
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      ₹{currentEstimatedProfit.toLocaleString('en-IN')} ({currentMarginPct}%)
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Section 5: Terms & Revision Policy */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
             <div>
@@ -911,7 +1064,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                 onChange={(e) => setTerms(e.target.value)}
                 rows={3}
                 placeholder="Payment terms, delivery protocols, intellectual property ownership..."
-                className="w-full p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
               />
             </div>
 
@@ -924,7 +1077,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
                 onChange={(e) => setRevisionPolicy(e.target.value)}
                 rows={3}
                 placeholder="Number of included revision rounds, additional revision pricing..."
-                className="w-full p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
               />
             </div>
           </div>
@@ -939,7 +1092,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Internal reminders, client negotiation history, verbal commitments..."
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
             />
           </div>
         </form>
@@ -963,7 +1116,7 @@ export const AddQuotationModal: React.FC<AddQuotationModalProps> = ({
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-indigo-600/20 transition-all flex items-center gap-2"
+              className="px-5 py-2 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white rounded-xl text-xs font-semibold shadow-md transition-all flex items-center gap-2"
             >
               {isSubmitting ? (
                 <>

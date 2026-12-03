@@ -1,6 +1,69 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap");
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+
+/* TailwindAdmin React Theme Tokens (MIT License, Copyright (c) 2026 Tailwindadmin) */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-info: var(--info);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-dark: var(--dark);
+  --color-bodytext: var(--bodytext);
+  --color-lightprimary: var(--lightprimary);
+  --color-lightsecondary: var(--lightsecondary);
+  --color-lightsuccess: var(--lightsuccess);
+  --color-lighterror: var(--lighterror);
+  --color-lightinfo: var(--lightinfo);
+  --color-lightwarning: var(--lightwarning);
+  --color-primaryemphasis: var(--primary-emphasis);
+  --color-secondaryemphasis: var(--secondary-emphasis);
+  --color-warningemphasis: var(--warning-emphasis);
+  --color-erroremphasis: var(--error-emphasis);
+  --color-successemphasis: var(--success-emphasis);
+  --color-infoemphasis: var(--info-emphasis);
+}
+
+@utility card-title {
+  @apply text-lg font-semibold text-foreground;
+}
+
+@utility border-ld {
+  border-color: var(--border);
+}
+
+@utility bg-hover {
+  &:hover {
+    background-color: var(--lightprimary);
+  }
+}
 
 html {
   color-scheme: light;
@@ -3073,6 +3136,392 @@ html.dark #hero-metric-years-label,
   color: #EAF2FF !important;
   -webkit-text-fill-color: #EAF2FF !important;
   opacity: 1 !important;
+}
+
+/* ==========================================================================
+   Rohitwork Signature Logo Assembly — CRM Loading Animation (Linear-inspired)
+   GPU-composited transforms, opacity, and SVG stroke-dashoffset only.
+   ========================================================================== */
+
+@keyframes rwSigBgAppear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rwSigBaseReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rwSigWhiteRAssemble {
+  0% {
+    opacity: 0;
+    transform: translate3d(18px, -14px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rwSigCyanAssemble {
+  0% {
+    opacity: 0;
+    transform: translate3d(-18px, 14px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes rwSigBorderDraw {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.25;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes rwSigTextReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rwSigIndicatorSweep {
+  0% {
+    transform: translate3d(-115%, 0, 0);
+  }
+  100% {
+    transform: translate3d(265%, 0, 0);
+  }
+}
+
+.rw-sig-stage-bg {
+  animation: rwSigBgAppear 200ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
+}
+
+.rw-sig-base {
+  will-change: transform, opacity;
+  animation: rwSigBaseReveal 300ms cubic-bezier(0.22, 1, 0.36, 1) 200ms 1 both;
+}
+
+.rw-sig-white-r {
+  will-change: transform, opacity;
+  animation: rwSigWhiteRAssemble 500ms cubic-bezier(0.16, 1, 0.3, 1) 500ms 1 both;
+}
+
+.rw-sig-cyan-accent {
+  will-change: transform, opacity;
+  animation: rwSigCyanAssemble 500ms cubic-bezier(0.16, 1, 0.3, 1) 800ms 1 both;
+}
+
+.rw-sig-border {
+  stroke-dasharray: 100;
+  animation: rwSigBorderDraw 400ms cubic-bezier(0.22, 1, 0.36, 1) 1300ms 1 both;
+}
+
+.rw-sig-wordmark {
+  animation: rwSigTextReveal 300ms cubic-bezier(0.22, 1, 0.36, 1) 1700ms 1 both;
+}
+
+.rw-sig-subtitle {
+  animation: rwSigTextReveal 200ms cubic-bezier(0.22, 1, 0.36, 1) 2000ms 1 both;
+}
+
+.rw-sig-indicator-wrap {
+  animation: rwSigBgAppear 200ms ease-out 2050ms 1 both;
+}
+
+.rw-sig-indicator-bar {
+  will-change: transform;
+  animation: rwSigIndicatorSweep 1.4s cubic-bezier(0.4, 0, 0.2, 1) 2050ms infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-sig-stage-bg,
+  .rw-sig-base,
+  .rw-sig-white-r,
+  .rw-sig-cyan-accent,
+  .rw-sig-border,
+  .rw-sig-wordmark,
+  .rw-sig-subtitle,
+  .rw-sig-indicator-wrap {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .rw-sig-indicator-bar {
+    animation: none !important;
+    width: 100% !important;
+    transform: none !important;
+    opacity: 0.8 !important;
+  }
+}
+
+/* ============================================================================
+   ROHITWORK CRM — TAILWINDADMIN REACT SOURCE DESIGN SYSTEM (MIT LICENSE)
+   Strictly scoped to .rw-crm-workspace and .rw-crm-login so public website,
+   4s signature loader, and printable A4 invoice/quotation templates remain untouched.
+   ============================================================================ */
+
+.rw-crm-workspace,
+.rw-crm-login {
+  --radius: 10px;
+  --white: #ffffff;
+  --dark: #1c2536;
+
+  /* Exact Original TailwindAdmin React Palette (MIT License) */
+  --primary: #5d87ff;
+  --primary-foreground: #ffffff;
+  --secondary: #49beff;
+  --secondary-foreground: #ffffff;
+
+  --info: #8754ec;
+  --success: #13deb9;
+  --warning: #f6b51e;
+  --error: #ef4444;
+
+  --background: #ffffff;
+  --foreground: #1c2536;
+  --card: #ffffff;
+  --card-foreground: #2a3547;
+  --popover: #ffffff;
+  --popover-foreground: #2a3547;
+  --muted: #f5f5f5;
+  --muted-foreground: #5a6a85bf;
+  --border: #dfe5ef;
+  --input: #e5e7eb;
+  --bodytext: #5a6a85bf;
+
+  --lightprimary: color-mix(in oklab, var(--primary) 12%, transparent);
+  --lightsecondary: color-mix(in oklab, var(--secondary) 12%, transparent);
+  --lightsuccess: color-mix(in oklab, var(--success) 12%, transparent);
+  --lightwarning: color-mix(in oklab, var(--warning) 12%, transparent);
+  --lighterror: color-mix(in oklab, var(--error) 12%, transparent);
+  --lightinfo: color-mix(in oklab, var(--info) 12%, transparent);
+
+  --accent: var(--lightprimary);
+  --accent-foreground: var(--primary);
+  --destructive: var(--error);
+  --destructive-foreground: #ffffff;
+  --ring: var(--lightprimary);
+
+  --primary-emphasis: color-mix(in oklab, var(--primary) 80%, black);
+  --secondary-emphasis: color-mix(in oklab, var(--secondary) 80%, black);
+  --success-emphasis: color-mix(in oklab, var(--success) 80%, black);
+  --warning-emphasis: color-mix(in oklab, var(--warning) 80%, black);
+  --error-emphasis: color-mix(in oklab, var(--error) 80%, black);
+  --info-emphasis: color-mix(in oklab, var(--info) 80%, black);
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #2a3547;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--lightprimary);
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: var(--border);
+
+  --crm-bg-canvas: #ffffff;
+  --crm-bg-sidebar: #ffffff;
+  --crm-bg-surface: #ffffff;
+  --crm-bg-subtle: #f5f7fa;
+  --crm-border-hairline: #dfe5ef;
+  --crm-border-strong: #cdd7e6;
+  --crm-text-primary: #1c2536;
+  --crm-text-muted: #5a6a85;
+  --crm-accent: #5d87ff;
+  --crm-accent-bright: #5d87ff;
+
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-size: 14px;
+}
+
+html[data-theme="dark"] .rw-crm-workspace,
+html.dark .rw-crm-workspace,
+.dark .rw-crm-workspace,
+html[data-theme="dark"] .rw-crm-login,
+html.dark .rw-crm-login,
+.dark .rw-crm-login {
+  --primary: #5d87ff;
+  --background: #1c2536;
+  --foreground: #ffffff;
+  --card: #1c2536;
+  --card-foreground: #ffffff;
+  --popover: #333f55;
+  --popover-foreground: #ffffff;
+  --muted: #2a3851;
+  --muted-foreground: #7c8fac;
+  --border: #333f55;
+  --input: #333f55;
+  --bodytext: #7c8fac;
+
+  --lightprimary: color-mix(in oklab, var(--primary) 20%, transparent);
+  --lightsecondary: color-mix(in oklab, var(--secondary) 20%, transparent);
+  --lightsuccess: color-mix(in oklab, var(--success) 20%, transparent);
+  --lightwarning: color-mix(in oklab, var(--warning) 20%, transparent);
+  --lighterror: color-mix(in oklab, var(--error) 20%, transparent);
+  --lightinfo: color-mix(in oklab, var(--info) 20%, transparent);
+
+  --primary-emphasis: #84a5ff;
+  --secondary-emphasis: #7dd3fc;
+  --success-emphasis: #34d399;
+  --warning-emphasis: #fbbf24;
+  --error-emphasis: #f87171;
+  --info-emphasis: #c4b5fd;
+
+  --sidebar: #1c2536;
+  --sidebar-foreground: #7c8fac;
+  --sidebar-accent: var(--lightprimary);
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: #333f55;
+
+  --crm-bg-canvas: #1c2536;
+  --crm-bg-sidebar: #1c2536;
+  --crm-bg-surface: #1c2536;
+  --crm-bg-subtle: #243047;
+  --crm-border-hairline: #333f55;
+  --crm-border-strong: #41506b;
+  --crm-text-primary: #ffffff;
+  --crm-text-muted: #7c8fac;
+}
+
+/* TailwindAdmin Form Controls & Native Selects (excludes printable PDFs) */
+.rw-crm-workspace main select,
+.rw-crm-workspace [role="dialog"] select {
+  background-color: transparent;
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+html.dark .rw-crm-workspace main select,
+html.dark .rw-crm-workspace [role="dialog"] select {
+  background-color: var(--muted);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+.rw-crm-workspace main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.rw-crm-workspace main select,
+.rw-crm-workspace [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.rw-crm-workspace [role="dialog"] select {
+  min-height: 40px;
+  font-size: 14px;
+  border-radius: 8px;
+}
+
+.rw-crm-workspace main textarea,
+.rw-crm-workspace [role="dialog"] textarea {
+  font-size: 14px;
+  border-radius: 8px;
+}
+
+/* Muted captions matching TailwindAdmin muted-foreground */
+.rw-crm-workspace main .text-slate-400 {
+  color: var(--muted-foreground);
+}
+
+/* TailwindAdmin Table Styling across all 15 CRM modules */
+.rw-crm-workspace table {
+  font-size: 14px;
+}
+
+.rw-crm-workspace table thead tr {
+  background-color: transparent;
+  border-bottom: 1px solid var(--border);
+}
+
+.rw-crm-workspace table thead th {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+  color: var(--foreground);
+}
+
+.rw-crm-workspace table tbody td {
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+}
+
+.rw-crm-workspace table tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background-color 0.15s ease;
+}
+
+.rw-crm-workspace table tbody tr:hover {
+  background-color: var(--lightprimary);
+}
+
+/* Flat TailwindAdmin Modal / Dialog surface */
+.rw-crm-workspace [role="dialog"] {
+  border-radius: 12px;
+  border-color: var(--border);
+}
+
+html.dark .rw-crm-workspace [role="dialog"] {
+  background-color: var(--card) !important;
+  border-color: var(--border) !important;
+}
+
+/* ApexCharts rounded bar style from TailwindAdmin container.css */
+.rw-crm-workspace .rounded-bars .apexcharts-bar-series.apexcharts-plot-series .apexcharts-series path {
+  clip-path: inset(0 0 4% 0 round 16px);
+}
+
+.rw-crm-workspace .crm-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.rw-crm-workspace ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.rw-crm-workspace ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rw-crm-workspace ::-webkit-scrollbar-thumb {
+  background: rgba(90, 106, 133, 0.28);
+  border-radius: 9999px;
+}
+
+.rw-crm-workspace ::-webkit-scrollbar-thumb:hover {
+  background: rgba(90, 106, 133, 0.48);
+}
+
+.rw-crm-workspace *:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-crm-workspace *,
+  .rw-crm-workspace *::before,
+  .rw-crm-workspace *::after {
+    scroll-behavior: auto !important;
+  }
 }
 
 

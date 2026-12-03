@@ -24,17 +24,31 @@ export const ExpenseCategoryBadge: React.FC<ExpenseCategoryBadgeProps> = ({ cate
           <span>SaaS & Software</span>
         </span>
       );
-    case 'freelancer':
+    case 'hosting':
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/40">
+          <Code className="w-3 h-3 text-cyan-500" />
+          <span>Cloud Hosting</span>
+        </span>
+      );
+    case 'domain':
       return (
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/40">
-          <Users className="w-3 h-3 text-indigo-500" />
+          <Code className="w-3 h-3 text-indigo-500" />
+          <span>Domain & SSL</span>
+        </span>
+      );
+    case 'freelancer':
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border border-[#5d87ff]/20 dark:border-[#5d87ff]/30">
+          <Users className="w-3 h-3 text-[#5d87ff] dark:text-[#5d87ff]" />
           <span>Freelancer Payout</span>
         </span>
       );
     case 'studio_equipment':
       return (
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800/40">
-          <Video className="w-3 h-3 text-violet-500" />
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border border-[#5d87ff]/20 dark:border-[#5d87ff]/30">
+          <Video className="w-3 h-3 text-[#5d87ff] dark:text-[#5d87ff]" />
           <span>Studio & Gear</span>
         </span>
       );

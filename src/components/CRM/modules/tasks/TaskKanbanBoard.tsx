@@ -52,8 +52,8 @@ export const TaskKanbanBoard: React.FC<TaskKanbanBoardProps> = ({
       id: 'in_progress',
       label: 'In Progress',
       icon: PlayCircle,
-      headerColor: 'text-indigo-600 dark:text-indigo-400',
-      countBadgeColor: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
+      headerColor: 'text-[#5d87ff] dark:text-[#5d87ff]',
+      countBadgeColor: 'bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-indigo-700 dark:bg-indigo-950 dark:text-[#5d87ff]',
       prevStatus: 'to_do',
       nextStatus: 'in_review'
     },
@@ -102,7 +102,7 @@ export const TaskKanbanBoard: React.FC<TaskKanbanBoardProps> = ({
         return (
           <div
             key={col.id}
-            className="bg-slate-50/70 dark:bg-slate-900/60 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-3 min-w-[260px] flex flex-col flex-1"
+            className="bg-slate-50/70 dark:bg-slate-900/60 rounded-xl border border-[#dfe5ef] dark:border-[#232732] p-3 min-w-[260px] flex flex-col flex-1"
           >
             {/* Column Header */}
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/60 dark:border-slate-800">
@@ -137,27 +137,27 @@ export const TaskKanbanBoard: React.FC<TaskKanbanBoardProps> = ({
                     <div
                       key={task.id}
                       onClick={() => onSelectTask(task)}
-                      className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-3.5 shadow-xs hover:shadow-md hover:border-indigo-400 dark:hover:border-indigo-500 transition-all cursor-pointer group space-y-2.5"
+                      className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-3.5 shadow-xs hover:border-indigo-400 dark:hover:border-[#5d87ff] dark:border-[#5d87ff] transition-all cursor-pointer group space-y-2.5"
                     >
                       {/* Priority & Revision Round */}
                       <div className="flex items-center justify-between gap-2">
                         <TaskPriorityBadge priority={task.priority} size="sm" />
                         {(task.revisionRound || 0) > 0 && (
-                          <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-1.5 py-0.5 rounded-md">
+                          <span className="text-[10px] font-bold text-[#5d87ff] dark:text-[#5d87ff] bg-indigo-50 dark:bg-indigo-950/60 px-1.5 py-0.5 rounded-md">
                             R{task.revisionRound}
                           </span>
                         )}
                       </div>
 
                       {/* Title */}
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-2">
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#5d87ff] dark:group-hover:text-[#5d87ff] transition-colors line-clamp-2">
                         {task.title}
                       </h4>
 
                       {/* Project Link */}
                       {task.projectTitle && (
                         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          <FolderKanban className="w-3 h-3 text-indigo-500 shrink-0" />
+                          <FolderKanban className="w-3 h-3 text-[#5d87ff] dark:text-[#5d87ff] shrink-0" />
                           <span className="truncate">{task.projectTitle}</span>
                         </div>
                       )}
@@ -173,7 +173,7 @@ export const TaskKanbanBoard: React.FC<TaskKanbanBoardProps> = ({
                           </div>
                           <div className="w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full"
+                              className="h-full bg-[#5d87ff] dark:bg-[#5d87ff] dark:bg-indigo-500 rounded-full"
                               style={{ width: `${(completedSubtasks / totalSubtasks) * 100}%` }}
                             />
                           </div>
@@ -183,7 +183,7 @@ export const TaskKanbanBoard: React.FC<TaskKanbanBoardProps> = ({
                       {/* Footer: Assignee & Due Date */}
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-700/60 text-xs">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <div className="w-5 h-5 rounded-md bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                          <div className="w-5 h-5 rounded-md bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:bg-indigo-950 text-[#5d87ff] dark:text-[#5d87ff] text-[10px] font-bold flex items-center justify-center shrink-0">
                             {task.assignedFreelancerName ? task.assignedFreelancerName.charAt(0) : 'H'}
                           </div>
                           <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 truncate max-w-[80px]">
@@ -217,7 +217,7 @@ export const TaskKanbanBoard: React.FC<TaskKanbanBoardProps> = ({
                           <button
                             type="button"
                             onClick={() => onUpdateStatus(task.id, col.nextStatus!)}
-                            className="p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-0.5 ml-auto"
+                            className="p-1 text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-0.5 ml-auto"
                             title={`Advance to ${col.nextStatus.replace('_', ' ')}`}
                           >
                             <span className="text-[10px] font-semibold">Next</span>
@@ -231,7 +231,7 @@ export const TaskKanbanBoard: React.FC<TaskKanbanBoardProps> = ({
                   );
                 })
               ) : (
-                <div className="h-40 flex flex-col items-center justify-center text-center p-4 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                <div className="h-40 flex flex-col items-center justify-center text-center p-4 border border-dashed border-[#dfe5ef] dark:border-[#232732] rounded-2xl">
                   <span className="text-xs text-slate-400">No tasks in {col.label}</span>
                 </div>
               )}

@@ -10,12 +10,18 @@ import {
   getStoredQuotations,
   getStoredClients,
   getStoredProjects,
+  getStoredLeads,
   subscribeCrmStore
 } from '../../../../services/crmStorageService';
+import {
+  consumeCrmWorkflowIntent,
+  CRM_WORKFLOW_INTENT_EVENT
+} from '../../../../services/crmBusinessEngine';
 import { QuotationTableView } from './QuotationTableView';
 import { AddQuotationModal } from './AddQuotationModal';
 import { QuotationPreviewDrawer } from './QuotationPreviewDrawer';
 import { CrmPageHeader } from '../../shared/CrmPageHeader';
+import { CrmMetricStrip } from '../../shared/CrmMetricStrip';
 import { CrmLoadingState } from '../../shared/CrmLoadingState';
 import { CrmEmptyState } from '../../shared/CrmEmptyState';
 import {
@@ -63,6 +69,8 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
     useState<CrmQuotation | null>(null);
   const [selectedQuotationForEdit, setSelectedQuotationForEdit] =
     useState<CrmQuotation | null>(null);
+  const [prefillClientId, setPrefillClientId] = useState<string | undefined>(undefined);
+  const [prefillLead, setPrefillLead] = useState<import('../../../../types/crm').CrmLead | null>(null);
 
   // 1. Initial Load & Subscription
   const loadQuotations = async () => {
@@ -82,6 +90,31 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
   useEffect(() => {
     loadQuotations();
 
+    const applyIntent = () => {
+      const intent = consumeCrmWorkflowIntent('quotations');
+      if (!intent) return;
+      if (intent.action === 'create_quotation_from_lead' && intent.leadId) {
+        const matched = getStoredLeads().find((l) => l.id === intent.leadId) || null;
+        if (matched) {
+          setPrefillLead(matched);
+          setPrefillClientId(undefined);
+          setSelectedQuotationForEdit(null);
+          setIsAddModalOpen(true);
+        }
+      } else if (intent.action === 'create_quotation_from_client' && intent.clientId) {
+        setPrefillLead(null);
+        setPrefillClientId(intent.clientId);
+        setSelectedQuotationForEdit(null);
+        setIsAddModalOpen(true);
+      } else if (intent.action === 'open_record' && intent.quotationId) {
+        const matched = getStoredQuotations().find((q) => q.id === intent.quotationId) || null;
+        if (matched) setSelectedQuotationForPreview(matched);
+      }
+    };
+
+    applyIntent();
+    window.addEventListener(CRM_WORKFLOW_INTENT_EVENT, applyIntent);
+
     const unsubscribe = subscribeCrmStore(() => {
       setQuotations(getStoredQuotations());
       setClients(getStoredClients());
@@ -90,6 +123,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
 
     return () => {
       unsubscribe();
+      window.removeEventListener(CRM_WORKFLOW_INTENT_EVENT, applyIntent);
     };
   }, []);
 
@@ -243,118 +277,43 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-3.5">
       {/* Page Header */}
       <CrmPageHeader
-        title="Quotation & Proposal Management"
-        subtitle="Author formal scope estimates, track proposal approvals, generate branded printable PDF quotes, and convert winning proposals into invoices."
+        title="Quotations & Proposals"
+        subtitle="Author formal scope estimates, track proposal approvals, export printable PDF quotes, and convert to invoices."
         icon={FileText}
         badge="Commercial Hub"
-        badgeColor="purple"
+        badgeColor="blue"
         onRefresh={handleRefresh}
         isRefreshing={isRefreshing}
         actions={
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer shadow-2xs"
-              title="Refresh Data"
-            >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#7c3aed]' : ''}`} />
-            </button>
-            <button
-              onClick={handleOpenAddModal}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition cursor-pointer active:scale-95"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create Quotation</span>
-            </button>
-          </div>
+          <button
+            onClick={handleOpenAddModal}
+            className="h-8 px-3 rounded-md bg-[#5d87ff] hover:bg-[#012CA3] dark:bg-[#5d87ff] dark:hover:bg-[#1D5AE0] text-white font-medium text-[12.5px] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Create Quotation</span>
+          </button>
         }
       />
 
-      {/* KPI Financial Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Total Pipeline Value */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Total Proposed
-            </p>
-            <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-1 tracking-tight">
-              ₹{metrics.totalPipelineValue.toLocaleString('en-IN')}
-            </h3>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-              Across {metrics.totalCount} issued proposals
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shadow-2xs">
-            <FileText className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
+      {/* Compact Financial Proposal Strip */}
+      <CrmMetricStrip
+        items={[
+          { label: 'Total Proposed', value: `₹${Math.round(metrics.totalPipelineValue || 0).toLocaleString('en-IN')}`, hint: `${metrics.totalCount} ${metrics.totalCount === 1 ? 'quote' : 'quotes'}`, accent: 'blue', icon: FileText },
+          { label: 'Accepted Value', value: `₹${Math.round(metrics.acceptedValue || 0).toLocaleString('en-IN')}`, hint: `${metrics.acceptedCount} won`, accent: 'emerald', icon: CheckCircle2 },
+          { label: 'Awaiting Decision', value: `₹${Math.round(metrics.pendingValue || 0).toLocaleString('en-IN')}`, hint: `${metrics.pendingCount} pending`, accent: 'cyan', icon: Clock },
+          { label: 'Win Rate', value: `${metrics.winRate}%`, accent: 'blue', icon: TrendingUp },
+        ]}
+      />
 
-        {/* Metric 2: Accepted & Won Value */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-              Accepted Value
-            </p>
-            <h3 className="text-2xl sm:text-[26px] font-black text-emerald-600 dark:text-emerald-400 mt-1 tracking-tight">
-              ₹{metrics.acceptedValue.toLocaleString('en-IN')}
-            </h3>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-              {metrics.acceptedCount} winning quote{metrics.acceptedCount === 1 ? '' : 's'}
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center shadow-2xs">
-            <CheckCircle2 className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        {/* Metric 3: Pending Decision */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
-              Awaiting Decision
-            </p>
-            <h3 className="text-2xl sm:text-[26px] font-black text-sky-600 dark:text-sky-400 mt-1 tracking-tight">
-              ₹{metrics.pendingValue.toLocaleString('en-IN')}
-            </h3>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-              {metrics.pendingCount} sent / under review
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-900/40 flex items-center justify-center shadow-2xs">
-            <Clock className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        {/* Metric 4: Win Rate % */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-[#7c3aed] dark:text-purple-400 uppercase tracking-wider">
-              Proposal Win Rate
-            </p>
-            <h3 className="text-2xl sm:text-[26px] font-black text-[#7c3aed] dark:text-purple-300 mt-1 tracking-tight">
-              {metrics.winRate}%
-            </h3>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-              Commercial conversion ratio
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-[#7c3aed] dark:text-purple-300 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shadow-2xs">
-            <TrendingUp className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-      </div>
-
-      {/* Toolbar: Search, Filters, and Sorting */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-3">
-        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      {/* Unified Compact Filter Toolbar */}
+      <div className="px-3 py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] space-y-2">
+        <div className="flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
           {/* Search Box */}
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               placeholder="Search by quote #, client, project, or scope items..."
@@ -363,7 +322,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-9 pr-8 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#7c3aed] focus:border-purple-300 transition"
+              className="w-full h-8 pl-8 pr-8 text-[12px] rounded-md text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 focus:border-[#5d87ff] dark:focus:border-[#5d87ff] transition"
             />
             {searchQuery && (
               <button
@@ -384,7 +343,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
                 setSelectedStatus(e.target.value);
                 setCurrentPage(1);
               }}
-              className="py-2 px-3 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="py-2 px-3 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
             >
               <option value="all">All Statuses</option>
               <option value="draft">Draft</option>
@@ -401,7 +360,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
                 setSelectedClientId(e.target.value);
                 setCurrentPage(1);
               }}
-              className="py-2 px-3 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="py-2 px-3 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
             >
               <option value="all">All Clients</option>
               {clients.map((c) => (
@@ -415,7 +374,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="py-2 px-3 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="py-2 px-3 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
             >
               <option value="newest">Sort: Newest First</option>
               <option value="validity">Sort: Expiry Date</option>
@@ -454,7 +413,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
           action={
             <button
               onClick={handleOpenAddModal}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-sm transition"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white font-semibold text-xs shadow-sm transition"
             >
               <Plus className="w-4 h-4" />
               <span>Create Quotation</span>
@@ -474,7 +433,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
 
           {/* Pagination Bar */}
           {totalPages > 1 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-xs">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-lg bg-white dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] shadow-sm text-xs">
               <div className="text-slate-500 dark:text-slate-400">
                 Showing{' '}
                 <span className="font-semibold text-slate-800 dark:text-slate-200">
@@ -495,7 +454,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  className="px-3 py-1.5 rounded-lg border border-[#dfe5ef] dark:border-[#232732] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
                   Previous
                 </button>
@@ -506,7 +465,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
                     onClick={() => setCurrentPage(page)}
                     className={`w-8 h-8 rounded-lg font-semibold transition ${
                       currentPage === page
-                        ? 'bg-indigo-600 text-white shadow-sm'
+                        ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white shadow-sm'
                         : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
@@ -517,7 +476,7 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  className="px-3 py-1.5 rounded-lg border border-[#dfe5ef] dark:border-[#232732] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
                   Next
                 </button>
@@ -533,9 +492,13 @@ export const QuotationsModule: React.FC<QuotationsModuleProps> = ({ onNavigateTo
         onClose={() => {
           setIsAddModalOpen(false);
           setSelectedQuotationForEdit(null);
+          setPrefillClientId(undefined);
+          setPrefillLead(null);
         }}
         onQuotationSaved={handleQuotationSaved}
         initialQuotation={selectedQuotationForEdit}
+        defaultClientId={prefillClientId}
+        defaultLead={prefillLead}
       />
 
       {/* Quotation Inspection & Printable Proposal Drawer */}

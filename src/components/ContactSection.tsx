@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Phone, MapPin, Send, Upload, CloudLightning, Trash, MessageSquare, ArrowRight, Instagram, Linkedin, Github, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, Upload, CloudLightning, Trash, MessageSquare, ArrowRight, Instagram, Linkedin, CheckCircle2, AlertCircle } from 'lucide-react';
 import { WHATSAPP_BUSINESS_URL, contactConfig } from '../data';
 import { SERVICE_CATEGORIES, SERVICES_LIST } from '../servicesData';
 import WhatsAppIcon from './WhatsAppIcon';
@@ -357,16 +357,6 @@ export default function ContactSection() {
                     title="Rohit Verma on LinkedIn"
                   >
                     <Linkedin className="w-4.5 h-4.5" aria-hidden="true" />
-                  </a>
-                  <a
-                    href="https://github.com/PrinceRoy555"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="social-icon"
-                    aria-label="Rohit Verma on GitHub"
-                    title="Rohit Verma on GitHub"
-                  >
-                    <Github className="w-4.5 h-4.5" aria-hidden="true" />
                   </a>
                   <a
                     href="https://www.instagram.com/thedesigngeek.rohit/"

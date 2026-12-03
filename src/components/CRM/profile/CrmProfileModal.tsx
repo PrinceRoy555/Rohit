@@ -52,16 +52,21 @@ export const CrmProfileModal: React.FC<CrmProfileModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync state whenever modal opens
+  // Sync state whenever modal opens & support Escape close
   useEffect(() => {
-    if (isOpen) {
-      const current = getAdminProfile();
-      setProfile(current);
-      setActiveTab(current.avatarType === 'custom' ? 'upload' : current.avatarType || 'library');
-      setSaveSuccess(false);
-      setErrorMessage(null);
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    const current = getAdminProfile();
+    setProfile(current);
+    setActiveTab(current.avatarType === 'custom' ? 'upload' : current.avatarType || 'library');
+    setSaveSuccess(false);
+    setErrorMessage(null);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -156,46 +161,43 @@ export const CrmProfileModal: React.FC<CrmProfileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#0B0E14]/55 backdrop-blur-[2px]">
       <div
-        className="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-3xl bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden text-slate-800 dark:text-slate-100"
+        className="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-xl bg-white dark:bg-[#1c2536] border border-[#dfe5ef] dark:border-[#333f55] shadow-[0_24px_60px_rgba(17,20,27,0.2)] overflow-hidden text-[#11141B] dark:text-[#F3F5F8]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="profile-modal-title"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4.5 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#dfe5ef] dark:border-[#232732] bg-[#F8F9FB] dark:bg-[#13161B]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#6d28d9] to-[#4338ca] text-white flex items-center justify-center shadow-md shadow-purple-600/20">
-              <Sparkles className="w-5 h-5 text-purple-200" />
+            <div className="w-9 h-9 rounded-lg bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 border border-[#5d87ff]/20 dark:border-[#5d87ff]/30 text-[#5d87ff] dark:text-[#5d87ff] flex items-center justify-center">
+              <Sparkles className="w-4.5 h-4.5" />
             </div>
             <div>
-              <h2 id="profile-modal-title" className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-                My Profile & Avatar Customizer
+              <h2 id="profile-modal-title" className="text-[15px] sm:text-[16px] font-semibold text-[#11141B] dark:text-[#F3F5F8] tracking-[-0.01em]">
+                Profile & Avatar Settings
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Personalize your Discord-style avatar, presence, and executive credentials.
+              <p className="text-[12px] text-[#70798C] dark:text-[#8E96A8]">
+                Manage your workspace avatar, presence status, and admin credentials.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-[#70798C] hover:text-[#11141B] dark:hover:text-[#F3F5F8] hover:bg-[#EEF1F6] dark:hover:bg-[#1D212B] transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4.5 h-4.5" />
           </button>
         </div>
 
         {/* Modal Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
-          {/* Discord-Inspired Profile Banner & Live Card */}
-          <div className="relative rounded-2xl overflow-hidden border border-purple-500/20 bg-gradient-to-br from-[#0c0828] via-[#1a0f3d] to-[#251052] text-white p-5 sm:p-6 shadow-xl">
-            {/* Top decorative gradient sheen */}
-            <div className="absolute -top-24 -right-24 w-60 h-60 rounded-full bg-purple-500/10 blur-3xl pointer-events-none" />
-
-            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 relative z-10">
+          {/* Clean Studio Profile Card */}
+          <div className="rounded-xl border border-[#dfe5ef] dark:border-[#232732] bg-[#11141B] text-white p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
               {/* Live Avatar Preview */}
               <div className="relative shrink-0">
                 <CrmAvatar
@@ -208,7 +210,7 @@ export const CrmProfileModal: React.FC<CrmProfileModalProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute bottom-0 right-0 p-1.5 rounded-full bg-[#7c3aed] text-white border-2 border-white dark:border-slate-900 shadow-md hover:bg-[#6d28d9] transition-transform active:scale-95 cursor-pointer"
+                  className="absolute bottom-0 right-0 p-1.5 rounded-full bg-[#5d87ff] dark:bg-[#5d87ff] text-white border-2 border-[#11141B] hover:bg-[#012CA3] transition-colors cursor-pointer"
                   title="Upload profile photo"
                 >
                   <Camera className="w-3.5 h-3.5" />
@@ -218,30 +220,30 @@ export const CrmProfileModal: React.FC<CrmProfileModalProps> = ({
               {/* Profile Details & Badges */}
               <div className="flex-1 text-center sm:text-left space-y-1.5">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                  <h3 className="text-lg font-black text-white tracking-tight">
+                  <h3 className="text-[17px] font-semibold text-white tracking-tight">
                     {profile.displayName || profile.name}
                   </h3>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-purple-500/20 text-purple-200 border border-purple-400/30">
-                    <Shield className="w-3 h-3 text-purple-300" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-[#5d87ff]/20 text-[#93C5FD] border border-[#5d87ff]/35">
+                    <Shield className="w-3 h-3" />
                     Super Admin
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                     Online
                   </span>
                 </div>
 
-                <p className="text-xs text-purple-200/80 font-mono truncate max-w-sm sm:max-w-md">
+                <p className="text-[12px] text-[#A6B0C2] font-mono truncate max-w-sm sm:max-w-md">
                   {profile.email}
                 </p>
 
-                <p className="text-xs text-slate-300 pt-1 line-clamp-2 max-w-lg">
+                <p className="text-[12.5px] text-[#D4D8E4] pt-0.5 line-clamp-2 max-w-lg">
                   {profile.bio || 'Founder & Creative Director at Rohitwork Creative Studios.'}
                 </p>
 
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-2 text-[11px] text-purple-200/70">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-2 text-[11px] text-[#8E96A8]">
                   <span className="flex items-center gap-1.5">
-                    <Palette className="w-3 h-3 text-purple-300" />
+                    <Palette className="w-3 h-3 text-[#38BDF8]" />
                     Color: <strong className="text-white font-mono">{profile.backgroundColor}</strong>
                   </span>
                   <span>•</span>
@@ -261,17 +263,17 @@ export const CrmProfileModal: React.FC<CrmProfileModalProps> = ({
           </div>
 
           {/* Mode Switcher Tabs */}
-          <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold">
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-[#F2F4F8] dark:bg-[#12151C] border border-[#dfe5ef] dark:border-[#232732] text-[12px] font-medium">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('library');
                 setProfile((prev) => ({ ...prev, avatarType: 'library' }));
               }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl transition-all cursor-pointer ${
+              className={`flex-1 flex items-center justify-center gap-2 py-1.5 px-3 rounded-md transition-colors cursor-pointer ${
                 activeTab === 'library'
-                  ? 'bg-white dark:bg-slate-800 text-purple-600 dark:text-purple-300 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-[#1C2029] text-[#5d87ff] dark:text-[#5d87ff] shadow-[0_1px_2px_rgba(17,20,27,0.06)] font-semibold'
+                  : 'text-[#70798C] hover:text-[#11141B] dark:hover:text-[#F3F5F8]'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -284,10 +286,10 @@ export const CrmProfileModal: React.FC<CrmProfileModalProps> = ({
                 setActiveTab('upload');
                 setProfile((prev) => ({ ...prev, avatarType: 'custom' }));
               }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl transition-all cursor-pointer ${
+              className={`flex-1 flex items-center justify-center gap-2 py-1.5 px-3 rounded-md transition-colors cursor-pointer ${
                 activeTab === 'upload'
-                  ? 'bg-white dark:bg-slate-800 text-purple-600 dark:text-purple-300 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-[#1C2029] text-[#5d87ff] dark:text-[#5d87ff] shadow-[0_1px_2px_rgba(17,20,27,0.06)] font-semibold'
+                  : 'text-[#70798C] hover:text-[#11141B] dark:hover:text-[#F3F5F8]'
               }`}
             >
               <Upload className="w-3.5 h-3.5" />
@@ -300,10 +302,10 @@ export const CrmProfileModal: React.FC<CrmProfileModalProps> = ({
                 setActiveTab('initials');
                 setProfile((prev) => ({ ...prev, avatarType: 'initials' }));
               }}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl transition-all cursor-pointer ${
+              className={`flex-1 flex items-center justify-center gap-2 py-1.5 px-3 rounded-md transition-colors cursor-pointer ${
                 activeTab === 'initials'
-                  ? 'bg-white dark:bg-slate-800 text-purple-600 dark:text-purple-300 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-[#1C2029] text-[#5d87ff] dark:text-[#5d87ff] shadow-[0_1px_2px_rgba(17,20,27,0.06)] font-semibold'
+                  : 'text-[#70798C] hover:text-[#11141B] dark:hover:text-[#F3F5F8]'
               }`}
             >
               <User className="w-3.5 h-3.5" />
@@ -653,11 +655,11 @@ export const CrmProfileModal: React.FC<CrmProfileModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/40">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-[#dfe5ef] dark:border-[#232732] bg-[#F8F9FB] dark:bg-[#13161B]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg text-[13px] font-medium text-[#4A5264] dark:text-[#A6B0C2] hover:bg-[#EEF1F6] dark:hover:bg-[#1D212B] transition-colors cursor-pointer"
           >
             Close
           </button>
@@ -666,7 +668,7 @@ export const CrmProfileModal: React.FC<CrmProfileModalProps> = ({
             type="button"
             onClick={() => handleSaveProfile()}
             disabled={isSaving}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-[#6d28d9] to-[#4338ca] hover:from-[#5b21b6] hover:to-[#3730a3] text-white shadow-md shadow-purple-600/30 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2 rounded-lg text-[13px] font-medium bg-[#5d87ff] hover:bg-[#012CA3] dark:bg-[#5d87ff] dark:hover:bg-[#1D5AE0] text-white cursor-pointer transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
             <span>{isSaving ? 'Saving Changes...' : 'Save Profile Changes'}</span>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   Edit2,
@@ -32,6 +32,7 @@ import {
 } from './TaskStatusBadge';
 import {
   updateTaskStatus,
+  updateTaskStatusWithCloud,
   toggleTaskSubtask,
   addTaskSubtask,
   addTaskSubmission,
@@ -77,13 +78,36 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
   // Comment form
   const [newComment, setNewComment] = useState('');
 
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !task) return null;
 
   const currentRound = (task.revisionRound || 0) + 1;
 
-  const handleStatusChange = (newStatus: CrmTaskStatus) => {
-    const updated = updateTaskStatus(task.id, newStatus);
-    if (updated) onTaskUpdated(updated);
+  const handleStatusChange = async (newStatus: CrmTaskStatus) => {
+    if (isUpdatingStatus) return;
+    setIsUpdatingStatus(true);
+    try {
+      const res = await updateTaskStatusWithCloud(task.id, newStatus);
+      if (res.success && res.task) {
+        onTaskUpdated(res.task);
+      } else {
+        alert(res.error || 'Failed to update task status in cloud database.');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Failed to update task status in cloud.');
+    } finally {
+      setIsUpdatingStatus(false);
+    }
   };
 
   const handleToggleSubtask = (subtaskId: string) => {
@@ -163,7 +187,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-xs flex justify-end animate-fade-in">
       <div
-        className="w-full max-w-2xl bg-white dark:bg-slate-900 h-full shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800 animate-slide-left overflow-hidden"
+        className="w-full max-w-2xl bg-white dark:bg-[#1c2536] h-full shadow-2xl flex flex-col border-l border-[#dfe5ef] dark:border-[#232732] animate-slide-left overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -179,7 +203,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                 {task.title}
               </h2>
               {task.projectTitle && (
-                <div className="flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 font-semibold">
+                <div className="flex items-center gap-1.5 text-xs text-[#5d87ff] dark:text-[#5d87ff] font-semibold">
                   <FolderKanban className="w-3.5 h-3.5" />
                   <span>{task.projectTitle}</span>
                   {task.clientName && (
@@ -227,7 +251,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
               <select
                 value={task.status === 'todo' ? 'to_do' : task.status === 'review' ? 'in_review' : task.status}
                 onChange={(e) => handleStatusChange(e.target.value as CrmTaskStatus)}
-                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
               >
                 <option value="to_do">To Do</option>
                 <option value="in_progress">In Progress</option>
@@ -244,7 +268,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                     progressPercent === 100
                       ? 'bg-emerald-500'
                       : progressPercent > 50
-                      ? 'bg-indigo-600'
+                      ? 'bg-[#5d87ff] dark:bg-[#5d87ff]'
                       : 'bg-amber-500'
                   }`}
                   style={{ width: `${progressPercent}%` }}
@@ -262,7 +286,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
               onClick={() => setActiveTab('overview')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
                 activeTab === 'overview'
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -272,7 +296,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
               onClick={() => setActiveTab('subtasks')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
                 activeTab === 'subtasks'
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -289,7 +313,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
               onClick={() => setActiveTab('submissions')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
                 activeTab === 'submissions'
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -308,7 +332,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
               onClick={() => setActiveTab('activity')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
                 activeTab === 'activity'
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -342,7 +366,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                 </h3>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 font-bold flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-2xl bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:bg-indigo-950/80 text-[#5d87ff] dark:text-[#5d87ff] font-bold flex items-center justify-center shrink-0">
                       {freelancer ? freelancer.name.charAt(0) : 'H'}
                     </div>
                     <div className="min-w-0">
@@ -404,7 +428,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                   <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
                     Revision Pass
                   </span>
-                  <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                  <div className="text-xs font-bold text-[#5d87ff] dark:text-[#5d87ff]">
                     R{task.revisionRound || 0}
                   </div>
                 </div>
@@ -414,7 +438,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 space-y-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
-                    <FolderKanban className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <FolderKanban className="w-4 h-4 text-[#5d87ff] dark:text-[#5d87ff]" />
                     <span>Project Scope</span>
                   </div>
                   <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
@@ -430,7 +454,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
 
                 <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 space-y-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
-                    <Building className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                    <Building className="w-4 h-4 text-[#5d87ff] dark:text-[#5d87ff]" />
                     <span>Client Brand</span>
                   </div>
                   <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold">
@@ -471,7 +495,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                     Click any checkbox to immediately toggle completion and recalibrate progress.
                   </p>
                 </div>
-                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                <span className="text-xs font-bold text-[#5d87ff] dark:text-[#5d87ff]">
                   {completedSubtasksCount} of {totalSubtasksCount} Completed
                 </span>
               </div>
@@ -518,11 +542,11 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                   value={newSubtaskTitle}
                   onChange={(e) => setNewSubtaskTitle(e.target.value)}
                   placeholder="Add another subtask to this checklist..."
-                  className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
+                  className="px-4 py-2 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Subtask</span>
@@ -545,7 +569,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                 </div>
                 <button
                   onClick={() => setShowSubmissionForm(!showSubmissionForm)}
-                  className="px-3 py-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-400 hover:bg-indigo-100 rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors"
+                  className="px-3 py-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{showSubmissionForm ? 'Cancel' : 'Log Submission'}</span>
@@ -571,7 +595,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                       value={submissionUrl}
                       onChange={(e) => setSubmissionUrl(e.target.value)}
                       placeholder="https://frame.io/preview/sample-cut-v3"
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                     />
                   </div>
 
@@ -585,7 +609,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                         min="1"
                         value={submissionRound}
                         onChange={(e) => setSubmissionRound(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                       />
                     </div>
                     <div>
@@ -597,14 +621,14 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                         value={submissionNotes}
                         onChange={(e) => setSubmissionNotes(e.target.value)}
                         placeholder="e.g. Applied skin tone qualifiers"
-                        className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                       />
                     </div>
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition-colors shadow-xs"
+                    className="w-full py-2 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white rounded-xl text-xs font-semibold transition-colors shadow-xs"
                   >
                     Save & Move Task to In Review
                   </button>
@@ -621,7 +645,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 text-indigo-700 dark:bg-indigo-950 dark:text-[#5d87ff]">
                             Round {subm.revisionRound}
                           </span>
                           <span
@@ -646,7 +670,7 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                           href={subm.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 truncate max-w-sm"
+                          className="text-xs font-semibold text-[#5d87ff] dark:text-[#5d87ff] hover:underline flex items-center gap-1 truncate max-w-sm"
                         >
                           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">{subm.url}</span>
@@ -682,11 +706,11 @@ export const TaskProfileDrawer: React.FC<TaskProfileDrawerProps> = ({
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   placeholder="Post internal admin comment or client feedback..."
-                  className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
+                  className="px-4 py-2 bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Post</span>

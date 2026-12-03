@@ -416,12 +416,6 @@ export const SOCIAL_LINKS = [
     icon: 'Linkedin'
   },
   {
-    name: 'GitHub',
-    url: 'https://github.com/PrinceRoy555',
-    label: 'Rohit Verma on GitHub',
-    icon: 'Github'
-  },
-  {
     name: 'Instagram (Design)',
     url: 'https://www.instagram.com/thedesigngeek.rohit/',
     label: 'Rohit Verma Design Instagram',

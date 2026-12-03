@@ -21,6 +21,9 @@ import { DEFAULT_SITE_CONFIG, BUILT_IN_TEMPLATES } from './src/data/defaultSiteC
 import type { SiteConfig, SiteTemplate, SiteRevision, MediaItem, InquiryRecord, AdminUser } from './src/types/cms';
 
 dotenv.config();
+if (fs.existsSync('.env.local')) {
+  dotenv.config({ path: '.env.local', override: true });
+}
 
 // Authoritative Firebase Configuration with fallback
 const FIREBASE_CONFIG = {
@@ -79,6 +82,7 @@ app.use((req, res, next) => {
     req.url.startsWith('/project-inquiry') ||
     req.url.startsWith('/contact') ||
     req.url.startsWith('/chat') ||
+    req.url.startsWith('/crm') ||
     req.url.startsWith('/health') ||
     req.url.startsWith('/site-config') ||
     req.url.startsWith('/backup')
@@ -104,6 +108,30 @@ app.get(['/documents/rohit-verma-resume.pdf', '/documents/rohit-resume.pdf', '/r
 });
 
 // Initialize Gemini SDK with User-Agent: 'aistudio-build' for telemetry
+let cachedGeminiClient: { client: GoogleGenAI; key: string } | null = null;
+function getGeminiClient(): { client: GoogleGenAI; key: string } | null {
+  if (!process.env.GEMINI_API_KEY && fs.existsSync('.env.local')) {
+    dotenv.config({ path: '.env.local', override: true });
+  }
+  const key = (process.env.GEMINI_API_KEY || '').trim();
+  if (!key) return null;
+  if (cachedGeminiClient && cachedGeminiClient.key === key) {
+    return cachedGeminiClient;
+  }
+  cachedGeminiClient = {
+    client: new GoogleGenAI({
+      apiKey: key,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        }
+      }
+    }),
+    key
+  };
+  return cachedGeminiClient;
+}
+
 const apiKey = process.env.GEMINI_API_KEY;
 const ai = new GoogleGenAI({
   apiKey: apiKey || '',
@@ -2750,6 +2778,348 @@ Context:
     res.status(500).json({ error: 'Failed to process chat message' });
   }
 });
+
+// Helper for deterministic AI inquiry analysis (Server-side fallback)
+function buildServerDeterministicAnalysis(params: {
+  message: string;
+  clientName?: string;
+  serviceName?: string;
+  language?: string;
+  tone?: string;
+}) {
+  const msg = (params.message || '').toLowerCase();
+  const detectedServices: string[] = [];
+
+  if (msg.includes('web') || msg.includes('website') || msg.includes('landing') || msg.includes('app') || msg.includes('react') || msg.includes('frontend')) {
+    detectedServices.push('Website Design & Development');
+  }
+  if (msg.includes('social') || msg.includes('instagram') || msg.includes('marketing') || msg.includes('campaign') || msg.includes('reels strategy') || msg.includes('growth')) {
+    detectedServices.push('Social Media Marketing');
+  }
+  if (msg.includes('3d') || msg.includes('cgi') || msg.includes('blender') || msg.includes('render') || msg.includes('product animation') || msg.includes('3d animation')) {
+    detectedServices.push('3D CGI & Product Animation');
+  }
+  if (msg.includes('motion graphics') || msg.includes('after effects') || msg.includes('title sequence') || msg.includes('kinetic') || (msg.includes('animation') && !msg.includes('3d') && !msg.includes('product'))) {
+    detectedServices.push('Motion Graphics & Title Sequences');
+  }
+  if (msg.includes('video') || msg.includes('edit') || msg.includes('reel') || msg.includes('youtube') || msg.includes('color grade') || msg.includes('davinci')) {
+    detectedServices.push('Video Editing & Color Grading');
+  }
+  if (msg.includes('logo') || msg.includes('brand identity') || msg.includes('brand guidelines') || msg.includes('visual identity') || msg.includes('brand design') || (msg.includes('brand') && !msg.includes('video') && !msg.includes('commercial') && !msg.includes('film'))) {
+    detectedServices.push('Brand Identity & Visual Design');
+  }
+
+  let detectedService = params.serviceName || 'Creative Production';
+  if (detectedServices.length > 1) {
+    detectedService = detectedServices.join(' + ');
+  } else if (detectedServices.length === 1) {
+    detectedService = detectedServices[0];
+  } else if (params.serviceName) {
+    detectedServices.push(params.serviceName);
+  }
+
+  const missingInfo: string[] = [];
+  if (!msg.includes('budget') && !msg.includes('₹') && !msg.includes('inr') && !msg.includes('price') && !msg.includes('cost') && !msg.includes('rate')) {
+    missingInfo.push('Budget / Investment Range');
+  }
+  if (!msg.includes('deadline') && !msg.includes('date') && !msg.includes('day') && !msg.includes('urgent') && !msg.includes('asap') && !msg.includes('launch') && !msg.includes('timeline')) {
+    missingInfo.push('Target Delivery Deadline');
+  }
+  if (!msg.includes('link') && !msg.includes('drive') && !msg.includes('reference') && !msg.includes('sample') && !msg.includes('script') && !msg.includes('example')) {
+    missingInfo.push('Reference Samples / Project Brief Links');
+  }
+  if (!msg.includes('minute') && !msg.includes('sec') && !msg.includes('duration') && !msg.includes('length') && !msg.includes('page') && !msg.includes('screen') && !msg.includes('format')) {
+    missingInfo.push('Asset Format & Output Specifications');
+  }
+
+  let priority: 'low' | 'medium' | 'high' | 'urgent' = 'medium';
+  if (msg.includes('urgent') || msg.includes('asap') || msg.includes('today') || msg.includes('immediate') || msg.includes('emergency')) {
+    priority = 'urgent';
+  } else if (msg.includes('this week') || msg.includes('quick') || msg.includes('fast') || msg.includes('tomorrow') || msg.includes('15 days') || msg.includes('10 days')) {
+    priority = 'high';
+  } else if (msg.includes('general') || msg.includes('future') || msg.includes('next month') || msg.includes('just asking')) {
+    priority = 'low';
+  }
+
+  const client = (params.clientName || '').trim() || 'Client';
+  let suggestedReply = '';
+  const lang = params.language || 'hinglish';
+  const isMulti = detectedServices.length > 1;
+
+  if (lang === 'hi') {
+    suggestedReply = `नमस्ते ${client} जी! रोहितवर्क स्टूडियोज में संपर्क करने के लिए धन्यवाद।\n\n` +
+      `हम आपके ${detectedService} प्रोजेक्ट में पूर्ण सहायता कर सकते हैं।\n` +
+      (isMulti
+        ? `चूँकि इस प्रोजेक्ट में एक से अधिक सेवाएं शामिल हैं, हमारे फाउंडर रोहित वर्मा आपके बजट और 15-दिवसीय समय-सीमा के अनुसार एक अनुकूलित कंबाइंड कोटेशन तैयार करेंगे।\n`
+        : `प्रोजेक्ट का सही प्रस्ताव और समय-सीमा तैयार करने के लिए कृपया अपना लक्षित बजट और कोई संदर्भ लिंक साझा करें।\n`) +
+      `\nसादर,\nरोहित वर्मा | रोहितवर्क`;
+  } else if (lang === 'en') {
+    suggestedReply = `Hello ${client}! 👋 Thank you for reaching out to Rohitwork Creative Studios.\n\n` +
+      `We would love to collaborate on your ${detectedService} project.\n` +
+      (isMulti
+        ? `As this project involves a combined scope, our founder Rohit Verma will review your requirements and provide an owner-approved customized quotation tailored to your timeline and budget.\n`
+        : `To provide you with an exact scope and proposal, could you please share any reference links and brief details?\n`) +
+      `\nBest regards,\nRohit Verma | Founder & Creative Director\nRohitwork Creative Studios`;
+  } else {
+    suggestedReply = `Hello ${client}! 👋 Rohitwork Studios se connect karne ke liye thanks.\n\n` +
+      `Hum aapke ${detectedService} requirement ko deliver karne ke liye ready hain.\n` +
+      (isMulti
+        ? `Kyunki isme multi-service scope shamil hai, Rohit Verma aapke budget aur timeline ke anusaar ek custom package quote prepare karenge.\n`
+        : `Ek accurate scope aur estimate prepare karne ke liye koi reference link share kar dijiye.\n`) +
+      `\nLooking forward to working together!\n— Rohit Verma | Rohitwork`;
+  }
+
+  if (params.tone === 'brief') {
+    suggestedReply = suggestedReply.split('\n\n').slice(0, 2).join('\n\n') + '\n— Rohit | Rohitwork';
+  } else if (params.tone === 'sales') {
+    suggestedReply += '\n\n⭐ Note: We accept limited creative slots each month to ensure world-class craft and turnaround.';
+  }
+
+  const isCatalogService = !isMulti && [
+    'Video Editing & Color Grading',
+    '3D CGI & Product Animation',
+    'Brand Identity & Visual Design',
+    'Motion Graphics & Title Sequences',
+    'Website Design & Development',
+    'Full-Stack Web & Creative Development'
+  ].includes(detectedService);
+
+  return {
+    requestedService: detectedService,
+    detectedServices: detectedServices.length > 0 ? detectedServices : [detectedService],
+    clientRequirement: params.message.trim() || 'General inquiry',
+    missingInformation: missingInfo,
+    suggestedReply,
+    suggestedNextAction: isMulti
+      ? 'Review multi-service scope and client budget with Rohit Verma to prepare custom package quotation'
+      : (missingInfo.includes('Reference Samples / Project Brief Links')
+        ? 'Request reference samples and project brief'
+        : 'Prepare formal scope quotation for owner review'),
+    priorityRecommendation: priority,
+    followUpSuggestion: priority === 'urgent' ? 'Follow up within 4 hours' : 'Follow up within 24 hours',
+    confidenceScore: 0.9,
+    analyzedAt: new Date().toISOString(),
+    provider: 'deterministic' as const,
+    priceStatus: isCatalogService ? ('verified_catalog' as const) : ('to_be_confirmed_by_owner' as const)
+  };
+}
+
+// CRM AI Status endpoint
+app.get(['/api/crm/ai-status', '/crm/ai-status'], (req, res) => {
+  const gemini = getGeminiClient();
+  const isKeyConfigured = Boolean(gemini && gemini.key.length > 0);
+  res.json({
+    available: isKeyConfigured,
+    provider: isKeyConfigured ? 'gemini' : 'deterministic',
+    model: isKeyConfigured ? 'gemini-3.5-flash' : 'deterministic-studio-engine',
+    offlineMode: !isKeyConfigured,
+    label: isKeyConfigured ? 'Gemini AI Connected (Cloud Proxy)' : 'Deterministic Studio Engine (Local / Offline Mode)',
+    note: isKeyConfigured
+      ? 'Connected securely via server-side proxy. Zero API keys exposed to browser.'
+      : 'Using verified Rohitwork rate cards and rule-based NLP. No external API key required.'
+  });
+});
+
+// CRM AI Inquiry Analysis endpoint
+app.post(['/api/crm/ai-analyze', '/crm/ai-analyze'], async (req, res) => {
+  try {
+    const { message, clientName, serviceName, language = 'hinglish', tone = 'polite' } = req.body || {};
+    if (!message || typeof message !== 'string' || message.trim().length === 0) {
+      return res.status(400).json({ error: 'Inquiry message cannot be empty' });
+    }
+
+    const trimmedMsg = message.trim();
+    const gemini = getGeminiClient();
+
+    // If Gemini key is not configured, return deterministic analysis immediately
+    if (!gemini) {
+      const fallbackAnalysis = buildServerDeterministicAnalysis({
+        message: trimmedMsg,
+        clientName,
+        serviceName,
+        language,
+        tone
+      });
+      return res.json({
+        analysis: fallbackAnalysis,
+        provider: 'deterministic',
+        fallbackReason: 'GEMINI_API_KEY_NOT_CONFIGURED'
+      });
+    }
+
+    // Call Gemini with model fallback cascade: gemini-3.5-flash -> gemini-3.6-flash -> gemini-flash-latest
+    const modelsToTry = [
+      'gemini-3.5-flash',
+      'gemini-3.6-flash',
+      'gemini-flash-latest'
+    ];
+    let lastError: any = null;
+    let parsed: any = null;
+    let selectedModel = 'gemini-3.5-flash';
+    const serverStartTime = Date.now();
+    const SERVER_TOTAL_DEADLINE_MS = 30000;
+    const PER_MODEL_TIMEOUT_MS = 25000;
+
+    const systemInstruction = `You are an AI Inquiry Assistant for Rohitwork Creative Studios (Founder: Rohit Verma).
+Analyze inbound client and lead inquiries accurately and objectively.
+STRICT SAFETY RULES:
+- Never fabricate prices, timelines, guarantees, bank accounts, or past completed work.
+- Confirmed studio services:
+  1. Graphic Design (Marketing banners, flyers, promotional print. Studio estimate: ₹5,000 – ₹15,000; pending owner confirmation)
+  2. Branding & Brand Identity (Vector logo suite, brand style guidelines. Studio estimate: ₹25,000 – ₹50,000; pending owner confirmation)
+  3. Website Design & Development (Full-Stack React, Vite, Tailwind, responsive modern web design. Studio estimate: ₹40,000 – ₹90,000; pending owner confirmation)
+  4. Video Editing & Color Grading (ProRes master, DaVinci Resolve grading. Studio estimate: ₹15,000 – ₹35,000; pending owner confirmation)
+  5. Motion Graphics (Kinetic typography, lower thirds, bumpers. Studio estimate: ₹20,000 – ₹40,000; pending owner confirmation)
+  6. Social Media Marketing & Management (Account management, post design, reels strategy, organic audience growth: "Price to be confirmed by owner")
+  7. Technical / IT Support (DNS, Cloudflare, SSL, workspace hosting setup: "Price to be confirmed by owner")
+  8. WhatsApp Business Setup (Profile verification, catalog configuration, chatbot workflows: "Price to be confirmed by owner")
+  9. Social Media Account Setup & Optimization (Profile setup, bio optimization, brand consistency: "Price to be confirmed by owner")
+  10. Custom Digital Solutions (Bespoke full-stack digital product design & engineering: "Price to be confirmed by owner")
+  11. 3D CGI & Product Animation (Offered upon custom inquiry. Studio estimate: ₹45,000 – ₹85,000; pending owner confirmation)
+- PRICING & SCOPE SAFETY: All catalog rates are tentative studio estimates and must NOT be finalized without explicit human owner approval. For any multi-service packages, custom scopes, or unconfirmed services, state "Price to be confirmed by owner".
+- MULTI-SERVICE INQUIRIES: If the inquiry mentions multiple distinct services (e.g. Website and Social Media Marketing), extract all matching services in the 'detectedServices' array (e.g. ["Website Design & Development", "Social Media Marketing"]) and set requestedService to the combined scope (e.g. "Website Design & Development + Social Media Marketing").
+- If the inquiry is multi-service OR involves Social Media Marketing or unverified rates, set priceStatus to "to_be_confirmed_by_owner".
+- In the suggested reply, clearly explain that for multi-service packages or custom requirements, Rohit Verma will review the scope and provide a dedicated quotation.
+- If pricing is requested, check if it matches official catalog services. If not, state "To Be Confirmed by Owner".
+- Provide suggested draft reply in the requested language (${language}) and tone (${tone}).
+- Every output is a suggestion, subject to mandatory human owner approval before sending.
+- Verified company contact: Rohit Verma, https://rohitwork.in, phone +91 7732869027, email workall724038@gmail.com.`;
+
+    const userPrompt = `Client Name: ${clientName || 'Prospective Client'}
+Selected Service: ${serviceName || 'Creative Production'}
+Language Preference: ${language}
+Tone Preference: ${tone}
+Incoming Inquiry Message:
+"${trimmedMsg}"
+
+Please analyze this inquiry and extract:
+1. Requested service (e.g. single service or combined multi-service string)
+2. All detected distinct services (as a list in detectedServices)
+3. Core client requirements
+4. Missing information (e.g. deadline, reference links, budget, format)
+5. Suggested next action
+6. Priority recommendation (low, medium, high, urgent)
+7. Suggested follow-up timeline
+8. Suggested reply message
+9. Price status ('verified_catalog' or 'to_be_confirmed_by_owner')`;
+
+    for (const modelName of modelsToTry) {
+      if (Date.now() - serverStartTime > SERVER_TOTAL_DEADLINE_MS) {
+        console.warn(`[AI Inquiry Assistant] Server deadline exceeded before trying ${modelName}`);
+        break;
+      }
+      try {
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error(`Model ${modelName} timed out after ${PER_MODEL_TIMEOUT_MS}ms`)), PER_MODEL_TIMEOUT_MS);
+        });
+        const generatePromise = gemini.client.models.generateContent({
+          model: modelName,
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                requestedService: { type: Type.STRING },
+                detectedServices: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING }
+                },
+                clientRequirement: { type: Type.STRING },
+                missingInformation: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING }
+                },
+                suggestedReply: { type: Type.STRING },
+                suggestedNextAction: { type: Type.STRING },
+                priorityRecommendation: {
+                  type: Type.STRING,
+                  enum: ['low', 'medium', 'high', 'urgent']
+                },
+                followUpSuggestion: { type: Type.STRING },
+                priceStatus: {
+                  type: Type.STRING,
+                  enum: ['verified_catalog', 'to_be_confirmed_by_owner']
+                }
+              },
+              required: [
+                'requestedService',
+                'detectedServices',
+                'clientRequirement',
+                'missingInformation',
+                'suggestedReply',
+                'suggestedNextAction',
+                'priorityRecommendation',
+                'followUpSuggestion',
+                'priceStatus'
+              ]
+            }
+          }
+        });
+
+        const response: any = await Promise.race([generatePromise, timeoutPromise]);
+        const raw = response.text || '{}';
+        parsed = JSON.parse(raw);
+        selectedModel = modelName;
+        break;
+      } catch (err: any) {
+        lastError = err;
+        console.warn(`[AI Inquiry Assistant] Model ${modelName} failed or timed out: ${err.message}`);
+      }
+    }
+
+    if (parsed) {
+      const detectedList = Array.isArray(parsed.detectedServices) && parsed.detectedServices.length > 0
+        ? parsed.detectedServices
+        : [parsed.requestedService || serviceName || 'Creative Production'];
+
+      return res.json({
+        analysis: {
+          requestedService: parsed.requestedService || serviceName || 'Creative Production',
+          detectedServices: detectedList,
+          clientRequirement: parsed.clientRequirement || trimmedMsg,
+          missingInformation: Array.isArray(parsed.missingInformation) ? parsed.missingInformation : [],
+          suggestedReply: parsed.suggestedReply || '',
+          suggestedNextAction: parsed.suggestedNextAction || 'Schedule discovery conversation',
+          priorityRecommendation: parsed.priorityRecommendation || 'medium',
+          followUpSuggestion: parsed.followUpSuggestion || 'Follow up within 24 hours',
+          confidenceScore: 0.95,
+          analyzedAt: new Date().toISOString(),
+          provider: 'gemini',
+          model: selectedModel,
+          priceStatus: parsed.priceStatus || (detectedList.length > 1 ? 'to_be_confirmed_by_owner' : 'verified_catalog')
+        },
+        provider: 'gemini',
+        model: selectedModel
+      });
+    }
+
+    // Fallback if all models failed
+    const fallbackReason = lastError?.message || 'GEMINI_MODELS_UNAVAILABLE';
+    console.warn('[AI Inquiry Assistant] All Gemini models failed, falling back to deterministic analyzer:', fallbackReason);
+    const fallbackAnalysis = buildServerDeterministicAnalysis({
+      message: trimmedMsg,
+      clientName,
+      serviceName,
+      language,
+      tone
+    });
+    return res.json({
+      analysis: {
+        ...fallbackAnalysis,
+        fallbackReason
+      },
+      provider: 'deterministic',
+      fallbackReason
+    });
+
+  } catch (err: any) {
+    console.error('Error in /api/crm/ai-analyze:', err);
+    res.status(500).json({ error: 'Failed to analyze inquiry' });
+  }
+});
+
 
 // Set up Vite dev server middleware or serve production static assets
 const startServer = async () => {

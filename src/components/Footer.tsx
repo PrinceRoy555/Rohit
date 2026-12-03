@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Instagram, Linkedin, Github, MessageSquare, ArrowRight, CheckCircle2, X, Phone, Mail, FileText } from 'lucide-react';
+import { Instagram, Linkedin, MessageSquare, ArrowRight, CheckCircle2, X, Phone, Mail, FileText } from 'lucide-react';
 import { WHATSAPP_BUSINESS_URL, contactConfig, ROHIT_PROFILE_IMAGE_URL, getAuthoritativeProfileImage } from '../data';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import WhatsAppIcon from './WhatsAppIcon';
@@ -159,16 +159,6 @@ export default function Footer({ onNavigate }: FooterProps = {}) {
               title="Rohit Verma on LinkedIn"
             >
               <Linkedin className="w-4.5 h-4.5" aria-hidden="true" />
-            </a>
-            <a
-              href="https://github.com/PrinceRoy555"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="social-icon"
-              aria-label="Rohit Verma on GitHub"
-              title="Rohit Verma on GitHub"
-            >
-              <Github className="w-4.5 h-4.5" aria-hidden="true" />
             </a>
             <a
               href="https://www.instagram.com/thedesigngeek.rohit/"

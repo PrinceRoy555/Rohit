@@ -1,119 +1,97 @@
 import React from 'react';
-import {
-  Clock,
-  UserPlus,
-  Receipt,
-  CheckSquare,
-  FolderPlus,
-  CreditCard,
-  ArrowRight
-} from 'lucide-react';
-import { DashboardActivityItem, CrmModuleId } from '../../../types/crm';
+import { CrmModuleId, DashboardActivityItem, DashboardTodayHighlights } from '../../../types/crm';
+import { Activity } from 'lucide-react';
+import { CardBox } from '../template-ui/CardBox';
 
 interface RecentActivitySectionProps {
   activities?: DashboardActivityItem[];
+  highlights?: DashboardTodayHighlights;
   onNavigateToModule?: (moduleId: CrmModuleId) => void;
 }
 
+/**
+ * Ported directly from TailwindAdmin React RecentTransaction.tsx (MIT License),
+ * rendering crisp ringed timeline dots connected by a vertical hairline track.
+ */
 export const RecentActivitySection: React.FC<RecentActivitySectionProps> = ({
   activities = [],
-  onNavigateToModule
+  highlights,
+  onNavigateToModule,
 }) => {
-  const getIconConfig = (type: DashboardActivityItem['type']) => {
+  const getDotStyle = (type: DashboardActivityItem['type']) => {
     switch (type) {
       case 'lead':
-        return {
-          icon: UserPlus,
-          bg: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40'
-        };
-      case 'invoice':
-        return {
-          icon: Receipt,
-          bg: 'bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/40'
-        };
+        return { borderColor: 'border-primary', target: 'leads' as CrmModuleId, label: 'Lead Inquiry' };
       case 'task':
-        return {
-          icon: CheckSquare,
-          bg: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40'
-        };
+        return { borderColor: 'border-success', target: 'tasks' as CrmModuleId, label: 'Task Update' };
       case 'project':
-        return {
-          icon: FolderPlus,
-          bg: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/40'
-        };
-      case 'payment':
+        return { borderColor: 'border-warning', target: 'projects' as CrmModuleId, label: 'Project Milestone' };
       default:
-        return {
-          icon: CreditCard,
-          bg: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/40'
-        };
+        return { borderColor: 'border-secondary', target: 'payments' as CrmModuleId, label: 'Payment Entry' };
     }
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between">
-      {/* 1. Header */}
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center shrink-0">
-            <Clock className="w-4 h-4 stroke-[2.2]" />
-          </div>
-          <div>
-            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Recent Activity
-            </h3>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500">
-              Latest actions across your agency
-            </p>
-          </div>
-        </div>
-
-        {onNavigateToModule && (
-          <button
-            type="button"
-            onClick={() => onNavigateToModule('leads')}
-            className="flex items-center gap-1 text-[11px] font-bold text-[#6366f1] dark:text-indigo-400 hover:underline cursor-pointer"
-          >
-            <span>View All</span>
-            <ArrowRight className="w-3 h-3" />
-          </button>
-        )}
+    <CardBox className="p-6 h-full flex flex-col">
+      <div className="mb-5">
+        <h5 className="card-title text-lg font-semibold">Recent Transactions</h5>
+        <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
+          Today: {highlights?.leadsToday ?? 0} leads · {highlights?.tasksCompletedToday ?? 0} tasks ·{' '}
+          ₹{Math.round(highlights?.paymentsReceivedToday ?? 0).toLocaleString('en-IN')}
+        </p>
       </div>
 
-      {/* 2. Activities List */}
-      <div className="space-y-2.5 my-auto">
-        {activities.length > 0 ? (
-          activities.map((item) => {
-            const { icon: ItemIcon, bg } = getIconConfig(item.type);
+      {activities.length === 0 ? (
+        <div className="flex-1 py-10 flex flex-col items-center justify-center text-center">
+          <div className="w-10 h-10 rounded-full bg-lightprimary text-primary flex items-center justify-center mb-2">
+            <Activity className="w-5 h-5" />
+          </div>
+          <p className="text-sm font-medium text-foreground">No recent transactions yet</p>
+          <p className="text-xs text-muted-foreground mt-1 max-w-[220px]">
+            Lead inquiries, task updates, and payment records will appear on this timeline.
+          </p>
+        </div>
+      ) : (
+        <div className="flex-1">
+          {activities.slice(0, 6).map((item, idx, arr) => {
+            const cfg = getDotStyle(item.type);
+            const isLast = idx === arr.length - 1;
             return (
-              <div
+              <button
                 key={item.id}
-                className="flex items-center justify-between gap-3 p-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                type="button"
+                onClick={() => onNavigateToModule && onNavigateToModule(cfg.target)}
+                className="w-full flex gap-x-3 text-left group cursor-pointer"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${bg}`}>
-                    <ItemIcon className="w-3.5 h-3.5 stroke-[2.2]" />
-                  </div>
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
-                    {item.title}
+                <div className="w-16 shrink-0 text-right pt-0.5">
+                  <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                    {item.timeAgo}
                   </span>
                 </div>
-                <span className="text-[10px] font-medium text-slate-400 shrink-0">
-                  {item.timeAgo}
-                </span>
-              </div>
+
+                <div
+                  className={`relative ${
+                    isLast ? 'after:hidden' : ''
+                  } after:absolute after:top-6 after:bottom-0 after:start-3 after:w-px after:bg-border`}
+                >
+                  <div className="relative z-1 w-6 h-6 flex justify-center items-center">
+                    <div className={`h-3 w-3 rounded-full bg-card border-2 ${cfg.borderColor}`} />
+                  </div>
+                </div>
+
+                <div className={`grow pt-0.5 ${isLast ? 'pb-1' : 'pb-5'} min-w-0`}>
+                  <p className="text-sm font-normal text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                    {item.title}
+                  </p>
+                  <span className="text-xs font-medium text-primary mt-0.5 inline-block">
+                    {cfg.label}
+                  </span>
+                </div>
+              </button>
             );
-          })
-        ) : (
-          <div className="text-center py-6 text-slate-400 text-xs">
-            <Clock className="w-6 h-6 text-slate-300 dark:text-slate-700 mx-auto mb-2" />
-            <p>No recent activity recorded yet.</p>
-            <p className="text-[11px] text-slate-400/80 mt-0.5">
-              Actions in Leads, Invoices, and Projects will appear here.
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
+          })}
+        </div>
+      )}
+    </CardBox>
   );
 };

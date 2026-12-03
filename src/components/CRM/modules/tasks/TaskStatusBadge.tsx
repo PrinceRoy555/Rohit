@@ -31,7 +31,7 @@ export const TaskStatusBadge: React.FC<TaskStatusBadgeProps> = ({ status, size =
     in_progress: {
       label: 'In Progress',
       icon: PlayCircle,
-      classes: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-400 dark:border-indigo-800/60'
+      classes: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-[#5d87ff] dark:text-[#5d87ff] dark:border-indigo-800/60'
     },
     in_review: {
       label: 'In Review',

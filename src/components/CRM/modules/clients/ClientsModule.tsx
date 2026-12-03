@@ -11,8 +11,10 @@ import { ClientCardGrid } from './ClientCardGrid';
 import { AddClientModal } from './AddClientModal';
 import { ClientProfileDrawer } from './ClientProfileDrawer';
 import { CrmPageHeader } from '../../shared/CrmPageHeader';
+import { CrmMetricStrip } from '../../shared/CrmMetricStrip';
 import { CrmLoadingState } from '../../shared/CrmLoadingState';
 import { CrmEmptyState } from '../../shared/CrmEmptyState';
+import { CrmDataImportModal } from '../../shared/CrmDataImportModal';
 import {
   UserCheck,
   Plus,
@@ -26,6 +28,9 @@ import {
   Building,
   Sparkles,
   TrendingUp,
+  Upload,
+  Users,
+  PauseCircle,
   X
 } from 'lucide-react';
 
@@ -53,6 +58,7 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
 
   // Modals & Drawers
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [addModalDefaultToWhatsApp, setAddModalDefaultToWhatsApp] = useState(false);
   const [selectedClientForProfile, setSelectedClientForProfile] = useState<CrmClient | null>(null);
   const [selectedClientForEdit, setSelectedClientForEdit] = useState<CrmClient | null>(null);
@@ -201,9 +207,17 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
               onClick={handleRefresh}
               disabled={isRefreshing}
               title="Refresh clients list"
-              className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer shadow-2xs"
+              className="p-2 rounded-xl bg-white dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#7c3aed]' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#5d87ff] dark:text-[#5d87ff]' : ''}`} />
+            </button>
+
+            <button
+              onClick={() => setIsImportModalOpen(true)}
+              className="px-3 py-2 rounded-xl border border-[#dfe5ef] dark:border-[#232732] bg-white dark:bg-[#1c2536] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Import CSV</span>
             </button>
 
             <button
@@ -224,7 +238,7 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
                 setAddModalDefaultToWhatsApp(false);
                 setIsAddModalOpen(true);
               }}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-purple-600/20 transition cursor-pointer active:scale-95"
+              className="px-4 py-2 rounded-xl bg-[#5d87ff] hover:bg-[#012CA3] dark:bg-[#5d87ff] dark:hover:bg-[#1D5AE0] text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4" />
               <span>Add Client</span>
@@ -233,87 +247,38 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
         }
       />
 
-      {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              Total Clients
-            </span>
-            <div className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-0.5 tracking-tight">
-              {metrics.total}
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center font-bold shadow-2xs">
-            <UserCheck className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              Active Accounts
-            </span>
-            <div className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-0.5 tracking-tight">
-              {metrics.active}
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-center font-bold shadow-2xs">
-            <Sparkles className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-              Inactive / On-Hold
-            </span>
-            <div className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-0.5 tracking-tight">
-              {metrics.inactive}
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/40 flex items-center justify-center font-bold shadow-2xs">
-            <Building className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs hover:shadow-md transition-all flex items-center justify-between">
-          <div>
-            <span className="text-xs font-semibold text-[#7c3aed] dark:text-purple-400">
-              Total Invoiced
-            </span>
-            <div className="text-2xl sm:text-[26px] font-black text-slate-900 dark:text-white mt-0.5 tracking-tight">
-              ₹{metrics.totalBilledSum.toLocaleString('en-IN')}
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-[#7c3aed] dark:text-purple-300 border border-purple-100 dark:border-purple-900/40 flex items-center justify-center font-bold shadow-2xs">
-            <TrendingUp className="w-5 h-5 stroke-[2.2]" />
-          </div>
-        </div>
-      </div>
+      {/* Compact Attio/Stripe Metric Strip */}
+      <CrmMetricStrip
+        items={[
+          { label: 'Total Clients', value: metrics.total, accent: 'blue', icon: Users },
+          { label: 'Active Accounts', value: metrics.active, accent: 'emerald', icon: UserCheck },
+          { label: 'Inactive / On-Hold', value: metrics.inactive, accent: metrics.inactive > 0 ? 'amber' : 'default', icon: PauseCircle },
+          { label: 'Total Invoiced', value: `₹${Math.round(metrics.totalBilledSum || 0).toLocaleString('en-IN')}`, accent: 'cyan', icon: DollarSign },
+        ]}
+      />
 
       {/* Demo Status Banner */}
       {metrics.demoCount > 0 && metrics.total === 0 && (
-        <div className="flex items-center gap-2 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-semibold shadow-2xs">
-          <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 text-[11.5px] font-medium">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
           <span>
-            Displaying {metrics.demoCount} local sample demo clients. Verified Cloud Firestore has 0 live clients. Create a client to persist directly to production Firestore.
+            Displaying {metrics.demoCount} local sample demo clients. Verified Cloud Firestore has 0 live clients.
           </span>
         </div>
       )}
 
-      {/* Control Bar: Search, Filter, View Mode */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-3">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      {/* Unified Compact Control Bar */}
+      <div className="px-3 py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#1c2536] border border-[#E7E9EF] dark:border-[#21252F] space-y-2">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
           {/* Search Box */}
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, company, phone, email, tags..."
-              className="w-full pl-9 pr-9 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#7c3aed] focus:border-purple-300 transition"
+              className="w-full h-8 pl-8 pr-9 text-[12px] rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30 focus:border-[#5d87ff] dark:focus:border-[#5d87ff] transition"
             />
             {searchQuery && (
               <button
@@ -332,14 +297,14 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
               {clients.length} clients
             </span>
 
-            <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60 shadow-2xs">
+            <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60">
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
                 title="Table View"
                 className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                   viewMode === 'table'
-                    ? 'bg-white dark:bg-slate-700 text-[#7c3aed] dark:text-purple-300 shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-[#5d87ff] dark:text-[#5d87ff] dark:text-[#5d87ff] shadow-xs'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'
                 }`}
               >
@@ -351,7 +316,7 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
                 title="Cards Grid View"
                 className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-white dark:bg-slate-700 text-[#7c3aed] dark:text-purple-300 shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-[#5d87ff] dark:text-[#5d87ff] dark:text-[#5d87ff] shadow-xs'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'
                 }`}
               >
@@ -373,7 +338,7 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="py-1 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="h-8 px-2.5 min-w-fit text-[12px] font-medium rounded-md border border-[#E7E9EF] dark:border-[#2A303D] bg-white dark:bg-[#101216] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
             >
               <option value="all">All Statuses</option>
               <option value="active">Active Only</option>
@@ -386,7 +351,7 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
               <select
                 value={selectedTag}
                 onChange={(e) => setSelectedTag(e.target.value)}
-                className="py-1 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="h-8 px-2.5 min-w-fit text-[12px] font-medium rounded-md border border-[#E7E9EF] dark:border-[#2A303D] bg-white dark:bg-[#101216] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
               >
                 <option value="all">All Tags</option>
                 {allTags.map((tag) => (
@@ -416,7 +381,7 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="py-1 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="h-8 px-2.5 min-w-fit text-[12px] font-medium rounded-md border border-[#E7E9EF] dark:border-[#2A303D] bg-white dark:bg-[#101216] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
             >
               <option value="newest">Recently Added</option>
               <option value="name">Client Name (A-Z)</option>
@@ -441,14 +406,14 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
                 setAddModalDefaultToWhatsApp(false);
                 setIsAddModalOpen(true);
               }}
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition"
+              className="px-4 py-2 rounded-xl bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white font-semibold text-xs transition"
             >
               + Add First Client
             </button>
           }
         />
       ) : filteredClients.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="p-12 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-[#1c2536]">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
             No clients match your selected filters.
           </p>
@@ -457,7 +422,7 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
           </p>
           <button
             onClick={handleClearFilters}
-            className="px-4 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition"
+            className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#5d87ff] dark:bg-[#5d87ff] text-white hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] transition"
           >
             Clear All Filters
           </button>
@@ -557,6 +522,13 @@ export const ClientsModule: React.FC<ClientsModuleProps> = ({ onNavigateToModule
           setIsAddModalOpen(true);
         }}
         onNavigateToModule={onNavigateToModule}
+      />
+
+      <CrmDataImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        defaultEntity="clients"
+        onImportCompleted={() => loadClients()}
       />
     </div>
   );

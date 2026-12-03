@@ -1,6 +1,8 @@
 import {
   CrmLead,
+  LeadPipelineStage,
   CrmClient,
+  CrmClientStatus,
   CrmProject,
   CrmProjectStatus,
   CrmProjectPriority,
@@ -36,6 +38,10 @@ import {
   AiReplyTone,
   AiReplyLanguage,
   AiReplyContext,
+  AiApprovalStatus,
+  AiInquiryAnalysis,
+  AiDraftAuditEntry,
+  AiDraftItem,
   QuickReplyTemplate,
   ConfiguredServicePricing,
   CrmReportDateRange
@@ -79,6 +85,8 @@ import {
   deleteReminderFromFirestore as deleteReminderFromCloud,
   fetchCrmSettingsFromFirestore,
   saveCrmSettingsToFirestore,
+  fetchServicePricingFromFirestore,
+  saveServicePricingToFirestore,
   subscribeToCloudCollection,
   CrmCloudOperationResult
 } from './crmFirestoreService';
@@ -96,7 +104,9 @@ const STORAGE_KEYS = {
   PAYMENTS: 'rohitwork_crm_payments_v1',
   EXPENSES: 'rohitwork_crm_expenses_v1',
   REMINDERS: 'rohitwork_crm_reminders_v1',
-  SETTINGS: 'rohitwork_crm_settings_v1'
+  SETTINGS: 'rohitwork_crm_settings_v1',
+  AI_DRAFTS: 'rohitwork_crm_ai_drafts_v1',
+  SERVICE_PRICING: 'rohitwork_crm_service_pricing_v1'
 };
 
 export const DEFAULT_CRM_SETTINGS: CrmAgencySettings = {
@@ -111,6 +121,12 @@ export const DEFAULT_CRM_SETTINGS: CrmAgencySettings = {
   currency: 'INR',
   currencySymbol: '₹',
   gstNumber: '',
+  taxInvoicingMode: 'non_gst',
+  isGstEnabled: false,
+  defaultGstRate: 18,
+  isGstVerified: false,
+  gstExemptionReason: 'Turnover below mandatory registration threshold / Pending Owner Confirmation',
+  gstLegalNotice: 'Non-GST Commercial Invoicing: No tax levied or collected.',
   upiId: '',
   bankDetails: {
     accountName: '',
@@ -122,7 +138,11 @@ export const DEFAULT_CRM_SETTINGS: CrmAgencySettings = {
   isAddressVerified: false,
   defaultPaymentTerms: '50% advance to initiate project, 50% upon final draft approval before final HD file delivery.',
   invoiceNotesTemplate: 'Thank you for partnering with Rohitwork Creative Studio. For any inquiries regarding this invoice, reach out directly at workall724038@gmail.com.',
-  quotationTermsTemplate: 'This quotation is valid for 15 days from issue date. Deliverables include up to 2 revision rounds unless specified otherwise.'
+  quotationTermsTemplate: 'This quotation is valid for 15 days from issue date. Deliverables include up to 2 revision rounds unless specified otherwise.',
+  monthlyProfitTarget: 25000,
+  targetProfitMarginPct: 45,
+  defaultClientAdvancePct: 50,
+  defaultFreelancerAdvancePct: 50
 };
 
 // Listeners for reactive updates
@@ -182,7 +202,12 @@ if (typeof window !== 'undefined') {
           reminders = safeGetLocal<CrmReminder[]>(STORAGE_KEYS.REMINDERS, reminders);
           break;
         case STORAGE_KEYS.SETTINGS:
-          settings = safeGetLocal<CrmAgencySettings>(STORAGE_KEYS.SETTINGS, settings);
+          settings = { ...DEFAULT_CRM_SETTINGS, ...safeGetLocal<CrmAgencySettings>(STORAGE_KEYS.SETTINGS, settings) };
+          break;
+        case STORAGE_KEYS.SERVICE_PRICING:
+          servicePricingCatalog = safeGetLocal<ConfiguredServicePricing[]>(STORAGE_KEYS.SERVICE_PRICING, servicePricingCatalog);
+          SERVICE_PRICING_CATALOG.length = 0;
+          SERVICE_PRICING_CATALOG.push(...servicePricingCatalog);
           break;
       }
       notifyListeners();
@@ -231,7 +256,43 @@ let invoices: CrmInvoice[] = [];
 let payments: CrmPayment[] = [];
 let expenses: CrmExpense[] = [];
 let reminders: CrmReminder[] = [];
+let aiDrafts: AiDraftItem[] = [];
 let settings: CrmAgencySettings = DEFAULT_CRM_SETTINGS;
+
+const DEFAULT_INITIAL_LEADS: CrmLead[] = [
+  {
+    id: 'lead_seed_01',
+    name: 'Vikram Seth',
+    email: 'vikram@sethcorp.in',
+    phone: '+91 98765 00001',
+    service: 'Website Design & Development',
+    budget: '₹50,000 - ₹90,000',
+    message: 'Interested in React portfolio web application redesign with dark mode and SEO.',
+    status: 'new',
+    pipelineStage: 'new',
+    estimatedValue: 65000,
+    source: 'website_contact',
+    notes: 'Interested in React portfolio web application redesign with dark mode and SEO.',
+    isDemo: true,
+    createdAt: '2026-11-20T10:00:00.000Z'
+  },
+  {
+    id: 'lead_seed_02',
+    name: 'Priya Sharma',
+    email: 'priya@organics.co.in',
+    phone: '+91 98111 22334',
+    service: 'Branding & Brand Identity',
+    budget: '₹35,000 - ₹50,000',
+    message: 'Needs complete brand identity suite, logo guidelines and social media kit.',
+    status: 'contacted',
+    pipelineStage: 'contacted',
+    estimatedValue: 40000,
+    source: 'ai_chatbot',
+    notes: 'Needs complete brand identity suite, logo guidelines and social media kit.',
+    isDemo: true,
+    createdAt: '2026-11-21T14:30:00.000Z'
+  }
+];
 
 const DEFAULT_INITIAL_FREELANCERS: CrmFreelancer[] = [
   {
@@ -1646,19 +1707,27 @@ export const DEFAULT_INITIAL_REMINDERS: CrmReminder[] = [
 export async function initCrmStorage(): Promise<void> {
   if (initialized) return;
 
-  leads = safeGetLocal<CrmLead[]>(STORAGE_KEYS.LEADS, []);
-  clients = safeGetLocal<CrmClient[]>(STORAGE_KEYS.CLIENTS, []);
-  projects = safeGetLocal<CrmProject[]>(STORAGE_KEYS.PROJECTS, []);
-  freelancers = safeGetLocal<CrmFreelancer[]>(STORAGE_KEYS.FREELANCERS, []);
-  tasks = safeGetLocal<CrmTask[]>(STORAGE_KEYS.TASKS, []);
-  quotations = safeGetLocal<CrmQuotation[]>(STORAGE_KEYS.QUOTATIONS, []);
-  invoices = safeGetLocal<CrmInvoice[]>(STORAGE_KEYS.INVOICES, []);
-  payments = safeGetLocal<CrmPayment[]>(STORAGE_KEYS.PAYMENTS, []);
-  expenses = safeGetLocal<CrmExpense[]>(STORAGE_KEYS.EXPENSES, []);
-  reminders = safeGetLocal<CrmReminder[]>(STORAGE_KEYS.REMINDERS, []);
-  settings = safeGetLocal<CrmAgencySettings>(STORAGE_KEYS.SETTINGS, DEFAULT_CRM_SETTINGS);
+  leads = safeGetLocal<CrmLead[]>(STORAGE_KEYS.LEADS, DEFAULT_INITIAL_LEADS);
+  clients = safeGetLocal<CrmClient[]>(STORAGE_KEYS.CLIENTS, DEFAULT_INITIAL_CLIENTS);
+  projects = safeGetLocal<CrmProject[]>(STORAGE_KEYS.PROJECTS, DEFAULT_INITIAL_PROJECTS);
+  freelancers = safeGetLocal<CrmFreelancer[]>(STORAGE_KEYS.FREELANCERS, DEFAULT_INITIAL_FREELANCERS);
+  tasks = safeGetLocal<CrmTask[]>(STORAGE_KEYS.TASKS, DEFAULT_INITIAL_TASKS);
+  quotations = safeGetLocal<CrmQuotation[]>(STORAGE_KEYS.QUOTATIONS, DEFAULT_INITIAL_QUOTATIONS);
+  invoices = safeGetLocal<CrmInvoice[]>(STORAGE_KEYS.INVOICES, DEFAULT_INITIAL_INVOICES);
+  payments = safeGetLocal<CrmPayment[]>(STORAGE_KEYS.PAYMENTS, DEFAULT_INITIAL_PAYMENTS);
+  expenses = safeGetLocal<CrmExpense[]>(STORAGE_KEYS.EXPENSES, DEFAULT_INITIAL_EXPENSES);
+  reminders = safeGetLocal<CrmReminder[]>(STORAGE_KEYS.REMINDERS, DEFAULT_INITIAL_REMINDERS);
+  aiDrafts = safeGetLocal<AiDraftItem[]>(STORAGE_KEYS.AI_DRAFTS, []);
+  settings = { ...DEFAULT_CRM_SETTINGS, ...safeGetLocal<CrmAgencySettings>(STORAGE_KEYS.SETTINGS, DEFAULT_CRM_SETTINGS) };
+  servicePricingCatalog = mergeServicePricingCatalogs(
+    safeGetLocal<ConfiguredServicePricing[]>(STORAGE_KEYS.SERVICE_PRICING, DEFAULT_SERVICE_PRICING_CATALOG),
+    DEFAULT_SERVICE_PRICING_CATALOG
+  );
+  SERVICE_PRICING_CATALOG.length = 0;
+  SERVICE_PRICING_CATALOG.push(...servicePricingCatalog);
 
   // Guarantee every cached seed record is unambiguously tagged with isDemo: true
+  leads.forEach(l => { if (isRecordDemo(l, 'leads')) l.isDemo = true; });
   clients.forEach(c => { if (isRecordDemo(c, 'clients')) c.isDemo = true; });
   projects.forEach(p => { if (isRecordDemo(p, 'projects')) p.isDemo = true; });
   freelancers.forEach(f => { if (isRecordDemo(f, 'freelancers')) (f as any).isDemo = true; });
@@ -1958,6 +2027,18 @@ export async function initCrmStorage(): Promise<void> {
       notifyListeners();
     }
   } catch { /* offline fallback */ }
+
+  // Hydrate Service Pricing from Firestore
+  try {
+    const fsPricing = await fetchServicePricingFromFirestore();
+    if (fsPricing && fsPricing.length > 0) {
+      servicePricingCatalog = mergeServicePricingCatalogs(servicePricingCatalog, fsPricing);
+      safeSetLocal(STORAGE_KEYS.SERVICE_PRICING, servicePricingCatalog);
+      SERVICE_PRICING_CATALOG.length = 0;
+      SERVICE_PRICING_CATALOG.push(...servicePricingCatalog);
+      notifyListeners();
+    }
+  } catch { /* offline fallback */ }
 }
 
 // -------------------------------------------------------------
@@ -1986,6 +2067,7 @@ export function findDuplicateLead(
 
   for (const lead of leads) {
     if (excludeLeadId && lead.id === excludeLeadId) continue;
+    if (isRecordDemo(lead, 'leads')) continue;
 
     if (normPhone && lead.phone) {
       const existingPhone = normalizePhoneNumber(lead.phone);
@@ -2062,33 +2144,45 @@ export function saveStoredLead(lead: Partial<CrmLead> & { name: string; phone?: 
     leads[existingIndex] = finalLead;
 
     // Asynchronously update in Firestore
-    try {
-      updateLeadCrmDataInFirestore(finalLead.id, {
-        name: finalLead.name,
-        phone: finalLead.phone,
-        email: finalLead.email,
-        businessName: finalLead.company || finalLead.businessName,
-        service: finalLead.service,
-        budget: finalLead.budget,
-        budgetRange: finalLead.budgetRange || finalLead.budget,
-        timeline: finalLead.timeline,
-        status: finalLead.status,
-        pipelineStage: finalLead.pipelineStage,
-        priority: finalLead.priority,
-        notes: finalLead.notes,
-        followUpAt: finalLead.followUpAt || null,
-        activities: finalLead.activities
-      }, finalLead.sourceCollection, finalLead.sourceDocumentId);
-    } catch (e) {
-      console.warn('[CRM Storage] Firestore lead update notice:', e);
+    if (!finalLead.isDemo) {
+      try {
+        updateLeadCrmDataInFirestore(finalLead.id, {
+          name: finalLead.name,
+          phone: finalLead.phone,
+          email: finalLead.email,
+          businessName: finalLead.company || finalLead.businessName,
+          service: finalLead.service,
+          budget: finalLead.budget,
+          budgetRange: finalLead.budgetRange || finalLead.budget,
+          timeline: finalLead.timeline,
+          status: finalLead.status,
+          pipelineStage: finalLead.pipelineStage,
+          priority: finalLead.priority,
+          notes: finalLead.notes,
+          followUpAt: finalLead.followUpAt || null,
+          activities: finalLead.activities
+        }, finalLead.sourceCollection, finalLead.sourceDocumentId);
+      } catch (e) {
+        console.warn('[CRM Storage] Firestore lead update notice:', e);
+      }
     }
 
   } else {
     const leadId = lead.id || `lead_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const normPhone = lead.phone ? normalizePhoneNumber(lead.phone) : '';
+    const normEmail = lead.email ? lead.email.trim().toLowerCase() : '';
+    const priorMatches = leads.filter(
+      (l) =>
+        Boolean(l.isDemo) === Boolean((lead as any).isDemo) &&
+        ((normPhone.length >= 7 && l.phone && normalizePhoneNumber(l.phone) === normPhone) ||
+          (normEmail && l.email && l.email.trim().toLowerCase() === normEmail))
+    );
     const initialActivity = [{
       id: `act_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       type: 'note' as const,
-      content: `Lead created via ${lead.source || 'manual entry'}`,
+      content: priorMatches.length > 0
+        ? `Repeat inquiry #${priorMatches.length + 1} created via ${lead.source || 'manual entry'}`
+        : `Lead created via ${lead.source || 'manual entry'}`,
       timestamp: now,
       author: 'Rohit Verma'
     }];
@@ -2109,12 +2203,17 @@ export function saveStoredLead(lead: Partial<CrmLead> & { name: string; phone?: 
       pipelineStage: lead.pipelineStage || 'new',
       priority: lead.priority || 'medium',
       estimatedValue: lead.estimatedValue || 0,
+      repeatInquiryCount: priorMatches.length > 0 ? priorMatches.length + 1 : 1,
+      linkedLeadIds: priorMatches.map((m) => m.id),
+      isDemoWork: Boolean(lead.isDemoWork),
       createdAt: lead.createdAt || now,
       submittedAt: lead.submittedAt || lead.createdAt || now,
       source: lead.source || 'whatsapp',
       assignedTo: lead.assignedTo || 'Rohit Verma',
       followUpAt: lead.followUpAt || null,
       notes: lead.notes || '',
+      leadScore: (lead as any).leadScore ?? (lead as any).score ?? 50,
+      isDemo: Boolean((lead as any).isDemo),
       activities: lead.activities || initialActivity
     };
     leads.unshift(finalLead);
@@ -2127,7 +2226,7 @@ export function saveStoredLead(lead: Partial<CrmLead> & { name: string; phone?: 
 
 export function addLeadActivity(
   leadId: string,
-  activity: { type: 'note' | 'status_change' | 'followup_set' | 'call' | 'whatsapp' | 'email'; content: string; author?: string }
+  activity: { type: CrmLeadActivity['type']; content: string; author?: string }
 ): void {
   const lead = leads.find(l => l.id === leadId);
   if (!lead) return;
@@ -2209,6 +2308,7 @@ export function updateLeadPipelineStage(id: string, stage: CrmLead['pipelineStag
   if (lead) {
     lead.pipelineStage = stage;
     if (stage === 'won') lead.status = 'completed';
+    else if (stage === 'lost') lead.status = 'closed';
     safeSetLocal(STORAGE_KEYS.LEADS, leads);
     notifyListeners();
   }
@@ -2235,6 +2335,7 @@ export function findDuplicateClient(
 
   for (const client of clients) {
     if (excludeClientId && client.id === excludeClientId) continue;
+    if (isRecordDemo(client, 'clients')) continue;
 
     if (normPhone && client.phone) {
       const existingPhone = normalizePhoneNumber(client.phone);
@@ -2307,6 +2408,8 @@ export function saveStoredClient(client: Partial<CrmClient> & { name: string; em
       tags: client.tags || [],
       notes: client.notes || '',
       address: client.address || '',
+      gstin: client.gstin || '',
+      isDemo: Boolean((client as any).isDemo),
       leadSourceId: client.leadSourceId,
       originalLeadData: client.originalLeadData,
       activities: client.activities || [
@@ -2326,10 +2429,12 @@ export function saveStoredClient(client: Partial<CrmClient> & { name: string; em
   safeSetLocal(STORAGE_KEYS.CLIENTS, clients);
   notifyListeners();
 
-  try {
-    syncClientToFirestore(finalClient as unknown as Record<string, unknown>).catch(() => {});
-  } catch {
-    // Graceful offline/security-rule fallback
+  if (!finalClient.isDemo) {
+    try {
+      syncClientToFirestore(finalClient as unknown as Record<string, unknown>).catch(() => {});
+    } catch {
+      // Graceful offline/security-rule fallback
+    }
   }
 
   return finalClient;
@@ -2367,12 +2472,12 @@ export function getClientRelatedData(clientId: string) {
   const clientInvoices = invoices.filter(i => i.clientId === clientId);
   const clientPayments = payments.filter(p => p.clientId === clientId);
   const projectIds = new Set(clientProjects.map(p => p.id));
-  const clientTasks = tasks.filter(t => projectIds.has(t.projectId));
+  const clientTasks = tasks.filter(t => (t.clientId && t.clientId === clientId) || (t.projectId && projectIds.has(t.projectId)));
   const clientQuotations = quotations.filter(q => q.clientId === clientId);
 
-  const totalBilled = clientInvoices.reduce((sum, inv) => sum + (inv.total || 0), 0);
+  const totalBilled = clientInvoices.reduce((sum, inv) => sum + (inv.totalAmount ?? inv.total ?? 0), 0);
   const totalPaid = clientPayments
-    .filter(pay => pay.status === 'completed')
+    .filter(pay => pay.status === 'completed' && pay.paymentType === 'client_payment')
     .reduce((sum, pay) => sum + (pay.amount || 0), 0);
   const outstandingBalance = clientInvoices
     .filter(inv => inv.status !== 'paid' && inv.status !== 'cancelled')
@@ -2384,6 +2489,9 @@ export function getClientRelatedData(clientId: string) {
     payments: clientPayments,
     tasks: clientTasks,
     quotations: clientQuotations,
+    totalBilled,
+    totalPaid,
+    outstandingBalance,
     computed: {
       totalProjects: clientProjects.length,
       totalBilled,
@@ -2393,10 +2501,43 @@ export function getClientRelatedData(clientId: string) {
   };
 }
 
+export function reconcileClientFinancials(clientId: string): void {
+  const client = clients.find((c) => c.id === clientId);
+  if (!client) return;
+
+  const related = getClientRelatedData(clientId);
+  client.totalProjects = related.computed.totalProjects;
+  client.totalBilled = related.computed.totalBilled;
+  client.totalPaid = related.computed.totalPaid;
+  client.outstandingBalance = related.computed.outstandingBalance;
+  client.updatedAt = new Date().toISOString();
+
+  safeSetLocal(STORAGE_KEYS.CLIENTS, clients);
+  notifyListeners();
+  if (!client.isDemo) {
+    saveClientToFirestore(client).catch((err) => console.warn('[Cloud Sync Client Financials Error]:', err));
+  }
+}
+
 export function deleteStoredClient(id: string): boolean {
   const initialLen = clients.length;
   clients = clients.filter(c => c.id !== id);
   if (clients.length !== initialLen) {
+    // Referential integrity: safely unlink client pointers on projects & tasks
+    projects.forEach(p => {
+      if (p.clientId === id) {
+        (p as any).clientId = undefined;
+      }
+    });
+    safeSetLocal(STORAGE_KEYS.PROJECTS, projects);
+
+    tasks.forEach(t => {
+      if (t.clientId === id) {
+        t.clientId = undefined;
+      }
+    });
+    safeSetLocal(STORAGE_KEYS.TASKS, tasks);
+
     safeSetLocal(STORAGE_KEYS.CLIENTS, clients);
     notifyListeners();
     return true;
@@ -2405,6 +2546,34 @@ export function deleteStoredClient(id: string): boolean {
 }
 
 export function convertLeadToClient(lead: CrmLead): CrmClient {
+  // Idempotency: prevent duplicate client creation on repeated conversion
+  if (lead.convertedClientId) {
+    const existing = clients.find(c => c.id === lead.convertedClientId);
+    if (existing) return existing;
+  }
+  const existingBySource = clients.find(c => c.leadSourceId === lead.id);
+  if (existingBySource) return existingBySource;
+
+  const normPhone = lead.phone ? normalizePhoneNumber(lead.phone) : '';
+  const normEmail = lead.email ? lead.email.trim().toLowerCase() : '';
+  const existingByContact = clients.find(
+    (c) =>
+      Boolean(c.isDemo) === Boolean(lead.isDemo) &&
+      ((normPhone.length >= 7 && c.phone && normalizePhoneNumber(c.phone) === normPhone) ||
+        (normEmail && c.email && c.email.trim().toLowerCase() === normEmail && !normEmail.endsWith('@client.rohitwork.in')))
+  );
+  if (existingByContact) {
+    lead.convertedClientId = existingByContact.id;
+    lead.pipelineStage = 'won';
+    lead.status = 'completed';
+    addLeadActivity(lead.id, {
+      type: 'status_change',
+      content: `Linked repeat lead (${lead.service}) to existing Client "${existingByContact.name}"`
+    });
+    saveStoredLead(lead);
+    return existingByContact;
+  }
+
   const emailFallback = lead.email && lead.email.trim() ? lead.email.trim() : (lead.phone ? `${normalizePhoneNumber(lead.phone)}@client.rohitwork.in` : '');
   const newClient = saveStoredClient({
     name: lead.name,
@@ -2465,6 +2634,9 @@ export function saveStoredProject(project: Partial<CrmProject> & { title: string
   let finalProject: CrmProject;
   if (existingIndex >= 0) {
     const prev = projects[existingIndex];
+    const effectiveClientId = project.clientId || prev.clientId;
+    const linkedClient = clients.find(c => c.id === effectiveClientId);
+    const clientName = project.clientName || (linkedClient ? linkedClient.name : prev.clientName);
     const budget = project.budget !== undefined ? project.budget : (prev.budget || 0);
     const amountPaid = project.amountPaid !== undefined ? project.amountPaid : (prev.amountPaid || 0);
     const pendingBalance = Math.max(0, budget - amountPaid);
@@ -2483,6 +2655,7 @@ export function saveStoredProject(project: Partial<CrmProject> & { title: string
     finalProject = {
       ...prev,
       ...project,
+      clientId: effectiveClientId,
       clientName,
       budget,
       amountPaid,
@@ -2561,6 +2734,21 @@ export function saveStoredProject(project: Partial<CrmProject> & { title: string
         }
       ],
       notes: project.notes || '',
+      quotationId: project.quotationId,
+      quotationNumber: project.quotationNumber,
+      agreedFreelancerCost: project.agreedFreelancerCost ?? 0,
+      additionalExpenses: project.additionalExpenses ?? 0,
+      estimatedProfit: project.estimatedProfit,
+      isRecurring: Boolean(project.isRecurring),
+      recurringFrequency: project.recurringFrequency,
+      qualityCheckPassed: Boolean(project.qualityCheckPassed),
+      clientApproved: Boolean(project.clientApproved),
+      deliveredAt: project.deliveredAt,
+      ownerApprovedAssignment: Boolean(project.ownerApprovedAssignment),
+      deliverableLink: project.deliverableLink,
+      revisionRound: project.revisionRound ?? 0,
+      isDemoWork: Boolean(project.isDemoWork),
+      isDemo: Boolean((project as any).isDemo),
       createdAt: project.createdAt || now,
       updatedAt: now
     };
@@ -2577,9 +2765,48 @@ export function saveStoredProject(project: Partial<CrmProject> & { title: string
 
 export function deleteStoredProject(id: string): boolean {
   const initialLen = projects.length;
+  const project = projects.find(p => p.id === id);
+  const clientId = project?.clientId;
+
   projects = projects.filter(p => p.id !== id);
   if (projects.length !== initialLen) {
+    // Referential integrity: unlink project from tasks, invoices, quotations & payments
+    tasks.forEach(t => {
+      if (t.projectId === id) {
+        t.projectId = undefined;
+        t.projectTitle = undefined;
+      }
+    });
+    safeSetLocal(STORAGE_KEYS.TASKS, tasks);
+
+    invoices.forEach(inv => {
+      if (inv.projectId === id) {
+        inv.projectId = undefined;
+        inv.projectTitle = undefined;
+      }
+    });
+    safeSetLocal(STORAGE_KEYS.INVOICES, invoices);
+
+    quotations.forEach(q => {
+      if (q.projectId === id) {
+        q.projectId = undefined;
+        q.projectTitle = undefined;
+      }
+    });
+    safeSetLocal(STORAGE_KEYS.QUOTATIONS, quotations);
+
+    payments.forEach(p => {
+      if (p.projectId === id) {
+        p.projectId = undefined;
+        p.projectTitle = undefined;
+      }
+    });
+    safeSetLocal(STORAGE_KEYS.PAYMENTS, payments);
+
     safeSetLocal(STORAGE_KEYS.PROJECTS, projects);
+    if (clientId) {
+      reconcileClientFinancials(clientId);
+    }
     notifyListeners();
     deleteProjectFromCloud(id).catch(() => {});
     return true;
@@ -2799,6 +3026,9 @@ export function getProjectRelatedData(projectId: string) {
   const client = clients.find(c => c.id === project.clientId);
   const assignedFreelancers = freelancers.filter(f => project.assignedFreelancerIds?.includes(f.id));
   const linkedTasks = tasks.filter(t => t.projectId === projectId);
+  const projectInvoices = invoices.filter(i => i.projectId === projectId);
+  const projectPayments = payments.filter(p => p.projectId === projectId);
+  const projectQuotations = quotations.filter(q => q.projectId === projectId);
   const milestones = project.milestones || [];
   const deliverables = project.deliverables || [];
 
@@ -2810,7 +3040,12 @@ export function getProjectRelatedData(projectId: string) {
     project,
     client,
     assignedFreelancers,
+    freelancers: assignedFreelancers,
     linkedTasks,
+    tasks: linkedTasks,
+    invoices: projectInvoices,
+    payments: projectPayments,
+    quotations: projectQuotations,
     milestones,
     deliverables,
     computed: {
@@ -2880,7 +3115,11 @@ export function saveStoredFreelancer(freelancer: Partial<CrmFreelancer> & { name
   let finalFreelancer: CrmFreelancer;
   if (existingIndex >= 0) {
     const prev = freelancers[existingIndex];
-    const agreed = freelancer.agreedAmount !== undefined ? freelancer.agreedAmount : (prev.agreedAmount || 0);
+    const rawAgreed = freelancer.agreedAmount !== undefined
+      ? freelancer.agreedAmount
+      : ((freelancer as any).agreedFee !== undefined ? (freelancer as any).agreedFee : undefined);
+    const prevAgreed = prev.agreedAmount !== undefined ? prev.agreedAmount : ((prev as any).agreedFee || 0);
+    const agreed = rawAgreed !== undefined ? rawAgreed : prevAgreed;
     const paid = freelancer.paidAmount !== undefined ? freelancer.paidAmount : (prev.paidAmount || 0);
     const balance = Math.max(0, agreed - paid);
     const pStatus: 'pending' | 'partial' | 'paid' = balance === 0 && paid > 0 ? 'paid' : paid > 0 ? 'partial' : 'pending';
@@ -2898,7 +3137,9 @@ export function saveStoredFreelancer(freelancer: Partial<CrmFreelancer> & { name
     };
     freelancers[existingIndex] = finalFreelancer;
   } else {
-    const agreed = freelancer.agreedAmount || 0;
+    const agreed = freelancer.agreedAmount !== undefined
+      ? freelancer.agreedAmount
+      : ((freelancer as any).agreedFee || 0);
     const paid = freelancer.paidAmount || 0;
     const balance = Math.max(0, agreed - paid);
     const pStatus: 'pending' | 'partial' | 'paid' = balance === 0 && paid > 0 ? 'paid' : paid > 0 ? 'partial' : 'pending';
@@ -2940,6 +3181,7 @@ export function saveStoredFreelancer(freelancer: Partial<CrmFreelancer> & { name
         }
       ],
       createdAt: freelancer.createdAt || now,
+      isDemo: Boolean((freelancer as any).isDemo),
       updatedAt: now
     };
     freelancers.unshift(finalFreelancer);
@@ -2957,6 +3199,30 @@ export function deleteStoredFreelancer(id: string): boolean {
   const initialLen = freelancers.length;
   freelancers = freelancers.filter(f => f.id !== id);
   if (freelancers.length !== initialLen) {
+    // Referential integrity: safely unlink freelancer from tasks, projects & payments
+    tasks.forEach(t => {
+      if (t.assignedFreelancerId === id) {
+        t.assignedFreelancerId = undefined;
+        t.assignedFreelancerName = undefined;
+      }
+    });
+    safeSetLocal(STORAGE_KEYS.TASKS, tasks);
+
+    projects.forEach(p => {
+      if (p.assignedFreelancerIds && p.assignedFreelancerIds.includes(id)) {
+        p.assignedFreelancerIds = p.assignedFreelancerIds.filter(fId => fId !== id);
+      }
+    });
+    safeSetLocal(STORAGE_KEYS.PROJECTS, projects);
+
+    payments.forEach(p => {
+      if (p.freelancerId === id) {
+        p.freelancerId = undefined;
+        p.freelancerName = undefined;
+      }
+    });
+    safeSetLocal(STORAGE_KEYS.PAYMENTS, payments);
+
     safeSetLocal(STORAGE_KEYS.FREELANCERS, freelancers);
     notifyListeners();
     deleteFreelancerFromCloud(id).catch(() => {});
@@ -3011,7 +3277,7 @@ export function addFreelancerPayout(
 
   const current = freelancers[fIndex];
   const newPaidAmount = (current.paidAmount || 0) + payoutData.amount;
-  const agreed = current.agreedAmount || 0;
+  const agreed = current.agreedAmount || (current as any).agreedFee || 0;
   const newBalance = Math.max(0, agreed - newPaidAmount);
   const newPaymentStatus: 'pending' | 'partial' | 'paid' =
     newBalance === 0 && newPaidAmount > 0 ? 'paid' : newPaidAmount > 0 ? 'partial' : 'pending';
@@ -3037,6 +3303,27 @@ export function addFreelancerPayout(
   };
 
   safeSetLocal(STORAGE_KEYS.FREELANCERS, freelancers);
+
+  // Synchronize payout to master payments ledger so it appears in financial reports
+  const existingPayment = payments.find(
+    (p) => p.id === newPayout.id || (p.freelancerId === freelancerId && p.transactionRef && p.transactionRef === newPayout.referenceId)
+  );
+  if (!existingPayment) {
+    recordPayment({
+      id: newPayout.id,
+      paymentType: 'freelancer_payout',
+      freelancerId,
+      freelancerName: current.name,
+      amount: payoutData.amount,
+      paymentMethod: (payoutData.method?.toLowerCase() === 'bank transfer' ? 'bank_transfer' : payoutData.method?.toLowerCase() === 'cash' ? 'cash' : 'upi') as any,
+      transactionRef: payoutData.referenceId,
+      paymentDate: now.split('T')[0],
+      status: 'completed',
+      notes: payoutData.notes || `Freelancer payout recorded via Freelancer Profile Drawer`,
+      isDemo: current.isDemo
+    });
+  }
+
   notifyListeners();
   if (!freelancers[fIndex].isDemo) {
     saveFreelancerToFirestore(freelancers[fIndex]).catch(err => console.warn('[Cloud Sync Freelancer Payout Error]:', err));
@@ -3090,10 +3377,28 @@ export function getFreelancerRelatedData(freelancerId: string) {
   const fProjects = projects.filter(p => p.assignedFreelancerIds?.includes(freelancerId));
   const fTasks = tasks.filter(t => t.assignedFreelancerId === freelancerId);
   const targetFreelancer = freelancers.find(f => f.id === freelancerId);
-  const fPayouts = targetFreelancer?.payoutHistory || [];
+
+  // Unified payout records: combine manual payoutHistory and ledger payments
+  const linkedPayments = payments.filter(
+    (p) => p.freelancerId === freelancerId && p.paymentType === 'freelancer_payout'
+  );
+  const mappedPayments: CrmFreelancerPayout[] = linkedPayments.map((p) => ({
+    id: p.id,
+    freelancerId: p.freelancerId || freelancerId,
+    amount: p.amount,
+    date: p.paymentDate || p.createdAt.split('T')[0],
+    method: p.paymentMethod || 'UPI',
+    referenceId: p.transactionRef,
+    notes: p.notes,
+    status: (p.status === 'completed' ? 'paid' : 'pending') as 'paid' | 'pending'
+  }));
+  const existingIds = new Set(mappedPayments.map((p) => p.id));
+  const additionalPayouts = (targetFreelancer?.payoutHistory || []).filter((p) => !existingIds.has(p.id));
+  const fPayouts = [...mappedPayments, ...additionalPayouts];
+
   const fSubmissions = targetFreelancer?.submissions || [];
 
-  const agreedAmount = targetFreelancer?.agreedAmount || 0;
+  const agreedAmount = targetFreelancer?.agreedAmount || (targetFreelancer as any)?.agreedFee || 0;
   const paidAmount = targetFreelancer?.paidAmount || 0;
   const pendingBalance = targetFreelancer?.pendingBalance ?? Math.max(0, agreedAmount - paidAmount);
 
@@ -3210,7 +3515,10 @@ export function saveStoredTask(taskData: Partial<CrmTask> & { title: string }): 
         }
       ],
       revisionRound: taskData.revisionRound || 0,
+      ownerApprovedAssignment: Boolean(taskData.ownerApprovedAssignment),
+      deliverableLink: taskData.deliverableLink,
       notes: taskData.notes || '',
+      isDemo: Boolean((taskData as any).isDemo),
       createdAt: now,
       updatedAt: now
     };
@@ -3539,8 +3847,11 @@ export function saveStoredQuotation(
     amount: Math.round(Math.max(1, Number(item.quantity) || 1) * Math.max(0, Number(item.unitPrice) || 0) * 100) / 100
   }));
 
-  const isGstEnabled = Boolean(quotationData.isGstEnabled);
-  const taxPercentage = isGstEnabled ? Number(quotationData.taxPercentage || 18) : 0;
+  const agencySettings = getStoredSettings();
+  const isGstEnabled = quotationData.isGstEnabled !== undefined
+    ? Boolean(quotationData.isGstEnabled)
+    : Boolean(agencySettings.isGstEnabled);
+  const taxPercentage = isGstEnabled ? Number(quotationData.taxPercentage ?? agencySettings.defaultGstRate ?? 18) : 0;
   const advancePercentage = quotationData.advancePercentage ?? 50;
 
   const totals = calculateQuotationTotals(
@@ -3648,6 +3959,10 @@ export function saveStoredQuotation(
       notes: quotationData.notes?.trim() || undefined,
       terms: quotationData.terms || defaultTerms,
       revisionPolicy: quotationData.revisionPolicy || defaultRevisionPolicy,
+      estimatedFreelancerCost: quotationData.estimatedFreelancerCost ?? 0,
+      estimatedAdditionalCost: quotationData.estimatedAdditionalCost ?? 0,
+      targetMarginPercentage: quotationData.targetMarginPercentage,
+      estimatedProfit: quotationData.estimatedProfit,
       activities: [
         {
           id: `act_${Date.now()}_create`,
@@ -3899,11 +4214,98 @@ export function convertQuotationToInvoice(quotationId: string): CrmInvoice | nul
   return newInvoice;
 }
 
+export function convertQuotationToProject(quotationId: string): CrmProject | null {
+  const quotation = quotations.find((q) => q.id === quotationId);
+  if (!quotation) return null;
+
+  // Prevent duplicate project creation from repeated conversion
+  if (quotation.convertedToProjectId) {
+    const existingById = projects.find((p) => p.id === quotation.convertedToProjectId);
+    if (existingById) return existingById;
+  }
+  const existingByQuote = projects.find((p) => p.quotationId === quotation.id);
+  if (existingByQuote) {
+    quotation.convertedToProjectId = existingByQuote.id;
+    quotation.convertedToProjectAt = quotation.convertedToProjectAt || existingByQuote.createdAt;
+    safeSetLocal(STORAGE_KEYS.QUOTATIONS, quotations);
+    notifyListeners();
+    return existingByQuote;
+  }
+
+  const now = new Date().toISOString();
+  const today = now.split('T')[0];
+  const defaultDeadline = new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0];
+
+  const firstItemDesc = quotation.items?.[0]?.description || '';
+  const inferredTitle =
+    quotation.projectTitle?.trim() ||
+    (firstItemDesc ? `${quotation.clientName} — ${firstItemDesc.slice(0, 48)}` : `${quotation.clientName} Project (${quotation.quotationNumber})`);
+
+  const totalBudget = Number(quotation.totalAmount ?? quotation.total ?? 0);
+  const agreedFreelancerCost = Number(quotation.estimatedFreelancerCost || 0);
+  const additionalExpenses = Number(quotation.estimatedAdditionalCost || 0);
+
+  const createdProject = saveStoredProject({
+    title: inferredTitle,
+    clientId: quotation.clientId || '',
+    clientName: quotation.clientName,
+    serviceCategory: firstItemDesc || 'Digital Creative Services',
+    description: quotation.proposalScope || quotation.deliverablesSummary || quotation.notes || '',
+    status: 'planning',
+    priority: 'medium',
+    startDate: today,
+    deadline: defaultDeadline,
+    budget: totalBudget,
+    amountPaid: 0,
+    pendingBalance: totalBudget,
+    quotationId: quotation.id,
+    quotationNumber: quotation.quotationNumber,
+    agreedFreelancerCost,
+    additionalExpenses,
+    estimatedProfit: Math.round((totalBudget - agreedFreelancerCost - additionalExpenses) * 100) / 100,
+    notes: `Converted from Quotation ${quotation.quotationNumber}.`,
+    isDemo: Boolean(quotation.isDemo)
+  });
+
+  quotation.status = 'accepted';
+  quotation.projectId = createdProject.id;
+  quotation.projectTitle = createdProject.title;
+  quotation.convertedToProjectId = createdProject.id;
+  quotation.convertedToProjectAt = now;
+  quotation.updatedAt = now;
+  if (!quotation.activities) quotation.activities = [];
+  quotation.activities.unshift({
+    id: `act_${Date.now()}_conv_proj`,
+    type: 'status_change',
+    description: `Converted to Project "${createdProject.title}"`,
+    timestamp: now,
+    author: 'Rohit Verma (Admin)'
+  });
+
+  safeSetLocal(STORAGE_KEYS.QUOTATIONS, quotations);
+  notifyListeners();
+  return createdProject;
+}
+
 export function deleteStoredQuotation(id: string): boolean {
   const initialLen = quotations.length;
   quotations = quotations.filter((q) => q.id !== id);
   if (quotations.length !== initialLen) {
     safeSetLocal(STORAGE_KEYS.QUOTATIONS, quotations);
+
+    // If an invoice references this quotation, clear the quotation reference
+    let invoicesModified = false;
+    invoices.forEach((inv) => {
+      if (inv.quotationId === id) {
+        inv.quotationId = undefined;
+        inv.quotationNumber = undefined;
+        invoicesModified = true;
+      }
+    });
+    if (invoicesModified) {
+      safeSetLocal(STORAGE_KEYS.INVOICES, invoices);
+    }
+
     notifyListeners();
     deleteQuotationFromCloud(id).catch(() => {});
     return true;
@@ -3950,9 +4352,10 @@ export function reconcileInvoicePayments(invoiceId: string): void {
 
   const totalPaid = linkedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
   invoice.amountPaid = Math.round(totalPaid * 100) / 100;
-  invoice.balanceDue = Math.max(0, Math.round((invoice.total - invoice.amountPaid) * 100) / 100);
+  const invTotal = invoice.totalAmount ?? invoice.total ?? 0;
+  invoice.balanceDue = Math.max(0, Math.round((invTotal - invoice.amountPaid) * 100) / 100);
 
-  if (invoice.balanceDue === 0 && invoice.total > 0) {
+  if (invoice.balanceDue === 0 && invTotal > 0) {
     invoice.status = 'paid';
   } else if (invoice.amountPaid > 0) {
     invoice.status = 'partially_paid';
@@ -3993,12 +4396,20 @@ export function saveStoredInvoice(
     }
   ];
 
+  const agencySettings = getStoredSettings();
+  const isGstEnabled = invoiceData.isGstEnabled !== undefined
+    ? Boolean(invoiceData.isGstEnabled)
+    : Boolean(agencySettings.isGstEnabled);
+  const taxPercentage = isGstEnabled
+    ? Number(invoiceData.taxPercentage ?? agencySettings.defaultGstRate ?? 18)
+    : 0;
+
   const totals = calculateInvoiceTotals(
     items,
     invoiceData.discountPercentage || 0,
     invoiceData.additionalCharges || 0,
-    invoiceData.isGstEnabled || false,
-    invoiceData.taxPercentage || 0
+    isGstEnabled,
+    taxPercentage
   );
 
   // Auto-resolve client info if missing
@@ -4040,14 +4451,22 @@ export function saveStoredInvoice(
       discountAmount: totals.discountAmount,
       additionalCharges: totals.additionalCharges,
       additionalChargesDescription: invoiceData.additionalChargesDescription,
-      isGstEnabled: invoiceData.isGstEnabled || false,
-      taxPercentage: invoiceData.isGstEnabled ? (invoiceData.taxPercentage || 18) : 0,
+      isGstEnabled,
+      taxPercentage,
       taxAmount: totals.taxAmount,
       total: totals.total,
       totalAmount: totals.total,
       amountPaid,
       balanceDue,
-      status: invoiceData.status || (balanceDue === 0 ? 'paid' : amountPaid > 0 ? 'partially_paid' : 'sent'),
+      status: invoiceData.status === 'cancelled' || invoiceData.status === 'draft'
+        ? invoiceData.status
+        : (balanceDue === 0 && totals.total > 0 && amountPaid >= totals.total)
+          ? 'paid'
+          : amountPaid > 0
+            ? 'partially_paid'
+            : invoiceData.status && invoiceData.status !== 'paid'
+              ? invoiceData.status
+              : 'sent',
       updatedAt: now
     };
     invoices[existingIndex] = finalInvoice;
@@ -4077,8 +4496,8 @@ export function saveStoredInvoice(
       discountAmount: totals.discountAmount,
       additionalCharges: totals.additionalCharges,
       additionalChargesDescription: invoiceData.additionalChargesDescription,
-      isGstEnabled: invoiceData.isGstEnabled || false,
-      taxPercentage: invoiceData.isGstEnabled ? (invoiceData.taxPercentage || 18) : 0,
+      isGstEnabled,
+      taxPercentage,
       taxAmount: totals.taxAmount,
       total: totals.total,
       totalAmount: totals.total,
@@ -4142,9 +4561,11 @@ export function duplicateStoredInvoice(invoiceId: string): CrmInvoice | null {
     dueDate: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0],
     items: clonedItems,
     amountPaid: 0,
-    balanceDue: original.total,
+    balanceDue: original.totalAmount ?? original.total,
     status: 'draft',
     isDemo: false,
+    quotationId: undefined,
+    quotationNumber: undefined,
     activities: [
       {
         id: `act_${Date.now()}_dup`,
@@ -4186,6 +4607,33 @@ export function deleteStoredInvoice(id: string): boolean {
   invoices = invoices.filter((i) => i.id !== id);
   if (invoices.length !== initialLen) {
     safeSetLocal(STORAGE_KEYS.INVOICES, invoices);
+
+    // Clean up quotation converted reference if any
+    let quotesModified = false;
+    quotations.forEach((q) => {
+      if (q.convertedToInvoiceId === id) {
+        q.convertedToInvoiceId = undefined;
+        q.convertedAt = undefined;
+        quotesModified = true;
+      }
+    });
+    if (quotesModified) {
+      safeSetLocal(STORAGE_KEYS.QUOTATIONS, quotations);
+    }
+
+    // Clean up payment reference if any
+    let paymentsModified = false;
+    payments.forEach((p) => {
+      if (p.invoiceId === id) {
+        p.invoiceId = undefined;
+        p.invoiceNumber = undefined;
+        paymentsModified = true;
+      }
+    });
+    if (paymentsModified) {
+      safeSetLocal(STORAGE_KEYS.PAYMENTS, payments);
+    }
+
     notifyListeners();
     deleteInvoiceFromCloud(id).catch(() => {});
     return true;
@@ -4232,12 +4680,15 @@ export function reconcileFreelancerPayouts(freelancerId: string): void {
 
   const totalPaidOut = linkedPayouts.reduce((sum, p) => sum + (p.amount || 0), 0);
   freelancer.paidAmount = Math.round(totalPaidOut * 100) / 100;
+  freelancer.paymentPaidTotal = freelancer.paidAmount;
+  const agreedTotal = freelancer.agreedAmount || (freelancer as any).agreedFee || 0;
   freelancer.pendingBalance = Math.max(
     0,
-    Math.round(((freelancer.agreedAmount || 0) - freelancer.paidAmount) * 100) / 100
+    Math.round((agreedTotal - freelancer.paidAmount) * 100) / 100
   );
+  freelancer.paymentPending = freelancer.pendingBalance;
 
-  if (freelancer.pendingBalance === 0 && (freelancer.agreedAmount || 0) > 0) {
+  if (freelancer.pendingBalance === 0 && agreedTotal > 0) {
     freelancer.paymentStatus = 'paid';
   } else if (freelancer.paidAmount > 0) {
     freelancer.paymentStatus = 'partial';
@@ -4332,6 +4783,18 @@ export function recordPayment(paymentData: Partial<CrmPayment> & { amount: numbe
     transactionRef = getNextPaymentReference();
   }
 
+  const rawCurrency = (paymentData.currency || 'INR').toUpperCase();
+  const rawOriginalAmount =
+    paymentData.originalAmount !== undefined ? Number(paymentData.originalAmount) : Number(paymentData.amount || 0);
+  const exchangeRateToInr =
+    rawCurrency === 'INR'
+      ? 1
+      : Number(paymentData.exchangeRateToInr && paymentData.exchangeRateToInr > 0 ? paymentData.exchangeRateToInr : 1);
+  const consolidatedInrAmount =
+    rawCurrency === 'INR'
+      ? Math.round(Number(paymentData.amount || 0) * 100) / 100
+      : Math.round(rawOriginalAmount * exchangeRateToInr * 100) / 100;
+
   const newPayment: CrmPayment = {
     id: paymentData.id || `pay_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     paymentType,
@@ -4343,7 +4806,13 @@ export function recordPayment(paymentData: Partial<CrmPayment> & { amount: numbe
     freelancerName,
     projectId,
     projectTitle,
-    amount: Math.round(paymentData.amount * 100) / 100,
+    amount: consolidatedInrAmount,
+    currency: rawCurrency,
+    originalAmount: Math.round(rawOriginalAmount * 100) / 100,
+    exchangeRateToInr,
+    inrEquivalentAmount: consolidatedInrAmount,
+    paymentStage: paymentData.paymentStage,
+    isDemoWork: Boolean(paymentData.isDemoWork),
     paymentMethod: paymentData.paymentMethod || 'upi',
     transactionRef,
     paymentDate: paymentData.paymentDate || now.split('T')[0],
@@ -4599,6 +5068,7 @@ export function saveStoredReminder(reminder: Partial<CrmReminder> & { title: str
       linkedEntityId: reminder.linkedEntityId,
       linkedEntityType: reminder.linkedEntityType,
       notes: reminder.notes || '',
+      isDemo: Boolean((reminder as any).isDemo),
       createdAt: reminder.createdAt || now
     };
     reminders.unshift(finalReminder);
@@ -4657,34 +5127,43 @@ export function updateStoredSettings(updated: Partial<CrmAgencySettings>): CrmAg
 // -------------------------------------------------------------
 // LIVE METRICS CALCULATOR
 // -------------------------------------------------------------
-export function calculateLiveDashboardMetrics(): CrmDashboardMetrics {
+export function calculateLiveDashboardMetrics(options?: { includeDemo?: boolean }): CrmDashboardMetrics {
+  const includeDemo = options?.includeDemo ?? false;
   const now = new Date();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-  const newLeadsCount = leads.filter(l => {
+  const realLeads = leads.filter(l => includeDemo || !isRecordDemo(l, 'leads'));
+  const realClients = clients.filter(c => includeDemo || !isRecordDemo(c, 'clients'));
+  const realProjects = projects.filter(p => includeDemo || !isRecordDemo(p, 'projects'));
+  const realTasks = tasks.filter(t => includeDemo || !isRecordDemo(t, 'tasks'));
+  const realPayments = payments.filter(p => includeDemo || !isRecordDemo(p, 'payments'));
+  const realInvoices = invoices.filter(i => includeDemo || !isRecordDemo(i, 'invoices'));
+  const realFreelancers = freelancers.filter(f => includeDemo || !isRecordDemo(f, 'freelancers'));
+
+  const newLeadsCount = realLeads.filter(l => {
     const rawDate = l.createdAt || l.submittedAt;
     if (!rawDate) return false;
     const d = new Date(rawDate);
     return !isNaN(d.getTime()) && d >= sevenDaysAgo;
   }).length;
 
-  const activeClients = clients.filter(c => c.status === 'active').length;
-  const activeProjects = projects.filter(p => p.status === 'in_progress' || p.status === 'in_review').length;
-  const pendingTasks = tasks.filter(t => t.status !== 'completed').length;
+  const activeClients = realClients.filter(c => c.status === 'active').length;
+  const activeProjects = realProjects.filter(p => p.status === 'in_progress' || p.status === 'in_review').length;
+  const pendingTasks = realTasks.filter(t => t.status !== 'completed').length;
 
-  const monthlyRev = payments
-    .filter(p => p.status === 'completed')
+  const monthlyRev = realPayments
+    .filter(p => p.status === 'completed' && p.paymentType === 'client_payment')
     .reduce((sum, p) => sum + (p.amount || 0), 0);
 
-  const outstanding = invoices
+  const outstanding = realInvoices
     .filter(i => i.status !== 'paid' && i.status !== 'cancelled')
     .reduce((sum, i) => sum + (i.balanceDue || 0), 0);
 
-  const payoutsDue = freelancers.reduce((sum, f) => sum + (f.paymentPending || 0), 0);
+  const payoutsDue = realFreelancers.reduce((sum, f) => sum + (f.pendingBalance ?? f.paymentPending ?? 0), 0);
 
   // Service distribution
   const serviceCounts: Record<string, number> = {};
-  leads.forEach(l => {
+  realLeads.forEach(l => {
     const s = l.service || 'Creative Inquiry';
     serviceCounts[s] = (serviceCounts[s] || 0) + 1;
   });
@@ -4697,7 +5176,7 @@ export function calculateLiveDashboardMetrics(): CrmDashboardMetrics {
   }));
 
   return {
-    totalLeads: leads.length,
+    totalLeads: realLeads.length,
     newLeads: newLeadsCount,
     activeClientsCount: activeClients,
     activeProjectsCount: activeProjects,
@@ -4705,10 +5184,10 @@ export function calculateLiveDashboardMetrics(): CrmDashboardMetrics {
     monthlyRevenue: monthlyRev,
     outstandingPayments: outstanding,
     freelancerPayoutsDue: payoutsDue,
-    recentLeads: leads.slice(0, 5),
-    upcomingFollowUps: leads.filter(l => l.status === 'new' || l.pipelineStage === 'contacted').slice(0, 4),
+    recentLeads: realLeads.slice(0, 5),
+    upcomingFollowUps: realLeads.filter(l => l.status === 'new' || l.pipelineStage === 'contacted').slice(0, 4),
     servicesBreakdown: servicesBreakdown.length > 0 ? servicesBreakdown : [{ service: 'Video Editing', count: 1, percentage: 100 }],
-    leadSourcesBreakdown: [{ source: 'Website Contact', count: leads.length }],
+    leadSourcesBreakdown: [{ source: 'Website Contact', count: realLeads.length }],
     lastUpdated: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     isFirestoreConnected: true
   };
@@ -4831,18 +5310,166 @@ export function getAllActiveRemindersWithDynamic(): CrmReminder[] {
 // -------------------------------------------------------------
 // PHASE 4: AI WHATSAPP REPLY ENGINE & RATE CARD
 // -------------------------------------------------------------
-export const SERVICE_PRICING_CATALOG: ConfiguredServicePricing[] = [
+export const DEFAULT_SERVICE_PRICING_CATALOG: ConfiguredServicePricing[] = [
+  {
+    id: 'sp_graphic_design',
+    service: 'Graphic Design',
+    startingPrice: 5000,
+    typicalRange: '₹5,000 – ₹15,000',
+    timeline: '2 to 4 business days',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
+    deliverables: [
+      'Marketing banners, flyers & promotional print designs',
+      'High-resolution vector assets & export formats (PNG, SVG, PDF)',
+      'Social media graphics & display banner ads',
+      '2 rounds of creative revisions included'
+    ]
+  },
+  {
+    id: 'sp_brand_identity',
+    service: 'Branding & Brand Identity',
+    startingPrice: 25000,
+    typicalRange: '₹25,000 – ₹50,000',
+    timeline: '5 to 7 business days',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
+    deliverables: [
+      'Complete vector logo suite (Primary, Secondary, Icon mark)',
+      'Brand style guide (Typography, Color palette, Usage rules)',
+      'Stationery & Business card print-ready files',
+      'Social media brand kit (Profile images, Banners, Templates)'
+    ]
+  },
+  {
+    id: 'sp_web_development',
+    service: 'Website Design & Development',
+    startingPrice: 40000,
+    typicalRange: '₹40,000 – ₹90,000',
+    timeline: '10 to 20 business days',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
+    deliverables: [
+      'High-performance React / Vite / Tailwind web application',
+      'Mobile-first responsive fluid layouts & dark mode support',
+      'Interactive micro-animations, SEO metadata & OpenGraph tags',
+      'Google Lighthouse 95+ performance optimization & analytics integration'
+    ]
+  },
   {
     id: 'sp_video_editing',
     service: 'Video Editing & Color Grading',
     startingPrice: 15000,
     typicalRange: '₹15,000 – ₹35,000',
     timeline: '3 to 5 business days',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
     deliverables: [
-      '4K ProRes Master cut',
+      '4K ProRes Master cut & multi-cam sequence assembly',
       'Cinema-grade DaVinci Resolve color grading',
-      'Pro sound design & audio mastering',
-      '2 rounds of revisions included'
+      'Pro sound design, Foley & audio mastering',
+      'Reels/Shorts 9:16 and YouTube/Landscape 16:9 deliverables'
+    ]
+  },
+  {
+    id: 'sp_motion_graphics',
+    service: 'Motion Graphics',
+    startingPrice: 20000,
+    typicalRange: '₹20,000 – ₹40,000',
+    timeline: '4 to 6 business days',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
+    deliverables: [
+      'Kinetic typography & 2D/3D visual animations',
+      'After Effects project packages & ProRes alpha outputs',
+      'Dynamic lower thirds, intro/outro bumpers',
+      'Commercial broadcast & social media usage rights'
+    ]
+  },
+  {
+    id: 'sp_social_media_marketing',
+    service: 'Social Media Marketing & Management',
+    startingPrice: 0,
+    typicalRange: 'Price to be confirmed by owner',
+    timeline: 'Monthly retainer / custom cycle',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
+    deliverables: [
+      'Monthly social media content strategy & editorial calendar',
+      'High-conversion feed posts, carousels & reel covers',
+      'Community management, audience engagement & caption copywriting',
+      'Monthly performance analytics & organic reach growth reporting',
+      'Custom package scope tailored to posting frequency & channel count'
+    ]
+  },
+  {
+    id: 'sp_technical_it_support',
+    service: 'Technical / IT Support',
+    startingPrice: 0,
+    typicalRange: 'Price to be confirmed by owner',
+    timeline: 'On-demand / Retainer SLA',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
+    deliverables: [
+      'Domain, DNS, Cloudflare & SSL configuration',
+      'Website uptime monitoring, bug triage & vulnerability patching',
+      'Email delivery & workspace hosting setup (Google Workspace / Zoho)',
+      'Technical advisory & monthly infrastructure health audits'
+    ]
+  },
+  {
+    id: 'sp_whatsapp_business',
+    service: 'WhatsApp Business Setup',
+    startingPrice: 0,
+    typicalRange: 'Price to be confirmed by owner',
+    timeline: '2 to 3 business days',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
+    deliverables: [
+      'WhatsApp Business profile verification & catalog configuration',
+      'Automated greeting, away & quick-reply template sequences',
+      'Chatbot workflow setup & webhook integration guidance',
+      'Customer contact list import & broadcast compliance setup'
+    ]
+  },
+  {
+    id: 'sp_social_account_setup',
+    service: 'Social Media Account Setup & Optimization',
+    startingPrice: 0,
+    typicalRange: 'Price to be confirmed by owner',
+    timeline: '2 to 4 business days',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
+    deliverables: [
+      'Complete profile setup across Instagram, LinkedIn, YouTube & Facebook',
+      'Bio optimization, keyword indexing & brand consistency styling',
+      'Custom highlight icons, branded header banners & links bio tree',
+      'Meta Business Suite & Google Business Profile initial integration'
+    ]
+  },
+  {
+    id: 'sp_custom_digital_solutions',
+    service: 'Custom Digital Solutions',
+    startingPrice: 0,
+    typicalRange: 'Price to be confirmed by owner',
+    timeline: 'Determined by project roadmap',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
+    deliverables: [
+      'End-to-end bespoke digital product design & engineering',
+      'Multi-service unified architecture (Web, Branding, Motion & Marketing)',
+      'Custom API integration, automation pipelines & third-party connectors',
+      'Dedicated technical consultation & phased milestone delivery'
     ]
   },
   {
@@ -4851,53 +5478,233 @@ export const SERVICE_PRICING_CATALOG: ConfiguredServicePricing[] = [
     startingPrice: 45000,
     typicalRange: '₹45,000 – ₹85,000',
     timeline: '7 to 14 business days',
+    priceStatus: 'to_be_confirmed_by_owner',
+    verificationStatus: 'unverified',
+    ownerApproved: false,
     deliverables: [
       'Photorealistic 3D modeling & texturing',
       'Cinema 4D / Blender custom lighting & camera animation',
       'Alpha transparency passes & 60fps renders',
       'Reels 9:16 and Landscape 16:9 deliverables'
     ]
-  },
-  {
-    id: 'sp_brand_identity',
-    service: 'Brand Identity & Visual Design',
-    startingPrice: 25000,
-    typicalRange: '₹25,000 – ₹50,000',
-    timeline: '5 to 7 business days',
-    deliverables: [
-      'Complete vector logo suite (Primary, Secondary, Icon)',
-      'Brand style guide (Typography, Color palette, Usage)',
-      'Stationery & Business card print files',
-      'Social media starter kit (Profile, Banners, Templates)'
-    ]
-  },
-  {
-    id: 'sp_motion_graphics',
-    service: 'Motion Graphics & Title Sequences',
-    startingPrice: 20000,
-    typicalRange: '₹20,000 – ₹40,000',
-    timeline: '4 to 6 business days',
-    deliverables: [
-      'Kinetic typography & 2D/3D visual animations',
-      'After Effects project packages & ProRes alpha outputs',
-      'Dynamic lower thirds, intro/outro bumpers',
-      'Commercial broadcast usage rights'
-    ]
-  },
-  {
-    id: 'sp_web_experience',
-    service: 'Full-Stack Web & Creative Development',
-    startingPrice: 40000,
-    typicalRange: '₹40,000 – ₹90,000',
-    timeline: '10 to 20 business days',
-    deliverables: [
-      'High-performance React / Vite / Tailwind web app',
-      'Mobile-first responsive fluid layouts & dark mode',
-      'Interactive animations, SEO metadata & OpenGraph tags',
-      'Google Lighthouse 95+ performance optimization'
-    ]
   }
 ];
+
+export const SERVICE_PRICING_CATALOG: ConfiguredServicePricing[] = [...DEFAULT_SERVICE_PRICING_CATALOG];
+let servicePricingCatalog: ConfiguredServicePricing[] = [...DEFAULT_SERVICE_PRICING_CATALOG];
+
+/**
+ * Resolves legacy rate card IDs to canonical service IDs for backward compatibility.
+ */
+export function resolveCanonicalServiceId(id: string): string {
+  if (id === 'sp_web_experience') return 'sp_web_development';
+  if (id === 'sp_social_media') return 'sp_social_media_marketing';
+  if (id === 'sp_fullstack_alias') return 'sp_custom_digital_solutions';
+  return id;
+}
+
+export function getStoredServicePricingCatalog(): ConfiguredServicePricing[] {
+  return [...servicePricingCatalog];
+}
+
+export function saveStoredServicePricing(pricing: ConfiguredServicePricing[] | ConfiguredServicePricing): ConfiguredServicePricing[] {
+  if (Array.isArray(pricing)) {
+    servicePricingCatalog = [...pricing];
+  } else {
+    const canonicalId = resolveCanonicalServiceId(pricing.id);
+    const idx = servicePricingCatalog.findIndex(s => s.id === canonicalId || s.id === pricing.id);
+    if (idx >= 0) {
+      servicePricingCatalog[idx] = { ...pricing, id: canonicalId };
+    } else {
+      servicePricingCatalog.push({ ...pricing, id: canonicalId });
+    }
+  }
+  safeSetLocal(STORAGE_KEYS.SERVICE_PRICING, servicePricingCatalog);
+  SERVICE_PRICING_CATALOG.length = 0;
+  SERVICE_PRICING_CATALOG.push(...servicePricingCatalog);
+  notifyListeners();
+  return [...servicePricingCatalog];
+}
+
+export function resetServicePricingToDefault(): ConfiguredServicePricing[] {
+  servicePricingCatalog = [...DEFAULT_SERVICE_PRICING_CATALOG];
+  safeSetLocal(STORAGE_KEYS.SERVICE_PRICING, servicePricingCatalog);
+  SERVICE_PRICING_CATALOG.length = 0;
+  SERVICE_PRICING_CATALOG.push(...servicePricingCatalog);
+  notifyListeners();
+  return [...servicePricingCatalog];
+}
+
+/**
+ * Non-destructive reconciliation of local and remote service pricing catalogs.
+ * Guarantees that owner-verified rates are NEVER silently overwritten by unverified data.
+ */
+export function mergeServicePricingCatalogs(
+  localCatalog: ConfiguredServicePricing[],
+  remoteCatalog: ConfiguredServicePricing[]
+): ConfiguredServicePricing[] {
+  const remoteMap = new Map<string, ConfiguredServicePricing>();
+  for (const item of (remoteCatalog || [])) {
+    const canonicalId = resolveCanonicalServiceId(item.id);
+    remoteMap.set(canonicalId, { ...item, id: canonicalId });
+  }
+
+  const merged: ConfiguredServicePricing[] = [];
+  const processedIds = new Set<string>();
+
+  // Iterate over canonical defaults first to preserve stable ordering
+  for (const defaultItem of DEFAULT_SERVICE_PRICING_CATALOG) {
+    const id = defaultItem.id;
+    processedIds.add(id);
+
+    const localItem = (localCatalog || []).find(l => resolveCanonicalServiceId(l.id) === id);
+    const remoteItem = remoteMap.get(id);
+
+    if (localItem && remoteItem) {
+      // Conflict resolution:
+      // If local is owner-approved and remote is not, keep local
+      if (localItem.ownerApproved && !remoteItem.ownerApproved) {
+        merged.push({ ...defaultItem, ...localItem, id });
+      } else if (remoteItem.ownerApproved && !localItem.ownerApproved) {
+        merged.push({ ...defaultItem, ...remoteItem, id });
+      } else {
+        // Both verified or both tentative: remote takes precedence as central cloud record
+        merged.push({ ...defaultItem, ...remoteItem, id });
+      }
+    } else if (remoteItem) {
+      merged.push({ ...defaultItem, ...remoteItem, id });
+    } else if (localItem) {
+      merged.push({ ...defaultItem, ...localItem, id });
+    } else {
+      merged.push({ ...defaultItem });
+    }
+  }
+
+  // Preserve any custom user-added services not in canonical default list
+  for (const [id, rItem] of remoteMap.entries()) {
+    if (!processedIds.has(id)) {
+      merged.push(rItem);
+      processedIds.add(id);
+    }
+  }
+
+  return merged;
+}
+
+/**
+ * Saves service pricing optimistically to local cache and synchronizes to Firestore cloud.
+ */
+export async function saveServicePricingWithCloud(
+  pricing: ConfiguredServicePricing[]
+): Promise<{ success: boolean; cloudSynced: boolean; data: ConfiguredServicePricing[]; error?: string }> {
+  // 1. Optimistic local cache save
+  const savedLocal = saveStoredServicePricing(pricing);
+
+  // 2. Cloud write attempt
+  try {
+    const cloudRes = await saveServicePricingToFirestore(savedLocal);
+    if (cloudRes.success) {
+      return { success: true, cloudSynced: true, data: savedLocal };
+    } else {
+      return {
+        success: true,
+        cloudSynced: false,
+        data: savedLocal,
+        error: cloudRes.error || 'Firestore sync pending (local state preserved).'
+      };
+    }
+  } catch (err: any) {
+    return {
+      success: true,
+      cloudSynced: false,
+      data: savedLocal,
+      error: err?.message || 'Cloud sync error (local state preserved).'
+    };
+  }
+}
+
+/**
+ * Robust service-to-rate-card mapper that guarantees the UI never displays
+ * unrelated service pricing (e.g. never shows 3D CGI pricing for website inquiries).
+ */
+export function findRateCardForService(serviceName: string, detectedServices?: string[]): ConfiguredServicePricing {
+  const normalized = (serviceName || '').toLowerCase().trim();
+
+  // 1. Direct match in catalog by service name or canonical ID
+  const direct = SERVICE_PRICING_CATALOG.find(
+    s => s.service.toLowerCase() === normalized || s.id === normalized || resolveCanonicalServiceId(s.id) === normalized
+  );
+  if (direct) return direct;
+
+  // 2. Multi-service bundle handler
+  if ((detectedServices && detectedServices.length > 1) || normalized.includes('+')) {
+    return {
+      id: 'sp_multi_service_bundle',
+      service: serviceName || 'Multi-Service Creative Package',
+      startingPrice: 0,
+      typicalRange: 'Price to be confirmed by owner',
+      timeline: 'Confirmed after scope review',
+      priceStatus: 'to_be_confirmed_by_owner',
+      deliverables: [
+        'Multi-service unified creative project roadmap',
+        'Cross-platform asset consistency across web, social & branding',
+        'Direct consultation with Rohit Verma for combined deliverable scope',
+        'Custom unified quotation with multi-service package benefits'
+      ]
+    };
+  }
+
+  // 3. Precise alias matching across all 11 canonical services
+  if (normalized.includes('3d') || normalized.includes('cgi') || normalized.includes('render') || normalized.includes('blender')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_3d_cgi') || SERVICE_PRICING_CATALOG[10];
+  }
+  if (normalized.includes('web') || normalized.includes('site') || normalized.includes('landing') || normalized.includes('app') || normalized.includes('frontend')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_web_development') || SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_web_experience') || SERVICE_PRICING_CATALOG[2];
+  }
+  if (normalized.includes('motion') || normalized.includes('after effects') || normalized.includes('bumper')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_motion_graphics') || SERVICE_PRICING_CATALOG[4];
+  }
+  if (normalized.includes('video') || normalized.includes('edit') || normalized.includes('reel') || normalized.includes('youtube') || normalized.includes('davinci')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_video_editing') || SERVICE_PRICING_CATALOG[3];
+  }
+  if (normalized.includes('graphic') || normalized.includes('poster') || normalized.includes('flyer') || normalized.includes('banner')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_graphic_design') || SERVICE_PRICING_CATALOG[0];
+  }
+  if (normalized.includes('brand') || normalized.includes('logo') || normalized.includes('identity')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_brand_identity') || SERVICE_PRICING_CATALOG[1];
+  }
+  if (normalized.includes('whatsapp') || normalized.includes('wa business') || normalized.includes('chatbot')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_whatsapp_business') || SERVICE_PRICING_CATALOG[7];
+  }
+  if (normalized.includes('account setup') || normalized.includes('profile setup') || normalized.includes('bio optim')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_social_account_setup') || SERVICE_PRICING_CATALOG[8];
+  }
+  if (normalized.includes('social') || normalized.includes('instagram') || normalized.includes('marketing') || normalized.includes('campaign')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_social_media_marketing') || SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_social_media') || SERVICE_PRICING_CATALOG[5];
+  }
+  if (normalized.includes('it support') || normalized.includes('technical') || normalized.includes('domain') || normalized.includes('dns') || normalized.includes('cloudflare')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_technical_it_support') || SERVICE_PRICING_CATALOG[6];
+  }
+  if (normalized.includes('custom') || normalized.includes('full-stack') || normalized.includes('fullstack') || normalized.includes('solution')) {
+    return SERVICE_PRICING_CATALOG.find(s => s.id === 'sp_custom_digital_solutions') || SERVICE_PRICING_CATALOG[9];
+  }
+
+  // 4. Default fallback: Unverified custom consultation
+  return {
+    id: 'sp_custom_consultation',
+    service: serviceName || 'Custom Creative Consultation',
+    startingPrice: 0,
+    typicalRange: 'Price to be confirmed by owner',
+    timeline: 'Confirmed after scope review',
+    priceStatus: 'to_be_confirmed_by_owner',
+    deliverables: [
+      'Bespoke creative scope tailored to client brief',
+      'Direct creative consultation with Rohit Verma',
+      'Milestone-based delivery roadmap',
+      'Formal quotation and scope document upon approval'
+    ]
+  };
+}
 
 export const QUICK_REPLY_TEMPLATES: QuickReplyTemplate[] = [
   {
@@ -5102,6 +5909,800 @@ export function generateContextualWhatsAppReply(params: GenerateAiReplyParams): 
 }
 
 // -------------------------------------------------------------
+// AI INQUIRY ASSISTANT & OWNER APPROVAL SYSTEM
+// -------------------------------------------------------------
+
+export function getStoredAiDrafts(): AiDraftItem[] {
+  if (typeof window !== 'undefined' && aiDrafts.length === 0) {
+    const fromStorage = safeGetLocal<AiDraftItem[]>(STORAGE_KEYS.AI_DRAFTS, []);
+    if (fromStorage.length > 0) {
+      aiDrafts = fromStorage;
+    }
+  }
+  return [...aiDrafts].sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
+}
+
+export function saveStoredAiDrafts(drafts: AiDraftItem[]): void {
+  aiDrafts = [...drafts];
+  safeSetLocal(STORAGE_KEYS.AI_DRAFTS, aiDrafts);
+  notifyListeners();
+}
+
+/**
+ * Deterministic client-side NLP analysis engine.
+ * 100% offline, zero-leakage, rule-based extraction matching verified studio capabilities.
+ */
+export function generateDeterministicAnalysis(params: {
+  message: string;
+  clientName?: string;
+  serviceName?: string;
+  language?: AiReplyLanguage;
+  tone?: AiReplyTone;
+}): AiInquiryAnalysis {
+  const rawMsg = params.message || '';
+  const msg = rawMsg.toLowerCase();
+  const detectedServices: string[] = [];
+
+  // Multi-service keyword extraction for Rohitwork creative services
+  if (msg.includes('web') || msg.includes('website') || msg.includes('landing page') || msg.includes('app') || msg.includes('react') || msg.includes('frontend')) {
+    detectedServices.push('Website Design & Development');
+  }
+  if (msg.includes('social media') || msg.includes('instagram') || msg.includes('marketing') || msg.includes('campaign') || msg.includes('reels strategy') || msg.includes('growth')) {
+    detectedServices.push('Social Media Marketing');
+  }
+  if (msg.includes('3d') || msg.includes('cgi') || msg.includes('blender') || msg.includes('product render') || msg.includes('hardware render') || msg.includes('product animation') || msg.includes('3d animation')) {
+    detectedServices.push('3D CGI & Product Animation');
+  }
+  if (msg.includes('motion graphics') || msg.includes('after effects') || msg.includes('title sequence') || msg.includes('kinetic') || (msg.includes('animation') && !msg.includes('3d') && !msg.includes('product'))) {
+    detectedServices.push('Motion Graphics & Title Sequences');
+  }
+  if (msg.includes('video') || msg.includes('edit') || msg.includes('reel') || msg.includes('youtube') || msg.includes('color grade') || msg.includes('davinci')) {
+    detectedServices.push('Video Editing & Color Grading');
+  }
+  if (msg.includes('logo') || msg.includes('brand identity') || msg.includes('brand guidelines') || msg.includes('visual identity') || msg.includes('brand design') || (msg.includes('brand') && !msg.includes('video') && !msg.includes('commercial') && !msg.includes('film'))) {
+    detectedServices.push('Brand Identity & Visual Design');
+  }
+
+  let detectedService = params.serviceName || 'Creative Production';
+  const isMulti = detectedServices.length > 1;
+
+  if (isMulti) {
+    detectedService = detectedServices.join(' + ');
+  } else if (detectedServices.length === 1) {
+    detectedService = detectedServices[0];
+  } else if (params.serviceName) {
+    detectedServices.push(params.serviceName);
+  }
+
+  // Detect missing information
+  const missingInfo: string[] = [];
+  if (!msg.includes('budget') && !msg.includes('₹') && !msg.includes('inr') && !msg.includes('price') && !msg.includes('cost') && !msg.includes('rate') && !msg.includes('investment')) {
+    missingInfo.push('Budget / Investment Range');
+  }
+  if (!msg.includes('deadline') && !msg.includes('date') && !msg.includes('day') && !msg.includes('urgent') && !msg.includes('asap') && !msg.includes('launch') && !msg.includes('timeline') && !msg.includes('timeframe')) {
+    missingInfo.push('Target Delivery Deadline');
+  }
+  if (!msg.includes('link') && !msg.includes('drive') && !msg.includes('reference') && !msg.includes('sample') && !msg.includes('script') && !msg.includes('example') && !msg.includes('asset')) {
+    missingInfo.push('Reference Samples / Project Brief Links');
+  }
+  if (!msg.includes('minute') && !msg.includes('sec') && !msg.includes('duration') && !msg.includes('length') && !msg.includes('page') && !msg.includes('screen') && !msg.includes('dimension') && !msg.includes('format')) {
+    missingInfo.push('Asset Format & Output Specifications');
+  }
+
+  // Detect priority recommendation
+  let priority: 'low' | 'medium' | 'high' | 'urgent' = 'medium';
+  if (msg.includes('urgent') || msg.includes('asap') || msg.includes('today') || msg.includes('immediate') || msg.includes('emergency')) {
+    priority = 'urgent';
+  } else if (msg.includes('this week') || msg.includes('quick') || msg.includes('fast') || msg.includes('tomorrow') || msg.includes('15 days') || msg.includes('10 days')) {
+    priority = 'high';
+  } else if (msg.includes('general') || msg.includes('future') || msg.includes('next month') || msg.includes('just asking') || msg.includes('exploring')) {
+    priority = 'low';
+  }
+
+  const client = (params.clientName || '').trim() || 'Client';
+  let suggestedReply = '';
+  const lang = params.language || 'hinglish';
+  const tone = params.tone || 'polite';
+
+  // Catalog rate lookup
+  const rateInfo = findRateCardForService(detectedService, detectedServices);
+  const isCatalogService = !isMulti && rateInfo.priceStatus === 'verified_catalog' && rateInfo.startingPrice > 0;
+
+  if (lang === 'hi') {
+    suggestedReply = `नमस्ते ${client} जी! रोहितवर्क स्टूडियोज में संपर्क करने के लिए धन्यवाद।\n\n` +
+      `हम आपके ${detectedService} प्रोजेक्ट में पूर्ण सहायता कर सकते हैं।\n` +
+      (isMulti
+        ? `चूँकि इस प्रोजेक्ट में एक से अधिक सेवाएं शामिल हैं, हमारे फाउंडर रोहित वर्मा आपके बजट और 15-दिवसीय समय-सीमा के अनुसार एक अनुकूलित कंबाइंड कोटेशन तैयार करेंगे।\n`
+        : (isCatalogService ? `अनुमानित दर: ${rateInfo.typicalRange} (कार्य अवधि: ${rateInfo.timeline})।\n` : `दर: ओनर द्वारा औपचारिक कोटेशन में निर्धारित की जाएगी।\n`)) +
+      `प्रोजेक्ट का सही प्रस्ताव तैयार करने के लिए कृपया लक्षित समय-सीमा और संदर्भ लिंक साझा करें।\n\n` +
+      `सादर,\nरोहित वर्मा | रोहितवर्क`;
+  } else if (lang === 'en') {
+    suggestedReply = `Hello ${client}! 👋 Thank you for reaching out to Rohitwork Creative Studios.\n\n` +
+      `We would love to collaborate on your ${detectedService} requirements.\n` +
+      (isMulti
+        ? `As this project involves a combined scope, our founder Rohit Verma will review your requirements and provide an owner-approved customized quotation tailored to your timeline and budget.\n`
+        : (isCatalogService ? `Our typical studio range is ${rateInfo.typicalRange} with delivery in ${rateInfo.timeline}.\n` : `Pricing will be formally confirmed in an owner-approved quotation.\n`)) +
+      `To provide an accurate proposal, could you please share your target launch date and any reference assets?\n\n` +
+      `Best regards,\nRohit Verma | Founder & Creative Director\nRohitwork Creative Studios`;
+  } else {
+    // Hinglish
+    suggestedReply = `Hello ${client}! 👋 Rohitwork Studios se connect karne ke liye thanks.\n\n` +
+      `Hum aapke ${detectedService} requirement ko deliver karne ke liye ready hain.\n` +
+      (isMulti
+        ? `Kyunki isme multi-service scope shamil hai, Rohit Verma aapke budget aur timeline ke anusaar ek custom package quote prepare karenge.\n`
+        : (isCatalogService ? `Is scope ka standard studio range typically ${rateInfo.typicalRange} rehta hai (Delivery: ${rateInfo.timeline}).\n` : `Exact budget aur pricing owner approval ke baad confirm kiya jayega.\n`)) +
+      `Tailored quotation prepare karne ke liye target deadline aur koi reference link share kar dijiye.\n\n` +
+      `Looking forward to collaborating!\n— Rohit Verma | Rohitwork`;
+  }
+
+  if (tone === 'brief') {
+    suggestedReply = suggestedReply.split('\n\n').slice(0, 2).join('\n\n') + '\n— Rohit | Rohitwork';
+  } else if (tone === 'sales') {
+    suggestedReply += '\n\n⭐ Note: We accept limited creative slots each month to ensure world-class craft and turnaround.';
+  }
+
+  return {
+    requestedService: detectedService,
+    detectedServices: detectedServices.length > 0 ? detectedServices : [detectedService],
+    clientRequirement: rawMsg.trim() || 'General inquiry',
+    missingInformation: missingInfo,
+    suggestedReply,
+    suggestedNextAction: isMulti
+      ? 'Review multi-service package scope and budget with Rohit Verma to confirm customized proposal'
+      : (missingInfo.includes('Reference Samples / Project Brief Links')
+        ? 'Request reference samples and project brief'
+        : 'Prepare formal scope quotation for owner review'),
+    priorityRecommendation: priority,
+    followUpSuggestion: priority === 'urgent' ? 'Follow up within 4 hours' : 'Follow up within 24 hours',
+    confidenceScore: isCatalogService ? 0.95 : 0.85,
+    analyzedAt: new Date().toISOString(),
+    provider: 'deterministic',
+    priceStatus: isCatalogService ? 'verified_catalog' : 'to_be_confirmed_by_owner'
+  };
+}
+
+/**
+ * Check AI service connectivity and provider mode.
+ * Honest status indicator: never fakes cloud connectivity.
+ */
+export async function checkAiServiceStatus(): Promise<{
+  available: boolean;
+  provider: 'gemini' | 'deterministic';
+  model: string;
+  offlineMode: boolean;
+  label: string;
+  note: string;
+}> {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch('/api/crm/ai-status', { signal: controller.signal });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        available: Boolean(data.available),
+        provider: data.provider || 'deterministic',
+        model: data.model || 'deterministic-studio-engine',
+        offlineMode: Boolean(data.offlineMode),
+        label: data.label || 'Deterministic Studio Engine (Local Mode)',
+        note: data.note || 'Using verified studio rate cards.'
+      };
+    }
+  } catch (e) {
+    // Graceful offline fallback
+  }
+
+  return {
+    available: false,
+    provider: 'deterministic',
+    model: 'deterministic-studio-engine',
+    offlineMode: true,
+    label: 'Deterministic Studio Engine (Local / Offline Mode)',
+    note: 'Using verified studio rate cards and rule-based NLP. 100% private, no cloud API required.'
+  };
+}
+
+/**
+ * Safe, fault-tolerant inquiry analyzer.
+ * Attempts server-side proxy first, falls back instantly to client-side deterministic analysis.
+ */
+export async function analyzeInquiryWithSafety(
+  inquiryText: string,
+  context?: {
+    clientName?: string;
+    serviceName?: string;
+    language?: AiReplyLanguage;
+    tone?: AiReplyTone;
+  }
+): Promise<AiInquiryAnalysis> {
+  const trimmed = (inquiryText || '').trim();
+  if (!trimmed) {
+    return generateDeterministicAnalysis({
+      message: 'General inquiry',
+      clientName: context?.clientName,
+      serviceName: context?.serviceName,
+      language: context?.language,
+      tone: context?.tone
+    });
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 38000);
+
+    const res = await fetch('/api/crm/ai-analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: trimmed,
+        clientName: context?.clientName,
+        serviceName: context?.serviceName,
+        language: context?.language || 'hinglish',
+        tone: context?.tone || 'polite'
+      }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.analysis) {
+        return {
+          ...data.analysis,
+          provider: data.provider || data.analysis.provider || 'gemini',
+          model: data.model || data.analysis.model,
+          fallbackReason: data.fallbackReason || data.analysis.fallbackReason,
+          detectedServices: data.analysis.detectedServices || (data.analysis.requestedService ? [data.analysis.requestedService] : [])
+        } as AiInquiryAnalysis;
+      }
+    }
+  } catch (err: any) {
+    const fallbackReason = err?.name === 'AbortError'
+      ? 'Server AI request timed out (>38s)'
+      : (err?.message || 'Local server proxy connection failed');
+    const fallback = generateDeterministicAnalysis({
+      message: trimmed,
+      clientName: context?.clientName,
+      serviceName: context?.serviceName,
+      language: context?.language,
+      tone: context?.tone
+    });
+    return {
+      ...fallback,
+      fallbackReason
+    };
+  }
+
+  const defaultFallback = generateDeterministicAnalysis({
+    message: trimmed,
+    clientName: context?.clientName,
+    serviceName: context?.serviceName,
+    language: context?.language,
+    tone: context?.tone
+  });
+  return {
+    ...defaultFallback,
+    fallbackReason: 'Backend server returned non-200 response'
+  };
+}
+
+/**
+ * Create a new AI Reply Draft with audit tracking
+ */
+export function createAiDraft(params: {
+  leadId?: string;
+  clientId?: string;
+  clientName: string;
+  clientPhone?: string;
+  clientEmail?: string;
+  serviceName: string;
+  inquiryMessage: string;
+  context?: AiReplyContext;
+  language?: AiReplyLanguage;
+  tone?: AiReplyTone;
+  draftText?: string;
+  analysis?: AiInquiryAnalysis;
+  performedBy?: string;
+  performedByEmail?: string;
+}): AiDraftItem {
+  const now = new Date().toISOString();
+  const id = `draft_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+  const rateInfo = SERVICE_PRICING_CATALOG.find(
+    s => s.service.toLowerCase().includes(params.serviceName.toLowerCase()) ||
+         params.serviceName.toLowerCase().includes(s.service.toLowerCase())
+  );
+
+  const initialAudit: AiDraftAuditEntry = {
+    id: `audit_${Date.now()}_1`,
+    action: 'created',
+    performedBy: params.performedBy || 'Operator',
+    performedByEmail: params.performedByEmail,
+    performedAt: now,
+    note: 'Initial AI reply draft generated',
+    newStatus: 'draft',
+    draftSnapshot: params.draftText
+  };
+
+  const newDraft: AiDraftItem = {
+    id,
+    leadId: params.leadId,
+    clientId: params.clientId,
+    clientName: params.clientName || 'Prospective Client',
+    clientPhone: params.clientPhone,
+    clientEmail: params.clientEmail,
+    serviceName: params.serviceName || 'Creative Production',
+    inquiryMessage: params.inquiryMessage || '',
+    context: params.context || 'general_inquiry',
+    language: params.language || 'hinglish',
+    tone: params.tone || 'polite',
+    draftText: params.draftText || '',
+    status: 'draft',
+    analysis: params.analysis,
+    auditTrail: [initialAudit],
+    createdAt: now,
+    updatedAt: now,
+    priceStatus: (rateInfo?.priceStatus === 'verified_catalog') ? 'verified_catalog' : 'to_be_confirmed_by_owner',
+    rateInfo
+  };
+
+  const drafts = getStoredAiDrafts();
+  drafts.unshift(newDraft);
+  saveStoredAiDrafts(drafts);
+
+  // Link to lead activity if leadId provided
+  if (params.leadId) {
+    try {
+      addLeadActivity(params.leadId, {
+        type: 'ai_draft_created',
+        content: `AI inquiry reply draft created for ${params.serviceName}: "${(params.draftText || '').slice(0, 60)}..."`,
+        author: params.performedBy || 'AI Assistant'
+      });
+    } catch (e) {
+      // offline activity sync safe
+    }
+  }
+
+  return newDraft;
+}
+
+/**
+ * Update draft text or parameters.
+ * If draft was previously approved, editing invalidates approval and marks it as 'edited'.
+ */
+export function updateAiDraft(
+  id: string,
+  updates: {
+    draftText?: string;
+    serviceName?: string;
+    clientName?: string;
+    clientPhone?: string;
+    clientEmail?: string;
+    language?: AiReplyLanguage;
+    tone?: AiReplyTone;
+    context?: AiReplyContext;
+  },
+  performedBy = 'Operator',
+  performedByEmail?: string
+): { success: boolean; draft?: AiDraftItem; error?: string } {
+  const drafts = getStoredAiDrafts();
+  const idx = drafts.findIndex(d => d.id === id);
+  if (idx === -1) {
+    return { success: false, error: 'Draft not found.' };
+  }
+
+  const existing = drafts[idx];
+  const prevStatus = existing.status;
+  const isTextModified = updates.draftText !== undefined && updates.draftText !== existing.draftText;
+
+  // If text modified and was approved, invalidate approval to prevent stale approval dispatch
+  let newStatus: AiApprovalStatus = existing.status;
+  let isStale = existing.isStale;
+  if (isTextModified && prevStatus === 'approved') {
+    newStatus = 'edited';
+    isStale = true;
+  } else if (prevStatus === 'draft') {
+    newStatus = 'draft';
+  } else if (isTextModified) {
+    newStatus = 'edited';
+  }
+
+  const now = new Date().toISOString();
+  const auditEntry: AiDraftAuditEntry = {
+    id: `audit_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    action: 'edited',
+    performedBy,
+    performedByEmail,
+    performedAt: now,
+    note: isTextModified && prevStatus === 'approved'
+      ? 'Draft edited after approval — approval invalidated for owner safety'
+      : 'Draft content updated',
+    previousStatus: prevStatus,
+    newStatus,
+    draftSnapshot: updates.draftText || existing.draftText
+  };
+
+  const updatedDraft: AiDraftItem = {
+    ...existing,
+    ...updates,
+    status: newStatus,
+    isStale,
+    updatedAt: now,
+    auditTrail: [auditEntry, ...existing.auditTrail]
+  };
+
+  drafts[idx] = updatedDraft;
+  saveStoredAiDrafts(drafts);
+
+  if (updatedDraft.leadId) {
+    try {
+      addLeadActivity(updatedDraft.leadId, {
+        type: 'ai_draft_edited',
+        content: `AI reply draft updated by ${performedBy}`,
+        author: performedBy
+      });
+    } catch (e) {
+      // safe
+    }
+  }
+
+  return { success: true, draft: updatedDraft };
+}
+
+/**
+ * Submit draft for Owner Approval.
+ * Transitions status from 'draft', 'edited', or 'rejected' to 'pending_approval'.
+ * Rejects duplicate submissions.
+ */
+export function submitAiDraftForApproval(
+  id: string,
+  performedBy = 'Operator',
+  performedByEmail?: string,
+  note?: string
+): { success: boolean; draft?: AiDraftItem; error?: string } {
+  const drafts = getStoredAiDrafts();
+  const idx = drafts.findIndex(d => d.id === id);
+  if (idx === -1) {
+    return { success: false, error: 'Draft not found.' };
+  }
+
+  const draft = drafts[idx];
+  if (draft.status === 'pending_approval') {
+    return { success: false, error: 'Draft is already pending owner approval.' };
+  }
+  if (draft.status === 'approved') {
+    return { success: false, error: 'Draft is already approved by the owner.' };
+  }
+  if (draft.status === 'sent') {
+    return { success: false, error: 'Draft has already been sent to the client.' };
+  }
+
+  if (!draft.draftText || draft.draftText.trim().length === 0) {
+    return { success: false, error: 'Cannot submit an empty draft for approval.' };
+  }
+
+  const now = new Date().toISOString();
+  const auditEntry: AiDraftAuditEntry = {
+    id: `audit_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    action: 'submitted_for_approval',
+    performedBy,
+    performedByEmail,
+    performedAt: now,
+    note: note || 'Draft submitted for explicit owner review',
+    previousStatus: draft.status,
+    newStatus: 'pending_approval',
+    draftSnapshot: draft.draftText
+  };
+
+  const updated: AiDraftItem = {
+    ...draft,
+    status: 'pending_approval',
+    isStale: false,
+    updatedAt: now,
+    auditTrail: [auditEntry, ...draft.auditTrail]
+  };
+
+  drafts[idx] = updated;
+  saveStoredAiDrafts(drafts);
+  return { success: true, draft: updated };
+}
+
+/**
+ * Owner Approval Action.
+ * Requires authorized owner identity (or role).
+ * Transitions status from 'pending_approval' to 'approved'.
+ */
+export function approveAiDraft(
+  id: string,
+  performedBy = 'Owner',
+  userRole?: string,
+  performedByEmail?: string
+): { success: boolean; draft?: AiDraftItem; error?: string } {
+  // Authorization check: Viewers cannot approve
+  if (userRole === 'viewer') {
+    return {
+      success: false,
+      error: 'Access Denied: Only authenticated administrators or owners can approve client-facing drafts.'
+    };
+  }
+
+  const drafts = getStoredAiDrafts();
+  const idx = drafts.findIndex(d => d.id === id);
+  if (idx === -1) {
+    return { success: false, error: 'Draft not found.' };
+  }
+
+  const draft = drafts[idx];
+  if (draft.status === 'approved') {
+    return { success: false, error: 'Duplicate action: Draft is already approved.' };
+  }
+  if (draft.status === 'sent') {
+    return { success: false, error: 'Cannot approve: Draft has already been dispatched.' };
+  }
+  if (draft.status !== 'pending_approval' && draft.status !== 'edited' && draft.status !== 'draft') {
+    return { success: false, error: `Cannot approve draft currently in '${draft.status}' status.` };
+  }
+
+  const now = new Date().toISOString();
+  const auditEntry: AiDraftAuditEntry = {
+    id: `audit_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    action: 'approved',
+    performedBy,
+    performedByEmail,
+    performedAt: now,
+    note: 'Draft officially approved by owner for client dispatch',
+    previousStatus: draft.status,
+    newStatus: 'approved',
+    draftSnapshot: draft.draftText
+  };
+
+  const updated: AiDraftItem = {
+    ...draft,
+    status: 'approved',
+    isStale: false,
+    approvedAt: now,
+    approvedBy: performedBy,
+    rejectedAt: undefined,
+    rejectedBy: undefined,
+    rejectionReason: undefined,
+    updatedAt: now,
+    auditTrail: [auditEntry, ...draft.auditTrail]
+  };
+
+  drafts[idx] = updated;
+  saveStoredAiDrafts(drafts);
+
+  if (updated.leadId) {
+    try {
+      addLeadActivity(updated.leadId, {
+        type: 'ai_draft_approved',
+        content: `AI reply draft approved by ${performedBy}`,
+        author: performedBy
+      });
+    } catch (e) {
+      // safe
+    }
+  }
+
+  return { success: true, draft: updated };
+}
+
+/**
+ * Owner Rejection Action.
+ * Requires mandatory rejection reason.
+ * Transitions status to 'rejected'.
+ */
+export function rejectAiDraft(
+  id: string,
+  reason: string,
+  performedBy = 'Owner',
+  userRole?: string,
+  performedByEmail?: string
+): { success: boolean; draft?: AiDraftItem; error?: string } {
+  if (userRole === 'viewer') {
+    return {
+      success: false,
+      error: 'Access Denied: Only administrators or owners can reject drafts.'
+    };
+  }
+
+  if (!reason || reason.trim().length === 0) {
+    return {
+      success: false,
+      error: 'Mandatory reason required when rejecting an inquiry draft.'
+    };
+  }
+
+  const drafts = getStoredAiDrafts();
+  const idx = drafts.findIndex(d => d.id === id);
+  if (idx === -1) {
+    return { success: false, error: 'Draft not found.' };
+  }
+
+  const draft = drafts[idx];
+  if (draft.status === 'sent') {
+    return { success: false, error: 'Cannot reject: Draft has already been sent.' };
+  }
+
+  const now = new Date().toISOString();
+  const auditEntry: AiDraftAuditEntry = {
+    id: `audit_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    action: 'rejected',
+    performedBy,
+    performedByEmail,
+    performedAt: now,
+    note: `Draft rejected: ${reason.trim()}`,
+    previousStatus: draft.status,
+    newStatus: 'rejected',
+    draftSnapshot: draft.draftText
+  };
+
+  const updated: AiDraftItem = {
+    ...draft,
+    status: 'rejected',
+    rejectedAt: now,
+    rejectedBy: performedBy,
+    rejectionReason: reason.trim(),
+    updatedAt: now,
+    auditTrail: [auditEntry, ...draft.auditTrail]
+  };
+
+  drafts[idx] = updated;
+  saveStoredAiDrafts(drafts);
+
+  if (updated.leadId) {
+    try {
+      addLeadActivity(updated.leadId, {
+        type: 'ai_draft_rejected',
+        content: `AI reply draft rejected by ${performedBy}: ${reason.trim()}`,
+        author: performedBy
+      });
+    } catch (e) {
+      // safe
+    }
+  }
+
+  return { success: true, draft: updated };
+}
+
+/**
+ * Reset rejected or edited draft back to 'draft' state for revisions
+ */
+export function resetAiDraftToDraft(
+  id: string,
+  performedBy = 'Operator',
+  performedByEmail?: string
+): { success: boolean; draft?: AiDraftItem; error?: string } {
+  const drafts = getStoredAiDrafts();
+  const idx = drafts.findIndex(d => d.id === id);
+  if (idx === -1) {
+    return { success: false, error: 'Draft not found.' };
+  }
+
+  const draft = drafts[idx];
+  if (draft.status === 'sent') {
+    return { success: false, error: 'Cannot reset: Draft has already been sent.' };
+  }
+
+  const now = new Date().toISOString();
+  const auditEntry: AiDraftAuditEntry = {
+    id: `audit_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    action: 'reset_to_draft',
+    performedBy,
+    performedByEmail,
+    performedAt: now,
+    note: 'Draft returned to working draft status for revision',
+    previousStatus: draft.status,
+    newStatus: 'draft',
+    draftSnapshot: draft.draftText
+  };
+
+  const updated: AiDraftItem = {
+    ...draft,
+    status: 'draft',
+    isStale: false,
+    updatedAt: now,
+    auditTrail: [auditEntry, ...draft.auditTrail]
+  };
+
+  drafts[idx] = updated;
+  saveStoredAiDrafts(drafts);
+  return { success: true, draft: updated };
+}
+
+/**
+ * Explicit Owner / Operator Confirmation that draft was actually sent.
+ * MANDATORY: Draft MUST be in 'approved' status.
+ * Opening a WhatsApp deep link does NOT auto-mark sent.
+ */
+export function markAiDraftSent(
+  id: string,
+  channel: 'whatsapp' | 'email' | 'manual' = 'whatsapp',
+  performedBy = 'Owner',
+  confirmationNote?: string,
+  performedByEmail?: string
+): { success: boolean; draft?: AiDraftItem; error?: string } {
+  const drafts = getStoredAiDrafts();
+  const idx = drafts.findIndex(d => d.id === id);
+  if (idx === -1) {
+    return { success: false, error: 'Draft not found.' };
+  }
+
+  const draft = drafts[idx];
+  if (draft.status !== 'approved') {
+    return {
+      success: false,
+      error: `Safety Block: Cannot mark as sent. Draft is currently '${draft.status}'. Only owner-approved drafts can be confirmed as sent.`
+    };
+  }
+
+  const now = new Date().toISOString();
+  const auditEntry: AiDraftAuditEntry = {
+    id: `audit_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    action: 'sent_confirmed',
+    performedBy,
+    performedByEmail,
+    performedAt: now,
+    note: confirmationNote || `Confirmed sent via ${channel.toUpperCase()} by ${performedBy}`,
+    previousStatus: draft.status,
+    newStatus: 'sent',
+    draftSnapshot: draft.draftText
+  };
+
+  const updated: AiDraftItem = {
+    ...draft,
+    status: 'sent',
+    sentAt: now,
+    sentBy: performedBy,
+    sentChannel: channel,
+    updatedAt: now,
+    auditTrail: [auditEntry, ...draft.auditTrail]
+  };
+
+  drafts[idx] = updated;
+  saveStoredAiDrafts(drafts);
+
+  if (updated.leadId) {
+    try {
+      addLeadActivity(updated.leadId, {
+        type: 'ai_draft_sent',
+        content: `AI reply confirmed sent via ${channel.toUpperCase()} by ${performedBy}`,
+        author: performedBy
+      });
+    } catch (e) {
+      // safe
+    }
+  }
+
+  return { success: true, draft: updated };
+}
+
+/**
+ * Delete draft
+ */
+export function deleteAiDraft(
+  id: string,
+  performedBy = 'Owner',
+  userRole?: string
+): { success: boolean; error?: string } {
+  if (userRole === 'viewer') {
+    return { success: false, error: 'Access Denied: Viewers cannot delete drafts.' };
+  }
+
+  const drafts = getStoredAiDrafts();
+  const filtered = drafts.filter(d => d.id !== id);
+  if (filtered.length === drafts.length) {
+    return { success: false, error: 'Draft not found.' };
+  }
+
+  saveStoredAiDrafts(filtered);
+  return { success: true };
+}
+
+
+// -------------------------------------------------------------
 // PHASE 4: COMPREHENSIVE REPORTS & ANALYTICS AGGREGATOR
 // -------------------------------------------------------------
 export function getComprehensiveReports(dateRange: CrmReportDateRange = 'all') {
@@ -5291,6 +6892,7 @@ export function resetAllCrmStorageToDefaults(): void {
   safeClearLocal(STORAGE_KEYS.EXPENSES);
   safeClearLocal(STORAGE_KEYS.REMINDERS);
   safeClearLocal(STORAGE_KEYS.SETTINGS);
+  safeClearLocal(STORAGE_KEYS.SERVICE_PRICING);
 
   clients = [...DEFAULT_INITIAL_CLIENTS];
   freelancers = [...DEFAULT_INITIAL_FREELANCERS];
@@ -5302,6 +6904,9 @@ export function resetAllCrmStorageToDefaults(): void {
   expenses = [...DEFAULT_INITIAL_EXPENSES];
   reminders = [...DEFAULT_INITIAL_REMINDERS];
   settings = { ...DEFAULT_CRM_SETTINGS };
+  servicePricingCatalog = [...DEFAULT_SERVICE_PRICING_CATALOG];
+  SERVICE_PRICING_CATALOG.length = 0;
+  SERVICE_PRICING_CATALOG.push(...servicePricingCatalog);
 
   safeSetLocal(STORAGE_KEYS.CLIENTS, clients);
   safeSetLocal(STORAGE_KEYS.FREELANCERS, freelancers);
@@ -5313,6 +6918,7 @@ export function resetAllCrmStorageToDefaults(): void {
   safeSetLocal(STORAGE_KEYS.EXPENSES, expenses);
   safeSetLocal(STORAGE_KEYS.REMINDERS, reminders);
   safeSetLocal(STORAGE_KEYS.SETTINGS, settings);
+  safeSetLocal(STORAGE_KEYS.SERVICE_PRICING, servicePricingCatalog);
 
   clients.forEach(c => { if (isRecordDemo(c, 'clients')) c.isDemo = true; });
   projects.forEach(p => { if (isRecordDemo(p, 'projects')) p.isDemo = true; });
@@ -5357,11 +6963,83 @@ export async function saveLeadWithCloud(
 }
 
 export async function deleteLeadWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const lead = leads.find((l) => l.id === id);
+  if (lead && isRecordDemo(lead, 'leads')) {
+    deleteStoredLead(id);
+    return { success: true };
+  }
   const cloudResult = await deleteLeadFromCloud(id);
   if (cloudResult.success) {
     deleteStoredLead(id);
   }
   return cloudResult;
+}
+
+export async function updateLeadStatusWithCloud(
+  id: string,
+  stage: LeadPipelineStage
+): Promise<{ success: boolean; lead?: CrmLead; error?: string }> {
+  const lead = leads.find((l) => l.id === id);
+  if (!lead) return { success: false, error: 'Lead not found' };
+
+  const previousStage = lead.pipelineStage;
+  const previousStatus = lead.status;
+  const previousUpdatedAt = lead.updatedAt;
+
+  lead.pipelineStage = stage;
+  if (stage === 'won') lead.status = 'completed';
+  else if (stage === 'lost') lead.status = 'closed';
+  lead.updatedAt = new Date().toISOString();
+
+  safeSetLocal(STORAGE_KEYS.LEADS, leads);
+  notifyListeners();
+
+  if (isRecordDemo(lead, 'leads')) {
+    return { success: true, lead };
+  }
+
+  const cloudResult = await saveLeadToFirestore(lead);
+  if (!cloudResult.success) {
+    lead.pipelineStage = previousStage;
+    lead.status = previousStatus;
+    lead.updatedAt = previousUpdatedAt;
+    safeSetLocal(STORAGE_KEYS.LEADS, leads);
+    notifyListeners();
+    return { success: false, error: cloudResult.error, lead };
+  }
+
+  return { success: true, lead };
+}
+
+export async function updateLeadFollowUpWithCloud(
+  id: string,
+  followUpDate: string | null,
+  noteText?: string
+): Promise<{ success: boolean; lead?: CrmLead; error?: string }> {
+  const lead = leads.find((l) => l.id === id);
+  if (!lead) return { success: false, error: 'Lead not found' };
+
+  const previousFollowUp = lead.followUpAt;
+  const previousStage = lead.pipelineStage;
+  const previousActivities = lead.activities ? [...lead.activities] : [];
+
+  updateLeadFollowUp(id, followUpDate, noteText);
+
+  if (isRecordDemo(lead, 'leads')) {
+    return { success: true, lead };
+  }
+
+  const cloudResult = await saveLeadToFirestore(lead);
+  if (!cloudResult.success) {
+    lead.followUpAt = previousFollowUp;
+    lead.pipelineStage = previousStage;
+    lead.activities = previousActivities;
+    safeSetLocal(STORAGE_KEYS.LEADS, leads);
+    notifyListeners();
+    return { success: false, error: cloudResult.error, lead };
+  }
+
+  return { success: true, lead };
 }
 
 export async function saveClientWithCloud(
@@ -5389,11 +7067,47 @@ export async function saveClientWithCloud(
 }
 
 export async function deleteClientWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const client = clients.find((c) => c.id === id);
+  if (client && isRecordDemo(client, 'clients')) {
+    deleteStoredClient(id);
+    return { success: true };
+  }
   const cloudResult = await deleteClientFromCloud(id);
   if (cloudResult.success) {
     deleteStoredClient(id);
   }
   return cloudResult;
+}
+
+export async function updateClientStatusWithCloud(
+  id: string,
+  status: CrmClientStatus
+): Promise<{ success: boolean; client?: CrmClient; error?: string }> {
+  const client = clients.find((c) => c.id === id);
+  if (!client) return { success: false, error: 'Client not found' };
+
+  const previousStatus = client.status;
+  const previousUpdatedAt = client.updatedAt;
+
+  client.status = status;
+  client.updatedAt = new Date().toISOString();
+  safeSetLocal(STORAGE_KEYS.CLIENTS, clients);
+  notifyListeners();
+
+  if (isRecordDemo(client, 'clients')) {
+    return { success: true, client };
+  }
+
+  const cloudResult = await saveClientToFirestore(client);
+  if (!cloudResult.success) {
+    client.status = previousStatus;
+    client.updatedAt = previousUpdatedAt;
+    safeSetLocal(STORAGE_KEYS.CLIENTS, clients);
+    notifyListeners();
+    return { success: false, error: cloudResult.error, client };
+  }
+
+  return { success: true, client };
 }
 
 export async function saveProjectWithCloud(
@@ -5421,11 +7135,52 @@ export async function saveProjectWithCloud(
 }
 
 export async function deleteProjectWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const project = projects.find((p) => p.id === id);
+  if (project && isRecordDemo(project, 'projects')) {
+    deleteStoredProject(id);
+    return { success: true };
+  }
   const cloudResult = await deleteProjectFromCloud(id);
   if (cloudResult.success) {
     deleteStoredProject(id);
   }
   return cloudResult;
+}
+
+export async function updateProjectStatusWithCloud(
+  id: string,
+  status: CrmProjectStatus
+): Promise<{ success: boolean; project?: CrmProject; error?: string }> {
+  const project = projects.find((p) => p.id === id);
+  if (!project) return { success: false, error: 'Project not found' };
+
+  const previousStatus = project.status;
+  const previousProgress = project.progress;
+  const previousUpdatedAt = project.updatedAt;
+
+  project.status = status;
+  if (status === 'completed') {
+    project.progress = 100;
+  }
+  project.updatedAt = new Date().toISOString();
+  safeSetLocal(STORAGE_KEYS.PROJECTS, projects);
+  notifyListeners();
+
+  if (isRecordDemo(project, 'projects')) {
+    return { success: true, project };
+  }
+
+  const cloudResult = await saveProjectToFirestore(project);
+  if (!cloudResult.success) {
+    project.status = previousStatus;
+    project.progress = previousProgress;
+    project.updatedAt = previousUpdatedAt;
+    safeSetLocal(STORAGE_KEYS.PROJECTS, projects);
+    notifyListeners();
+    return { success: false, error: cloudResult.error, project };
+  }
+
+  return { success: true, project };
 }
 
 export async function saveFreelancerWithCloud(
@@ -5453,11 +7208,47 @@ export async function saveFreelancerWithCloud(
 }
 
 export async function deleteFreelancerWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const freelancer = freelancers.find((f) => f.id === id);
+  if (freelancer && isRecordDemo(freelancer, 'freelancers')) {
+    deleteStoredFreelancer(id);
+    return { success: true };
+  }
   const cloudResult = await deleteFreelancerFromCloud(id);
   if (cloudResult.success) {
     deleteStoredFreelancer(id);
   }
   return cloudResult;
+}
+
+export async function updateFreelancerStatusWithCloud(
+  id: string,
+  status: CrmFreelancerStatus
+): Promise<{ success: boolean; freelancer?: CrmFreelancer; error?: string }> {
+  const freelancer = freelancers.find((f) => f.id === id);
+  if (!freelancer) return { success: false, error: 'Freelancer not found' };
+
+  const previousStatus = freelancer.status;
+  const previousUpdatedAt = (freelancer as any).updatedAt;
+
+  freelancer.status = status;
+  (freelancer as any).updatedAt = new Date().toISOString();
+  safeSetLocal(STORAGE_KEYS.FREELANCERS, freelancers);
+  notifyListeners();
+
+  if (isRecordDemo(freelancer, 'freelancers')) {
+    return { success: true, freelancer };
+  }
+
+  const cloudResult = await saveFreelancerToFirestore(freelancer);
+  if (!cloudResult.success) {
+    freelancer.status = previousStatus;
+    (freelancer as any).updatedAt = previousUpdatedAt;
+    safeSetLocal(STORAGE_KEYS.FREELANCERS, freelancers);
+    notifyListeners();
+    return { success: false, error: cloudResult.error, freelancer };
+  }
+
+  return { success: true, freelancer };
 }
 
 export async function saveTaskWithCloud(
@@ -5485,11 +7276,56 @@ export async function saveTaskWithCloud(
 }
 
 export async function deleteTaskWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const task = tasks.find((t) => t.id === id);
+  if (task && isRecordDemo(task, 'tasks')) {
+    deleteStoredTask(id);
+    return { success: true };
+  }
   const cloudResult = await deleteTaskFromCloud(id);
   if (cloudResult.success) {
     deleteStoredTask(id);
   }
   return cloudResult;
+}
+
+export async function updateTaskStatusWithCloud(
+  id: string,
+  status: CrmTaskStatus
+): Promise<{ success: boolean; task?: CrmTask; error?: string }> {
+  const task = tasks.find((t) => t.id === id);
+  if (!task) return { success: false, error: 'Task not found' };
+
+  const previousStatus = task.status;
+  const previousUpdatedAt = task.updatedAt;
+  const previousActivities = task.activities ? [...task.activities] : [];
+
+  const updated = updateTaskStatus(id, status);
+  if (!updated) return { success: false, error: 'Failed to update task locally' };
+
+  if (isRecordDemo(updated, 'tasks')) {
+    return { success: true, task: updated };
+  }
+
+  const cloudResult = await saveTaskToFirestore(updated);
+  if (!cloudResult.success) {
+    updated.status = previousStatus;
+    updated.updatedAt = previousUpdatedAt;
+    updated.activities = previousActivities;
+    safeSetLocal(STORAGE_KEYS.TASKS, tasks);
+    notifyListeners();
+    return { success: false, error: cloudResult.error, task: updated };
+  }
+
+  return { success: true, task: updated };
+}
+
+export async function toggleTaskStatusWithCloud(
+  id: string
+): Promise<{ success: boolean; task?: CrmTask; error?: string }> {
+  const task = tasks.find((t) => t.id === id);
+  if (!task) return { success: false, error: 'Task not found' };
+  const targetStatus: CrmTaskStatus = task.status === 'completed' ? 'to_do' : 'completed';
+  return updateTaskStatusWithCloud(id, targetStatus);
 }
 
 export async function saveQuotationWithCloud(
@@ -5517,6 +7353,11 @@ export async function saveQuotationWithCloud(
 }
 
 export async function deleteQuotationWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const quotation = quotations.find((q) => q.id === id);
+  if (quotation && isRecordDemo(quotation, 'quotations')) {
+    deleteStoredQuotation(id);
+    return { success: true };
+  }
   const cloudResult = await deleteQuotationFromCloud(id);
   if (cloudResult.success) {
     deleteStoredQuotation(id);
@@ -5599,6 +7440,44 @@ export async function convertQuotationToInvoiceWithCloud(
   return { success: true, invoice, quotation };
 }
 
+export async function convertQuotationToProjectWithCloud(
+  quotationId: string
+): Promise<{ success: boolean; project?: CrmProject; quotation?: CrmQuotation; error?: string }> {
+  const quotation = quotations.find((q) => q.id === quotationId);
+  if (!quotation) return { success: false, error: 'Quotation not found' };
+
+  if (quotation.convertedToProjectId) {
+    const existing = projects.find((p) => p.id === quotation.convertedToProjectId);
+    if (existing) return { success: true, project: existing, quotation };
+  }
+
+  const project = convertQuotationToProject(quotationId);
+  if (!project) return { success: false, error: 'Failed to convert quotation to project' };
+
+  if (isRecordDemo(project, 'projects')) {
+    return { success: true, project, quotation };
+  }
+
+  const projCloudResult = await saveProjectToFirestore(project);
+  if (!projCloudResult.success) {
+    deleteStoredProject(project.id);
+    quotation.convertedToProjectId = undefined;
+    quotation.convertedToProjectAt = undefined;
+    quotation.projectId = undefined;
+    quotation.projectTitle = undefined;
+    safeSetLocal(STORAGE_KEYS.QUOTATIONS, quotations);
+    notifyListeners();
+    return { success: false, error: projCloudResult.error || 'Failed to sync converted project to cloud' };
+  }
+
+  const quoteCloudResult = await saveQuotationToFirestore(quotation);
+  if (!quoteCloudResult.success) {
+    console.warn('[CRM Storage] Converted project synced, but quotation status update to cloud returned warning:', quoteCloudResult.error);
+  }
+
+  return { success: true, project, quotation };
+}
+
 export async function duplicateQuotationWithCloud(
   id: string
 ): Promise<{ success: boolean; quotation?: CrmQuotation; error?: string }> {
@@ -5642,7 +7521,63 @@ export async function saveInvoiceWithCloud(
   return { success: cloudResult.success, invoice, error: cloudResult.error, cloudResult };
 }
 
+export async function duplicateInvoiceWithCloud(
+  id: string
+): Promise<{ success: boolean; invoice?: CrmInvoice; error?: string }> {
+  const duplicated = duplicateStoredInvoice(id);
+  if (!duplicated) return { success: false, error: 'Failed to duplicate invoice' };
+
+  if (isRecordDemo(duplicated, 'invoices')) {
+    return { success: true, invoice: duplicated };
+  }
+
+  const cloudResult = await saveInvoiceToFirestore(duplicated);
+  if (!cloudResult.success) {
+    deleteStoredInvoice(duplicated.id);
+    return { success: false, error: cloudResult.error || 'Failed to sync duplicated invoice to cloud' };
+  }
+
+  return { success: true, invoice: duplicated };
+}
+
+export async function updateInvoiceStatusWithCloud(
+  id: string,
+  status: CrmInvoiceStatus
+): Promise<{ success: boolean; invoice?: CrmInvoice; error?: string }> {
+  const invoice = invoices.find((i) => i.id === id);
+  if (!invoice) return { success: false, error: 'Invoice not found' };
+
+  const previousStatus = invoice.status;
+  const previousUpdatedAt = invoice.updatedAt;
+  const previousActivities = invoice.activities ? [...invoice.activities] : [];
+
+  const updated = updateInvoiceStatus(id, status);
+  if (!updated) return { success: false, error: 'Failed to update invoice locally' };
+
+  if (isRecordDemo(updated, 'invoices')) {
+    return { success: true, invoice: updated };
+  }
+
+  const cloudResult = await saveInvoiceToFirestore(updated);
+  if (!cloudResult.success) {
+    // Revert local state if cloud write failed
+    updated.status = previousStatus;
+    updated.updatedAt = previousUpdatedAt;
+    updated.activities = previousActivities;
+    safeSetLocal(STORAGE_KEYS.INVOICES, invoices);
+    notifyListeners();
+    return { success: false, invoice: updated, error: cloudResult.error };
+  }
+
+  return { success: true, invoice: updated };
+}
+
 export async function deleteInvoiceWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const inv = invoices.find((i) => i.id === id);
+  if (inv && isRecordDemo(inv, 'invoices')) {
+    deleteStoredInvoice(id);
+    return { success: true };
+  }
   const cloudResult = await deleteInvoiceFromCloud(id);
   if (cloudResult.success) {
     deleteStoredInvoice(id);
@@ -5675,6 +7610,11 @@ export async function savePaymentWithCloud(
 }
 
 export async function deletePaymentWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const payment = payments.find((p) => p.id === id);
+  if (payment && isRecordDemo(payment, 'payments')) {
+    deleteStoredPayment(id);
+    return { success: true };
+  }
   const cloudResult = await deletePaymentFromCloud(id);
   if (cloudResult.success) {
     deleteStoredPayment(id);
@@ -5707,6 +7647,11 @@ export async function saveExpenseWithCloud(
 }
 
 export async function deleteExpenseWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const expense = expenses.find((e) => e.id === id);
+  if (expense && isRecordDemo(expense, 'expenses')) {
+    deleteStoredExpense(id);
+    return { success: true };
+  }
   const cloudResult = await deleteExpenseFromCloud(id);
   if (cloudResult.success) {
     deleteStoredExpense(id);
@@ -5739,11 +7684,42 @@ export async function saveReminderWithCloud(
 }
 
 export async function deleteReminderWithCloud(id: string): Promise<CrmCloudOperationResult> {
+  const rem = reminders.find((r) => r.id === id);
+  if (rem && isRecordDemo(rem, 'reminders')) {
+    deleteStoredReminder(id);
+    return { success: true };
+  }
   const cloudResult = await deleteReminderFromCloud(id);
   if (cloudResult.success) {
     deleteStoredReminder(id);
   }
   return cloudResult;
+}
+
+export async function toggleReminderCompletedWithCloud(
+  id: string
+): Promise<{ success: boolean; reminder?: CrmReminder; error?: string }> {
+  const rem = reminders.find((r) => r.id === id);
+  if (!rem) return { success: false, error: 'Reminder not found' };
+
+  const previousState = rem.isCompleted;
+  rem.isCompleted = !rem.isCompleted;
+  safeSetLocal(STORAGE_KEYS.REMINDERS, reminders);
+  notifyListeners();
+
+  if (isRecordDemo(rem, 'reminders')) {
+    return { success: true, reminder: rem };
+  }
+
+  const cloudResult = await saveReminderToFirestore(rem);
+  if (!cloudResult.success) {
+    rem.isCompleted = previousState;
+    safeSetLocal(STORAGE_KEYS.REMINDERS, reminders);
+    notifyListeners();
+    return { success: false, error: cloudResult.error, reminder: rem };
+  }
+
+  return { success: true, reminder: rem };
 }
 
 export async function updateSettingsWithCloud(

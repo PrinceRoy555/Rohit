@@ -23,11 +23,14 @@ import {
   CrmPaymentType,
   CrmPaymentMethod,
   CrmPaymentStatus,
+  CrmPaymentCurrency,
+  CrmPaymentStage,
   CrmInvoice,
   CrmClient,
   CrmFreelancer,
   CrmProject
 } from '../../../../types/crm';
+import { CURRENCY_DEFAULT_INR_RATES } from '../../../../services/crmBusinessEngine';
 import {
   getStoredClients,
   getStoredFreelancers,
@@ -72,6 +75,9 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const [freelancerId, setFreelancerId] = useState<string>(initialFreelancerId || '');
   const [projectId, setProjectId] = useState<string>(initialProjectId || '');
   const [amount, setAmount] = useState<number | ''>('');
+  const [currency, setCurrency] = useState<CrmPaymentCurrency>('INR');
+  const [exchangeRateToInr, setExchangeRateToInr] = useState<number>(1);
+  const [paymentStage, setPaymentStage] = useState<CrmPaymentStage>('advance');
   const [paymentMethod, setPaymentMethod] = useState<CrmPaymentMethod>('upi');
   const [transactionRef, setTransactionRef] = useState<string>('');
   const [paymentDate, setPaymentDate] = useState<string>(new Date().toISOString().split('T')[0]);
@@ -84,6 +90,15 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [cloudError, setCloudError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   // Load master data on open
   useEffect(() => {
@@ -197,9 +212,17 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     setCloudError(null);
 
     try {
+      const numericOriginal = Number(amount);
+      const effectiveRate = currency === 'INR' ? 1 : Number(exchangeRateToInr) || 1;
+      const consolidatedInr = Math.round(numericOriginal * effectiveRate * 100) / 100;
+
       const result = await savePaymentWithCloud({
         paymentType,
-        amount: Number(amount),
+        amount: consolidatedInr,
+        currency,
+        originalAmount: numericOriginal,
+        exchangeRateToInr: effectiveRate,
+        paymentStage,
         paymentMethod,
         transactionRef: transactionRef.trim() || undefined,
         paymentDate,
@@ -237,11 +260,11 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#1c2536] rounded-xl shadow-2xl border border-[#dfe5ef] dark:border-[#232732] overflow-hidden flex flex-col max-h-[92vh]">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="px-6 py-4 border-b border-[#dfe5ef] dark:border-[#232732] flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-xl ${paymentType === 'client_payment' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800'}`}>
+            <div className={`p-2 rounded-xl ${paymentType === 'client_payment' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 text-[#5d87ff] dark:text-[#5d87ff] border border-[#5d87ff]/20 dark:border-[#5d87ff]/30'}`}>
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
@@ -297,7 +320,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 onClick={() => setPaymentType('freelancer_payout')}
                 className={`py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all ${
                   paymentType === 'freelancer_payout'
-                    ? 'bg-indigo-600 text-white shadow-sm'
+                    ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -309,7 +332,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
 
           {/* 2. Client Payment Specific Fields */}
           {paymentType === 'client_payment' && (
-            <div className="space-y-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
+            <div className="space-y-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-[#dfe5ef] dark:border-[#232732]">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Client Selection */}
                 <div>
@@ -322,7 +345,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                       setClientId(e.target.value);
                       setSelectedInvoiceId('');
                     }}
-                    className={`w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border ${
+                    className={`w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border ${
                       errors.clientId ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
                     } text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500`}
                   >
@@ -346,7 +369,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   <select
                     value={selectedInvoiceId}
                     onChange={(e) => handleSelectInvoice(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     <option value="">-- No specific invoice (Direct advance) --</option>
                     {availableInvoices.map((inv) => {
@@ -364,7 +387,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               {/* Selected Invoice Banner */}
               {selectedInvoice && (
                 <div className="p-3 rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-900/40 text-xs">
-                  <div className="flex items-center justify-between font-semibold text-violet-900 dark:text-violet-200 mb-1">
+                  <div className="flex items-center justify-between font-semibold text-violet-900 dark:text-[#93C5FD] mb-1">
                     <span className="flex items-center gap-1.5">
                       <Receipt className="w-3.5 h-3.5" />
                       Invoice {selectedInvoice.invoiceNumber}
@@ -395,9 +418,9 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   <select
                     value={freelancerId}
                     onChange={(e) => setFreelancerId(e.target.value)}
-                    className={`w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border ${
+                    className={`w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border ${
                       errors.freelancerId ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
-                    } text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500`}
+                    } text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30`}
                   >
                     <option value="">-- Select Freelancer --</option>
                     {freelancers.map((f) => (
@@ -419,7 +442,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   <select
                     value={projectId}
                     onChange={(e) => setProjectId(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                   >
                     <option value="">-- Select Project (Optional) --</option>
                     {projects.map((p) => (
@@ -433,16 +456,120 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             </div>
           )}
 
-          {/* 4. Amount, Payment Method, Date */}
+          {/* 4. Amount, Currency, FX Rate, Payment Stage */}
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Currency
+              </label>
+              <select
+                value={currency}
+                onChange={(e) => {
+                  const nextCurr = e.target.value as CrmPaymentCurrency;
+                  setCurrency(nextCurr);
+                  setExchangeRateToInr(CURRENCY_DEFAULT_INR_RATES[nextCurr] || 1);
+                }}
+                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+              >
+                <option value="INR">INR (₹)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="AED">AED (د.إ)</option>
+              </select>
+            </div>
+
+            {currency !== 'INR' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Rate to INR (1 {currency} = ₹)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  value={exchangeRateToInr}
+                  onChange={(e) => setExchangeRateToInr(Math.max(0.01, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Payment Stage
+              </label>
+              <select
+                value={paymentStage}
+                onChange={(e) => setPaymentStage(e.target.value as CrmPaymentStage)}
+                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+              >
+                <option value="advance">50% Advance Deposit</option>
+                <option value="partial">Partial / Milestone</option>
+                <option value="final">Final Settlement (Remaining)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Quick 50/50 Advance & Settlement Presets */}
+          {(() => {
+            const linkedProj = projects.find((p) => p.id === projectId);
+            const linkedFl = freelancers.find((f) => f.id === freelancerId);
+            const refTotal =
+              paymentType === 'client_payment'
+                ? selectedInvoice?.totalAmount || linkedProj?.budget || 0
+                : linkedFl?.agreedAmount || linkedProj?.agreedFreelancerCost || 0;
+            const refBal =
+              paymentType === 'client_payment'
+                ? selectedInvoice?.balanceDue ?? linkedProj?.pendingBalance ?? 0
+                : linkedFl?.pendingBalance ?? linkedFl?.paymentPending ?? 0;
+
+            if (refTotal <= 0 && refBal <= 0) return null;
+            const halfAmount = Math.round((refTotal > 0 ? refTotal : refBal) * 0.5);
+            return (
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="text-slate-500 font-semibold">Quick 50/50 Rule:</span>
+                {halfAmount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrency('INR');
+                      setExchangeRateToInr(1);
+                      setPaymentStage('advance');
+                      setAmount(halfAmount);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-[#5d87ff]/10 dark:bg-[#5d87ff]/15 text-[#5d87ff] dark:text-[#5d87ff] font-semibold hover:opacity-80"
+                  >
+                    50% Advance (₹{halfAmount.toLocaleString('en-IN')})
+                  </button>
+                )}
+                {refBal > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrency('INR');
+                      setExchangeRateToInr(1);
+                      setPaymentStage('final');
+                      setAmount(refBal);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold hover:opacity-80"
+                  >
+                    Final Balance (₹{refBal.toLocaleString('en-IN')})
+                  </button>
+                )}
+              </div>
+            );
+          })()}
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Amount */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Amount (₹) <span className="text-rose-500">*</span>
+                Amount ({currency}) <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">
-                  ₹
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-[11px]">
+                  {currency === 'INR' ? '₹' : currency}
                 </span>
                 <input
                   type="number"
@@ -451,11 +578,16 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value === '' ? '' : Number(e.target.value))}
                   placeholder="0.00"
-                  className={`w-full pl-8 pr-3 py-2 text-xs font-bold rounded-xl bg-white dark:bg-slate-900 border ${
+                  className={`w-full pl-10 pr-3 py-2 text-xs font-bold rounded-xl bg-white dark:bg-[#1c2536] border ${
                     errors.amount ? 'border-rose-500' : 'border-slate-200 dark:border-slate-700'
                   } text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500`}
                 />
               </div>
+              {currency !== 'INR' && Number(amount) > 0 && (
+                <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-semibold">
+                  Consolidated INR Equivalent: ₹{Math.round(Number(amount) * (exchangeRateToInr || 1)).toLocaleString('en-IN')}
+                </p>
+              )}
               {errors.amount && (
                 <p className="text-[11px] text-rose-500 mt-1">{errors.amount}</p>
               )}
@@ -469,7 +601,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as CrmPaymentMethod)}
-                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="upi">UPI / QR Code</option>
                 <option value="bank_transfer">Bank Transfer (NEFT / IMPS / RTGS)</option>
@@ -488,7 +620,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 type="date"
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
@@ -505,7 +637,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 value={transactionRef}
                 onChange={(e) => handleTransactionRefChange(e.target.value)}
                 placeholder="e.g. UPI-948291048291 or UTR-20261115-01"
-                className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
               {duplicateWarning && (
                 <div className="p-2 mt-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-700 dark:text-amber-300 flex items-start gap-1.5">
@@ -523,7 +655,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as CrmPaymentStatus)}
-                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <option value="completed">Completed (Confirmed in Bank)</option>
                 <option value="pending">Pending Verification</option>
@@ -543,7 +675,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 value={receiptUrl}
                 onChange={(e) => setReceiptUrl(e.target.value)}
                 placeholder="https://drive.google.com/..."
-                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
@@ -556,14 +688,14 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g. 50% milestone payment via Google Pay"
-                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-[#1c2536] border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
         </form>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between">
+        <div className="px-6 py-4 border-t border-[#dfe5ef] dark:border-[#232732] bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between">
           <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
             <span>Updates invoice, project, and cashflow in real-time</span>
@@ -586,7 +718,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               } ${
                 paymentType === 'client_payment'
                   ? 'bg-emerald-600 hover:bg-emerald-700'
-                  : 'bg-indigo-600 hover:bg-indigo-700'
+                  : 'bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0]'
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />

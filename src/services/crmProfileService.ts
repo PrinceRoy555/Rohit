@@ -12,10 +12,10 @@ export const DEFAULT_ADMIN_PROFILE: AdminUserProfile = {
   email: 'workall724038@gmail.com',
   role: 'super_admin',
   phone: '+91 7732869027',
-  avatarType: 'library',
-  avatarId: 'anime-shinobi',
-  backgroundColor: '#6d28d9',
-  bio: 'Founder & Creative Director at Rohitwork Creative Studios.',
+  avatarType: 'initials',
+  avatarId: undefined,
+  backgroundColor: '#0057D9',
+  bio: 'Founder & Creative Director at Rohitwork.',
   updatedAt: new Date().toISOString()
 };
 
@@ -285,8 +285,8 @@ export async function uploadCustomProfilePhoto(
 export async function removeCustomProfilePhoto(): Promise<{ success: boolean; profile: AdminUserProfile }> {
   const res = await saveAdminProfile({
     customPhotoUrl: undefined,
-    avatarType: 'library',
-    avatarId: cachedProfile.avatarId || 'anime-shinobi'
+    avatarType: 'initials',
+    avatarId: undefined
   });
 
   return {

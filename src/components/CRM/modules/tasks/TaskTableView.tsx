@@ -36,23 +36,23 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
   onUpdateStatus
 }) => {
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+    <div className="bg-white dark:bg-[#1c2536] rounded-xl border border-[#dfe5ef] dark:border-[#232732] shadow-xs overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/50 dark:bg-slate-900/50">
               <th className="py-3.5 pl-6 pr-2 w-10">Done</th>
-              <th className="py-3.5 px-4">Task & Project</th>
-              <th className="py-3.5 px-4">Client</th>
-              <th className="py-3.5 px-4">Subcontractor</th>
-              <th className="py-3.5 px-4">Priority</th>
-              <th className="py-3.5 px-4">Status</th>
-              <th className="py-3.5 px-4">Checklist</th>
-              <th className="py-3.5 px-4">Deadline</th>
+              <th className="py-2.5 px-3.5">Task & Project</th>
+              <th className="py-2.5 px-3.5">Client</th>
+              <th className="py-2.5 px-3.5">Subcontractor</th>
+              <th className="py-2.5 px-3.5">Priority</th>
+              <th className="py-2.5 px-3.5">Status</th>
+              <th className="py-2.5 px-3.5">Checklist</th>
+              <th className="py-2.5 px-3.5">Deadline</th>
               <th className="py-3.5 pr-6 pl-2 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+          <tbody className="divide-y divide-slate-100 dark:divide-[#232732] text-xs">
             {tasks.map((task) => {
               const completedCount = task.subtasks ? task.subtasks.filter((s) => s.completed).length : 0;
               const totalCount = task.subtasks ? task.subtasks.length : 0;
@@ -63,7 +63,7 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                 <tr
                   key={task.id}
                   onClick={() => onSelectTask(task)}
-                  className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors cursor-pointer group ${
+                  className={`hover:bg-[#F7F8FA] dark:hover:bg-[#1A1E26] transition-colors cursor-pointer group ${
                     isDone ? 'bg-slate-50/30 dark:bg-slate-900/30' : ''
                   }`}
                 >
@@ -77,7 +77,7 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                   >
                     <button
                       type="button"
-                      className="text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                      className="text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] transition-colors"
                       title={isDone ? 'Mark as To Do' : 'Mark as Completed'}
                     >
                       {isDone ? (
@@ -89,13 +89,13 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                   </td>
 
                   {/* Task & Project */}
-                  <td className="py-4 px-4 max-w-xs">
-                    <div className="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                  <td className="py-2.5 px-3.5 max-w-xs">
+                    <div className="font-bold text-slate-900 dark:text-white group-hover:text-[#5d87ff] dark:group-hover:text-[#5d87ff] transition-colors truncate">
                       {task.title}
                     </div>
                     {task.projectTitle ? (
                       <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                        <FolderKanban className="w-3 h-3 text-indigo-500 shrink-0" />
+                        <FolderKanban className="w-3 h-3 text-[#5d87ff] dark:text-[#5d87ff] shrink-0" />
                         <span className="truncate">{task.projectTitle}</span>
                       </div>
                     ) : (
@@ -104,10 +104,10 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                   </td>
 
                   {/* Client */}
-                  <td className="py-4 px-4 whitespace-nowrap">
+                  <td className="py-2.5 px-3.5 whitespace-nowrap">
                     {task.clientName ? (
                       <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
-                        <Building className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+                        <Building className="w-3.5 h-3.5 text-[#5d87ff] dark:text-[#5d87ff] shrink-0" />
                         <span className="truncate max-w-[140px]">{task.clientName}</span>
                       </div>
                     ) : (
@@ -116,9 +116,9 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                   </td>
 
                   {/* Subcontractor Assignee */}
-                  <td className="py-4 px-4 whitespace-nowrap">
+                  <td className="py-2.5 px-3.5 whitespace-nowrap">
                     <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                      <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-[#5d87ff] dark:text-[#5d87ff] text-[10px] font-bold flex items-center justify-center shrink-0">
                         {task.assignedFreelancerName ? task.assignedFreelancerName.charAt(0) : 'H'}
                       </div>
                       <span className="text-slate-800 dark:text-slate-200 font-medium truncate max-w-[120px]">
@@ -128,19 +128,19 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                   </td>
 
                   {/* Priority */}
-                  <td className="py-4 px-4 whitespace-nowrap">
+                  <td className="py-2.5 px-3.5 whitespace-nowrap">
                     <TaskPriorityBadge priority={task.priority} />
                   </td>
 
                   {/* Status Dropdown */}
                   <td
-                    className="py-4 px-4 whitespace-nowrap"
+                    className="py-2.5 px-3.5 whitespace-nowrap"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <select
                       value={task.status === 'todo' ? 'to_do' : task.status === 'review' ? 'in_review' : task.status}
                       onChange={(e) => onUpdateStatus(task.id, e.target.value as CrmTaskStatus)}
-                      className="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 border-none text-slate-800 dark:text-slate-200 cursor-pointer focus:ring-1 focus:ring-indigo-500"
+                      className="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 border-none text-slate-800 dark:text-slate-200 cursor-pointer focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                     >
                       <option value="to_do">To Do</option>
                       <option value="in_progress">In Progress</option>
@@ -151,7 +151,7 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                   </td>
 
                   {/* Subtask Checklist Progress */}
-                  <td className="py-4 px-4 whitespace-nowrap">
+                  <td className="py-2.5 px-3.5 whitespace-nowrap">
                     {totalCount > 0 ? (
                       <div className="space-y-1 w-28">
                         <div className="flex items-center justify-between text-[10px] text-slate-500 font-medium">
@@ -166,7 +166,7 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                               completedCount === totalCount
                                 ? 'bg-emerald-500'
                                 : completedCount > 0
-                                ? 'bg-indigo-600'
+                                ? 'bg-[#5d87ff] dark:bg-[#5d87ff]'
                                 : 'bg-slate-300'
                             }`}
                             style={{ width: `${(completedCount / totalCount) * 100}%` }}
@@ -179,7 +179,7 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                   </td>
 
                   {/* Due Date with Overdue Indicator */}
-                  <td className="py-4 px-4 whitespace-nowrap">
+                  <td className="py-2.5 px-3.5 whitespace-nowrap">
                     <TaskDueDateBadge dueDate={task.dueDate} isCompleted={isDone} />
                   </td>
 
@@ -194,7 +194,7 @@ export const TaskTableView: React.FC<TaskTableViewProps> = ({
                           href={latestSubmission.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="p-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          className="p-1.5 text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                           title={`Review Submission (R${latestSubmission.revisionRound})`}
                         >
                           <ExternalLink className="w-3.5 h-3.5" />

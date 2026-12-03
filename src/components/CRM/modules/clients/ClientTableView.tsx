@@ -1,7 +1,7 @@
 import React from 'react';
 import { CrmClient, CrmClientStatus } from '../../../../types/crm';
 import { ClientStatusBadge } from './ClientStatusBadge';
-import { saveStoredClient, normalizePhoneNumber } from '../../../../services/crmStorageService';
+import { updateClientStatusWithCloud, normalizePhoneNumber } from '../../../../services/crmStorageService';
 import {
   Phone,
   Mail,
@@ -26,34 +26,38 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
   onEditClient,
   onRefresh
 }) => {
-  const handleQuickStatus = (clientId: string, current: CrmClient, newStatus: CrmClientStatus, e: React.ChangeEvent<HTMLSelectElement>) => {
+  const handleQuickStatus = async (
+    clientId: string,
+    _current: CrmClient,
+    newStatus: CrmClientStatus,
+    e: React.ChangeEvent<HTMLSelectElement>
+  ) => {
     e.stopPropagation();
-    saveStoredClient({
-      id: clientId,
-      name: current.name,
-      status: e.target.value as CrmClientStatus
-    });
+    const res = await updateClientStatusWithCloud(clientId, newStatus);
+    if (!res.success) {
+      alert(res.error || 'Failed to update client status.');
+    }
     if (onRefresh) onRefresh();
   };
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+    <div className="overflow-x-auto rounded-lg border border-[#E7E9EF] dark:border-[#21252F] bg-white dark:bg-[#1c2536]">
       <table className="w-full text-left border-collapse text-xs">
         {/* Table Header */}
         <thead>
-          <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold">
-            <th className="py-3.5 px-4">Client / Brand</th>
-            <th className="py-3.5 px-4">Contact</th>
-            <th className="py-3.5 px-4">Status</th>
-            <th className="py-3.5 px-4">Financials & Projects</th>
-            <th className="py-3.5 px-4">Tags</th>
-            <th className="py-3.5 px-4">Client Since</th>
-            <th className="py-3.5 px-4 text-right">Actions</th>
+          <tr className="border-b border-[#E7E9EF] dark:border-[#21252F] bg-[#F7F8FA] dark:bg-[#1c2536] text-[10.5px] text-[#70788A] dark:text-[#727B8E] uppercase tracking-[0.06em] font-semibold">
+            <th className="py-2.5 px-3.5">Client / Brand</th>
+            <th className="py-2.5 px-3.5">Contact</th>
+            <th className="py-2.5 px-3.5">Status</th>
+            <th className="py-2.5 px-3.5">Financials & Projects</th>
+            <th className="py-2.5 px-3.5">Tags</th>
+            <th className="py-2.5 px-3.5">Client Since</th>
+            <th className="py-2.5 px-3.5 text-right">Actions</th>
           </tr>
         </thead>
 
         {/* Table Body */}
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+        <tbody className="divide-y divide-slate-100 dark:divide-[#232732]">
           {clients.map((client) => {
             const cleanPhone = normalizePhoneNumber(client.phone);
             const waUrl = cleanPhone
@@ -68,16 +72,16 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
               <tr
                 key={client.id}
                 onClick={() => onSelectClient(client)}
-                className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 cursor-pointer transition group"
+                className="hover:bg-[#F7F8FA] dark:hover:bg-[#1A1E26] cursor-pointer transition group"
               >
                 {/* 1. Client / Brand */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#5d87ff] dark:bg-[#5d87ff] text-white font-semibold text-xs flex items-center justify-center shrink-0">
                       {client.name.charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <div className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition flex items-center gap-1.5">
+                      <div className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-[#5d87ff] dark:group-hover:text-[#5d87ff] transition flex items-center gap-1.5">
                         <span>{client.name}</span>
                         {client.isDemo ? (
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
@@ -106,15 +110,15 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
                 </td>
 
                 {/* 2. Contact Details */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="space-y-0.5">
                     {client.phone ? (
-                      <span className="flex items-center gap-1 font-mono text-slate-700 dark:text-slate-300">
-                        <Phone className="w-3 h-3 text-slate-400" />
+                      <span className="flex items-center gap-1 font-mono tabular-nums whitespace-nowrap text-[#11141B] dark:text-[#F3F5F8]">
+                        <Phone className="w-3 h-3 text-[#70798C]" />
                         {client.phone}
                       </span>
                     ) : (
-                      <span className="text-slate-400">No phone</span>
+                      <span className="text-[#70798C] whitespace-nowrap">No phone</span>
                     )}
 
                     {!isPhoneOnly ? (
@@ -131,13 +135,13 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
                 </td>
 
                 {/* 3. Status */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                     <ClientStatusBadge status={client.status} />
                     <select
                       value={client.status || 'active'}
                       onChange={(e) => handleQuickStatus(client.id, client, client.status, e)}
-                      className="text-[11px] py-1 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="text-[11px] py-1 px-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                     >
                       <option value="active">Active</option>
                       <option value="inactive">Inactive</option>
@@ -147,7 +151,7 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
                 </td>
 
                 {/* 4. Financials & Projects */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   <div className="flex items-center gap-1 font-semibold text-slate-900 dark:text-white">
                     <FolderKanban className="w-3.5 h-3.5 text-slate-400" />
                     <span>{client.totalProjects || 0} Projects</span>
@@ -163,7 +167,7 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
                 </td>
 
                 {/* 5. Tags */}
-                <td className="py-3.5 px-4">
+                <td className="py-2.5 px-3.5">
                   {client.tags && client.tags.length > 0 ? (
                     <div className="flex flex-wrap gap-1 max-w-[160px]">
                       {client.tags.slice(0, 2).map((t) => (
@@ -186,7 +190,7 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
                 </td>
 
                 {/* 6. Joined Date */}
-                <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 text-[11px]">
+                <td className="py-2.5 px-3.5 text-slate-500 dark:text-slate-400 text-[11px]">
                   {client.createdAt
                     ? new Date(client.createdAt).toLocaleDateString('en-IN', {
                         day: 'numeric',
@@ -197,7 +201,7 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
                 </td>
 
                 {/* 7. Actions */}
-                <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                <td className="py-2.5 px-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-end gap-1.5">
                     {waUrl && (
                       <a
@@ -216,7 +220,7 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
                         type="button"
                         onClick={() => onEditClient(client)}
                         title="Edit Client"
-                        className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
+                        className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] transition"
                       >
                         <Edit className="w-4 h-4" />
                       </button>

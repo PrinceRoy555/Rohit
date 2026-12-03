@@ -16,6 +16,7 @@ import FloatingElements from './components/FloatingElements';
 import AIChatbot from './components/AIChatbot';
 import Preloader from './components/Preloader';
 import CustomCursor from './components/custom-cursor';
+import { CrmStartupBoundary } from './components/CRM/branding/RohitworkSignatureLogo';
 import { updateDocumentMetadata, updateArticleMetadata } from './seoConfig';
 import { Insight } from './types';
 import { fetchInsightBySlug } from './services/firebase/firestore';
@@ -343,6 +344,9 @@ export default function App() {
 
   // Dynamic SEO, Canonical & Structured Data updates per route
   useEffect(() => {
+    if (typeof document !== 'undefined' && !isAdminOpen && currentRoute !== 'admin') {
+      document.documentElement.style.backgroundColor = '';
+    }
     if (isAdminOpen) {
       updateDocumentMetadata('admin');
     } else if (currentRoute === 'insight-detail' && activeInsight) {
@@ -424,9 +428,11 @@ export default function App() {
   // Dedicated Full-Screen Rohitwork CRM Portal (Isolated from public website layout)
   if (isAdminOpen || currentRoute === 'admin') {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-indigo-600 selection:text-white" id="crm-app-root">
-        <Suspense fallback={<SubpageFallback />}>
-          <AdminPanel
+      <div className="min-h-screen bg-[#111317] text-slate-100 selection:bg-[#0136C9] selection:text-white" id="crm-app-root">
+        <CrmStartupBoundary>
+          {(notifyAuthSettled) => (
+            <Suspense fallback={null}>
+              <AdminPanel
             onClose={() => {
               if (typeof window !== 'undefined' && window.location.hostname.toLowerCase().startsWith('crm.')) {
                 window.location.href = 'https://rohitwork.in';
@@ -443,8 +449,11 @@ export default function App() {
               setIsAdminOpen(false);
               if (currentRoute === 'admin') handleNavigate('home');
             }}
-          />
-        </Suspense>
+                          onAuthSettled={notifyAuthSettled}
+              />
+            </Suspense>
+          )}
+        </CrmStartupBoundary>
       </div>
     );
   }

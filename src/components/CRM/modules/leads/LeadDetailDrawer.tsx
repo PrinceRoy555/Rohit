@@ -4,13 +4,16 @@ import { InquiryStatus } from '../../../../types/cms';
 import {
   saveStoredLead,
   updateLeadPipelineStage,
+  updateLeadStatusWithCloud,
   updateLeadFollowUp,
+  updateLeadFollowUpWithCloud,
   addLeadActivity,
   convertLeadToClient,
   deleteStoredLead,
   deleteLeadWithCloud,
   normalizePhoneNumber
 } from '../../../../services/crmStorageService';
+import { dispatchCrmWorkflowIntent } from '../../../../services/crmBusinessEngine';
 import { LeadStatusBadge } from './LeadStatusBadge';
 import { WHATSAPP_BUSINESS_URL } from '../../../../data';
 import {
@@ -31,7 +34,8 @@ import {
   UserCheck,
   AlertCircle,
   Sparkles,
-  Share2
+  Share2,
+  FileText
 } from 'lucide-react';
 
 interface LeadDetailDrawerProps {
@@ -40,6 +44,7 @@ interface LeadDetailDrawerProps {
   onClose: () => void;
   onEditLead?: (lead: CrmLead) => void;
   onNavigateToClients?: () => void;
+  onNavigateToAiAssistant?: (lead: CrmLead) => void;
 }
 
 export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
@@ -47,7 +52,8 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
   isOpen,
   onClose,
   onEditLead,
-  onNavigateToClients
+  onNavigateToClients,
+  onNavigateToAiAssistant
 }) => {
   if (!isOpen || !lead) return null;
 
@@ -59,11 +65,27 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
   const [conversionSuccess, setConversionSuccess] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Explicit WhatsApp Outreach Confirmation Modal
+  const [showLogWhatsAppModal, setShowLogWhatsAppModal] = useState(false);
+  const [waLogPreset, setWaLogPreset] = useState('Introductory scope estimate and greetings sent');
+  const [waLogCustomNote, setWaLogCustomNote] = useState('');
+
   // Sync if lead prop changes
   React.useEffect(() => {
     setCurrentLead(lead);
     setConversionSuccess(lead.convertedClientId || null);
   }, [lead]);
+
+  // Accessibility: Close drawer on Escape key
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   // Clean phone for WhatsApp direct link
   const rawPhone = currentLead.phone || '';
@@ -74,9 +96,37 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
       )}`
     : null;
 
+  // Handle Explicit WhatsApp Log Confirmation
+  const handleConfirmLogWhatsApp = () => {
+    const finalNote = waLogCustomNote.trim() || waLogPreset;
+    addLeadActivity(currentLead.id, {
+      type: 'whatsapp',
+      content: `Manual WhatsApp Outreach: ${finalNote}`,
+      author: 'Rohit Verma (Admin)'
+    });
+    const newActivity = {
+      id: `act_${Date.now()}`,
+      type: 'whatsapp' as const,
+      content: `Manual WhatsApp Outreach: ${finalNote}`,
+      timestamp: new Date().toISOString(),
+      author: 'Rohit Verma (Admin)'
+    };
+    const nextStage = currentLead.pipelineStage === 'new' ? 'contacted' : currentLead.pipelineStage;
+    const updatedLead: CrmLead = {
+      ...currentLead,
+      pipelineStage: nextStage,
+      status: nextStage === 'contacted' ? 'new' : currentLead.status,
+      activities: [newActivity, ...(currentLead.activities || [])]
+    };
+    saveStoredLead(updatedLead);
+    setCurrentLead(updatedLead);
+    setShowLogWhatsAppModal(false);
+    setWaLogCustomNote('');
+  };
+
   // Status Change
-  const handleStatusChange = (newStatus: LeadPipelineStage) => {
-    updateLeadPipelineStage(currentLead.id, newStatus);
+  const handleStatusChange = async (newStatus: LeadPipelineStage) => {
+    const prevLead = { ...currentLead };
     const nextInqStatus: InquiryStatus = newStatus === 'won' ? 'completed' : newStatus === 'lost' ? 'closed' : 'new';
     const updated: CrmLead = {
       ...currentLead,
@@ -88,21 +138,56 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
       type: 'status_change',
       content: `Status updated to ${newStatus}`
     });
+
+    try {
+      const res = await updateLeadStatusWithCloud(currentLead.id, newStatus);
+      if (res.success && res.lead) {
+        setCurrentLead(res.lead);
+      } else {
+        setCurrentLead(prevLead);
+        alert(res.error || 'Failed to update lead status in cloud.');
+      }
+    } catch (err: any) {
+      setCurrentLead(prevLead);
+      alert(err.message || 'Failed to update lead status in cloud.');
+    }
   };
 
   // Follow-up Date Setting
-  const handleSetFollowUp = (daysAhead: number | null) => {
+  const handleSetFollowUp = async (daysAhead: number | null) => {
+    const prevLead = { ...currentLead };
     if (daysAhead === null) {
-      updateLeadFollowUp(currentLead.id, null);
       setCurrentLead({ ...currentLead, followUpAt: null });
+      try {
+        const res = await updateLeadFollowUpWithCloud(currentLead.id, null);
+        if (!res.success) {
+          setCurrentLead(prevLead);
+          alert(res.error || 'Failed to clear follow-up in cloud.');
+        }
+      } catch (err: any) {
+        setCurrentLead(prevLead);
+        alert(err.message || 'Failed to clear follow-up in cloud.');
+      }
       return;
     }
 
     const targetDate = new Date();
     targetDate.setDate(targetDate.getDate() + daysAhead);
     const iso = targetDate.toISOString();
-    updateLeadFollowUp(currentLead.id, iso, `Follow-up set for +${daysAhead} days`);
     setCurrentLead({ ...currentLead, followUpAt: iso, pipelineStage: 'follow_up' });
+
+    try {
+      const res = await updateLeadFollowUpWithCloud(currentLead.id, iso, `Follow-up set for +${daysAhead} days`);
+      if (res.success && res.lead) {
+        setCurrentLead(res.lead);
+      } else {
+        setCurrentLead(prevLead);
+        alert(res.error || 'Failed to update follow-up in cloud.');
+      }
+    } catch (err: any) {
+      setCurrentLead(prevLead);
+      alert(err.message || 'Failed to update follow-up in cloud.');
+    }
   };
 
   // Add Custom Note / Activity
@@ -165,11 +250,11 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-sm flex justify-end">
       <div
-        className="w-full max-w-xl bg-white dark:bg-slate-900 h-full shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
+        className="w-full max-w-xl bg-white dark:bg-[#1c2536] h-full shadow-2xl border-l border-[#dfe5ef] dark:border-[#232732] flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
         role="dialog"
       >
         {/* Drawer Header */}
-        <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70">
+        <div className="p-6 border-b border-[#dfe5ef] dark:border-[#232732] bg-slate-50/70 dark:bg-slate-900/70">
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -190,6 +275,11 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                     {currentLead.priority}
                   </span>
                 )}
+                {(currentLead.repeatInquiryCount || 1) > 1 && (
+                  <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                    Repeat Inquiry #{currentLead.repeatInquiryCount}
+                  </span>
+                )}
               </div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                 {currentLead.name}
@@ -207,7 +297,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 <button
                   onClick={() => onEditLead(currentLead)}
                   title="Edit Lead"
-                  className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                  className="p-2 rounded-xl text-slate-400 hover:text-[#5d87ff] dark:text-[#5d87ff] dark:hover:text-[#5d87ff] dark:text-[#5d87ff] hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                 >
                   <Edit className="w-4 h-4" />
                 </button>
@@ -284,19 +374,36 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               </a>
             ) : null}
           </div>
+
+          {/* WhatsApp Outreach Confirmation Bar */}
+          {currentLead.phone && (
+            <div className="mt-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+                <MessageSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="font-semibold text-[11px]">Chatted on WhatsApp? Confirm outreach to log to timeline:</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLogWhatsAppModal(true)}
+                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs cursor-pointer shrink-0 transition"
+              >
+                Log Outreach
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Conversion Banner if already converted */}
         {conversionSuccess && (
-          <div className="px-6 py-3 bg-indigo-50 dark:bg-indigo-950/40 border-b border-indigo-200 dark:border-indigo-800/50 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-              <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+          <div className="px-6 py-3 bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 border-b border-[#5d87ff]/20 dark:border-[#5d87ff]/30 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#5d87ff] dark:text-[#5d87ff]">
+              <CheckCircle2 className="w-4 h-4 text-[#5d87ff] dark:text-[#5d87ff]" />
               <span>Converted to Client (ID: {conversionSuccess})</span>
             </div>
             {onNavigateToClients && (
               <button
                 onClick={onNavigateToClients}
-                className="text-xs px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-medium transition"
+                className="text-xs px-2.5 py-1 rounded-md bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white font-medium transition"
               >
                 View Client &rarr;
               </button>
@@ -307,15 +414,15 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
         {/* Drawer Body Scroll */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Status Progression Bar */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-[#dfe5ef] dark:border-[#232732]">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Pipeline Stage
               </span>
               <span className="text-xs text-slate-400">Click to change</span>
             </div>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-              {(['new', 'contacted', 'follow_up', 'qualified', 'won', 'lost'] as LeadPipelineStage[]).map(
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {(['new', 'contacted', 'follow_up', 'qualified', 'proposal_sent', 'negotiation', 'won', 'lost'] as LeadPipelineStage[]).map(
                 (stage) => {
                   const isActive =
                     (currentLead.pipelineStage || currentLead.status) === stage;
@@ -325,7 +432,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                       onClick={() => handleStatusChange(stage)}
                       className={`text-[11px] py-1.5 px-2 rounded-lg font-semibold transition text-center capitalize ${
                         isActive
-                          ? 'bg-indigo-600 text-white shadow-sm'
+                          ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white shadow-sm'
                           : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
@@ -337,16 +444,33 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
             </div>
           </div>
 
-          {/* Convert to Client Button (if not yet converted) */}
-          {!conversionSuccess && (
+          {/* Connected Workflow Actions */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
-              onClick={handleConvertToClient}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition"
+              onClick={() => {
+                onClose();
+                dispatchCrmWorkflowIntent({
+                  targetModule: 'quotations',
+                  action: 'create_quotation_from_lead',
+                  leadId: currentLead.id
+                });
+              }}
+              className="w-full py-2.5 px-4 rounded-xl bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition"
             >
-              <UserCheck className="w-4 h-4" />
-              <span>Convert Lead to Active Client</span>
+              <FileText className="w-4 h-4" />
+              <span>Create Quotation</span>
             </button>
-          )}
+
+            {!conversionSuccess && (
+              <button
+                onClick={handleConvertToClient}
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition"
+              >
+                <UserCheck className="w-4 h-4" />
+                <span>Convert to Client</span>
+              </button>
+            )}
+          </div>
 
           {/* Lead Information Grid */}
           <div className="space-y-3">
@@ -408,6 +532,16 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
                 {currentLead.message}
               </div>
+              {onNavigateToAiAssistant && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateToAiAssistant(currentLead)}
+                  className="w-full py-2 px-3 rounded-xl bg-[#5d87ff]/8 dark:bg-[#5d87ff]/14 hover:bg-[#5d87ff]/10 dark:bg-[#5d87ff]/16 dark:hover:bg-violet-900/50 border border-[#5d87ff]/20 dark:border-[#5d87ff]/30 text-[#5d87ff] dark:text-[#5d87ff] text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#5d87ff] dark:text-[#5d87ff]" />
+                  <span>Draft Approved Reply with AI Assistant</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -422,7 +556,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 <span
                   className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
                     isFollowUpDue
-                      ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 animate-pulse'
+                      ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                       : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
                   }`}
                 >
@@ -502,7 +636,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                     onClick={() => setNewNoteType(t)}
                     className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-md transition ${
                       newNoteType === t
-                        ? 'bg-indigo-600 text-white'
+                        ? 'bg-[#5d87ff] dark:bg-[#5d87ff] text-white'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-slate-200'
                     }`}
                   >
@@ -516,12 +650,12 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                   value={newNoteContent}
                   onChange={(e) => setNewNoteContent(e.target.value)}
                   placeholder={`Log a new ${newNoteType}...`}
-                  className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5d87ff]/25 dark:focus:ring-[#5d87ff]/30"
                 />
                 <button
                   type="submit"
                   disabled={!newNoteContent.trim() || isAddingNote}
-                  className="p-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 transition"
+                  className="p-2 rounded-xl bg-[#5d87ff] dark:bg-[#5d87ff] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white disabled:opacity-40 transition"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -537,7 +671,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                     className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-800/80 text-xs"
                   >
                     <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-                      <span className="font-semibold uppercase text-indigo-600 dark:text-indigo-400">
+                      <span className="font-semibold uppercase text-[#5d87ff] dark:text-[#5d87ff]">
                         {act.type.replace('_', ' ')}
                       </span>
                       <span>
@@ -563,6 +697,73 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Explicit WhatsApp Outreach Confirmation Modal */}
+      {showLogWhatsAppModal && (
+        <div className="fixed inset-0 z-60 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#1c2536] rounded-xl max-w-md w-full p-6 shadow-2xl border border-[#dfe5ef] dark:border-[#232732] space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <MessageSquare className="w-5 h-5" />
+                <span>Confirm WhatsApp Outreach</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLogWhatsAppModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Record a verified WhatsApp communication to <strong>{currentLead.name}</strong>'s activity timeline. This marks the message as officially sent.
+            </p>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold uppercase text-slate-500">Quick Outreach Preset</label>
+              <select
+                value={waLogPreset}
+                onChange={(e) => setWaLogPreset(e.target.value)}
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+              >
+                <option value="Introductory scope estimate and greetings sent">Introductory Scope & Greetings Sent</option>
+                <option value="Official service rate card and deliverable portfolio shared">Service Rate Card & Portfolio Shared</option>
+                <option value="Milestone proposal follow-up sent">Milestone Proposal Follow-up Sent</option>
+                <option value="Call scheduling invite sent">Call Scheduling Invite Sent</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold uppercase text-slate-500">Additional Custom Notes (Optional)</label>
+              <textarea
+                value={waLogCustomNote}
+                onChange={(e) => setWaLogCustomNote(e.target.value)}
+                placeholder="E.g., Client requested follow-up tomorrow at 3 PM..."
+                rows={2}
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowLogWhatsAppModal(false)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmLogWhatsApp}
+                className="px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
+              >
+                Confirm & Record to Timeline
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -23,12 +23,13 @@ import {
   ExternalLink,
   PlusCircle,
   FileSpreadsheet,
-  Loader2
+  Loader2,
+  AlertTriangle
 } from 'lucide-react';
 import { CrmInvoice, CrmInvoiceStatus, CrmPayment } from '../../../../types/crm';
 import {
-  updateInvoiceStatus,
-  duplicateStoredInvoice,
+  updateInvoiceStatusWithCloud,
+  duplicateInvoiceWithCloud,
   deleteStoredInvoice,
   deleteInvoiceWithCloud,
   getStoredPayments,
@@ -63,6 +64,8 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
 
   const [currentInv, setCurrentInv] = useState<CrmInvoice>(invoice);
   const [invoicePayments, setInvoicePayments] = useState<CrmPayment[]>([]);
+  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const settings = getStoredSettings();
 
   useEffect(() => {
@@ -70,7 +73,17 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
     const allPayments = getStoredPayments();
     const related = allPayments.filter((p) => p.invoiceId === invoice.id);
     setInvoicePayments(related);
+    setErrorMessage(null);
   }, [invoice]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   const handlePrint = async () => {
     await printDocument(
@@ -88,34 +101,63 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
     );
   };
 
-  const handleStatusUpdate = (status: CrmInvoiceStatus) => {
-    const updated = updateInvoiceStatus(currentInv.id, status);
-    if (updated) {
-      setCurrentInv(updated);
-      if (onStatusChanged) onStatusChanged(updated);
+  const handleStatusUpdate = async (status: CrmInvoiceStatus) => {
+    setIsProcessing(true);
+    setErrorMessage(null);
+    try {
+      const res = await updateInvoiceStatusWithCloud(currentInv.id, status);
+      if (!res.success) {
+        setErrorMessage(res.error || 'Failed to update invoice status.');
+        return;
+      }
+      if (res.invoice) {
+        setCurrentInv(res.invoice);
+        if (onStatusChanged) onStatusChanged(res.invoice);
+      }
+    } finally {
+      setIsProcessing(false);
     }
   };
 
-  const handleDuplicate = () => {
-    const dup = duplicateStoredInvoice(currentInv.id);
-    if (dup) {
-      alert(`Invoice duplicated as ${dup.invoiceNumber}`);
-      if (onDuplicateInvoice) onDuplicateInvoice(dup);
+  const handleDuplicate = async () => {
+    setIsProcessing(true);
+    setErrorMessage(null);
+    try {
+      const res = await duplicateInvoiceWithCloud(currentInv.id);
+      if (!res.success) {
+        setErrorMessage(res.error || 'Failed to duplicate invoice.');
+        return;
+      }
+      if (res.invoice) {
+        alert(`Invoice duplicated as ${res.invoice.invoiceNumber}`);
+        if (onDuplicateInvoice) onDuplicateInvoice(res.invoice);
+      }
+    } finally {
+      setIsProcessing(false);
     }
   };
 
   const handleDelete = async () => {
+    const paymentWarning = currentInv.amountPaid > 0
+      ? ` Warning: This invoice has ₹${currentInv.amountPaid.toLocaleString('en-IN')} in recorded payments which will be unlinked.`
+      : '';
     const confirmDel = window.confirm(
-      `Are you sure you want to delete invoice ${currentInv.invoiceNumber}?`
+      `Are you sure you want to delete invoice ${currentInv.invoiceNumber}?${paymentWarning}`
     );
-    if (confirmDel) {
+    if (!confirmDel) return;
+
+    setIsProcessing(true);
+    setErrorMessage(null);
+    try {
       const res = await deleteInvoiceWithCloud(currentInv.id);
       if (!res.success) {
-        alert(res.error || 'Failed to delete invoice record.');
+        setErrorMessage(res.error || 'Failed to delete invoice record.');
         return;
       }
       onClose();
       if (onStatusChanged) onStatusChanged({ ...currentInv, status: 'cancelled' });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -213,11 +255,11 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
 
       <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/70 backdrop-blur-sm flex justify-end">
         <div
-          className="w-full max-w-4xl bg-slate-100 dark:bg-slate-950 h-full shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
+          className="w-full max-w-4xl bg-slate-100 dark:bg-slate-950 h-full shadow-2xl border-l border-[#E6E8EF] dark:border-[#232732] flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
           role="dialog"
         >
           {/* Top Control Bar (Screen Only) */}
-          <div className="p-4 px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-4 no-print print:hidden">
+          <div className="p-4 px-6 border-b border-[#E6E8EF] dark:border-[#232732] bg-white dark:bg-[#161920] flex items-center justify-between gap-4 no-print print:hidden">
             <div className="flex items-center gap-3">
               <span className="font-mono text-sm font-bold text-slate-800 dark:text-slate-100 px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
                 {currentInv.invoiceNumber}
@@ -269,7 +311,8 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
               <button
                 type="button"
                 onClick={handlePrint}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition"
+                disabled={isProcessing}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0136C9] dark:bg-[#246BFD] hover:bg-[#012CA3] dark:hover:bg-[#1D5AE0] text-white rounded-xl text-xs font-semibold shadow-sm transition"
                 title="Print invoice document"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -280,6 +323,7 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleDownloadPdf}
+                disabled={isProcessing}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl text-xs font-semibold shadow-sm transition"
                 title="Save Invoice as PDF (Select 'Save as PDF' destination)"
               >
@@ -290,8 +334,9 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
               {/* Status Switcher Dropdown */}
               <select
                 value={currentInv.status}
+                disabled={isProcessing}
                 onChange={(e) => handleStatusUpdate(e.target.value as CrmInvoiceStatus)}
-                className="text-xs px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium focus:ring-2 focus:ring-indigo-500"
+                className="text-xs px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium focus:ring-2 focus:ring-[#0136C9]/25 dark:focus:ring-[#246BFD]/30"
               >
                 <option value="draft">Draft</option>
                 <option value="sent">Sent</option>
@@ -307,7 +352,7 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
                   type="button"
                   onClick={() => onEditInvoice(currentInv)}
                   title="Edit Invoice"
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#0136C9] dark:text-[#60A5FA] hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                 >
                   <Edit className="w-4 h-4" />
                 </button>
@@ -317,8 +362,9 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleDuplicate}
+                disabled={isProcessing}
                 title="Duplicate Invoice"
-                className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-[#0136C9] dark:text-[#60A5FA] hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               >
                 <Copy className="w-4 h-4" />
               </button>
@@ -327,6 +373,7 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleDelete}
+                disabled={isProcessing}
                 title="Delete Invoice"
                 className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               >
@@ -342,6 +389,23 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Error Alert Banner */}
+          {errorMessage && (
+            <div className="bg-rose-50 dark:bg-rose-950/40 border-b border-rose-200 dark:border-rose-800/60 p-3 px-6 text-xs text-rose-800 dark:text-rose-200 flex items-center justify-between no-print print:hidden">
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{errorMessage}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setErrorMessage(null)}
+                className="text-rose-600 hover:text-rose-800 text-xs font-bold"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {/* Document Content Area */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-8">
@@ -361,7 +425,7 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
                       <h1 className="text-xl font-black text-slate-950 tracking-tight leading-none uppercase">
                         ROHITWORK
                       </h1>
-                      <p className="text-[11px] font-semibold text-indigo-600 uppercase tracking-widest mt-0.5">
+                      <p className="text-[11px] font-semibold text-[#0136C9] dark:text-[#60A5FA] uppercase tracking-widest mt-0.5">
                         Creative Studio
                       </p>
                     </div>
@@ -416,7 +480,7 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
                       </span>
                     </div>
                     {currentInv.quotationNumber && (
-                      <div className="flex items-center sm:justify-end gap-1 text-[11px] text-indigo-600">
+                      <div className="flex items-center sm:justify-end gap-1 text-[11px] text-[#0136C9] dark:text-[#60A5FA]">
                         <FileSpreadsheet className="w-3 h-3" />
                         <span>Proposal Ref: {currentInv.quotationNumber}</span>
                       </div>
@@ -610,7 +674,7 @@ export const InvoicePreviewDrawer: React.FC<InvoicePreviewDrawerProps> = ({
                   <div className="flex justify-between items-center text-slate-600">
                     <span>
                       {currentInv.isGstEnabled
-                        ? 'Goods & Services Tax (GST 18%):'
+                        ? `Goods & Services Tax (GST ${currentInv.taxPercentage || 18}%):`
                         : 'GST / Taxes (Non-GST):'}
                     </span>
                     <span className="font-mono font-semibold">
