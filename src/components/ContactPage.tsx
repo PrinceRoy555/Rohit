@@ -30,6 +30,7 @@ interface ContactFormData {
   phone?: string;
   projectType: string;
   message: string;
+  consent: boolean;
 }
 
 const PROJECT_TYPES = [
@@ -56,7 +57,8 @@ export default function ContactPage() {
     watch,
     formState: { errors }
   } = useForm<ContactFormData>({
-    mode: 'onTouched'
+    mode: 'onTouched',
+    defaultValues: { consent: false }
   });
 
   const onSubmit = async (data: ContactFormData) => {
@@ -72,7 +74,7 @@ export default function ContactPage() {
         selectedService: data.projectType || 'General Creative Enquiry',
         budgetRange: 'Not specified',
         projectDescription: data.message,
-        consentAccepted: true,
+        consentAccepted: data.consent,
         source: 'contact_page'
       });
 
@@ -405,6 +407,29 @@ export default function ContactPage() {
                     </div>
                     {errors.message && (
                       <p className="text-red-500 text-[11px] mt-1 font-medium">{errors.message.message}</p>
+                    )}
+                  </div>
+
+                  {/* Consent Checkbox */}
+                  <div>
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        id="contact-page-consent"
+                        type="checkbox"
+                        {...register('consent', { required: 'Please agree to RohitWork processing your project enquiry.' })}
+                        aria-invalid={Boolean(errors.consent)}
+                        aria-describedby={errors.consent ? 'contact-page-consent-error' : undefined}
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#0866F5]"
+                      />
+                      <div className="text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
+                        <label htmlFor="contact-page-consent" className="cursor-pointer">
+                          I consent to RohitWork storing my submitted details and contacting me regarding my project enquiry, in accordance with the Privacy Policy. *
+                        </label>{' '}
+                        <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#0866F5] dark:text-[#60A5FA] underline">Read the Privacy Policy</a>
+                      </div>
+                    </div>
+                    {errors.consent && (
+                      <p id="contact-page-consent-error" className="text-red-500 text-[11px] mt-1 font-medium">{errors.consent.message}</p>
                     )}
                   </div>
 
