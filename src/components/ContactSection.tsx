@@ -153,7 +153,7 @@ export default function ContactSection() {
         selectedService: data.service,
         budgetRange: data.budget,
         projectDescription: data.description.trim(),
-        consentAccepted: true,
+        consentAccepted: data.consent,
         attachmentName: file ? file.name : undefined,
         attachmentType: file ? file.type : undefined,
         attachmentSize: file ? file.size : undefined,
@@ -407,7 +407,7 @@ export default function ContactSection() {
                   <div>
                     <h4 className="text-text-primary font-semibold text-sm">Enquiry Submitted Successfully!</h4>
                     <p className="text-text-secondary text-xs mt-1 leading-relaxed">
-                      Thank you! Your enquiry has been submitted successfully. Rohit or the Unicivix Solutions team will contact you soon.
+                      Thank you! Your enquiry has been submitted successfully. RohitWork will contact you soon.
                     </p>
                   </div>
                 </motion.div>
@@ -710,12 +710,15 @@ export default function ContactSection() {
                 <input
                   id="consent"
                   type="checkbox"
-                  {...register('consent', { required: 'You must consent to allow Rohit Verma and Unicivix Solutions to contact you.' })}
+                  {...register('consent', { required: 'Please agree to RohitWork processing your project enquiry.' })}
                   className="mt-0.5 w-4 h-4 rounded text-accent-primary focus:ring-accent-primary border-border-color bg-bg-primary cursor-pointer"
                 />
-                <label htmlFor="consent" className="text-xs text-text-secondary leading-relaxed cursor-pointer">
-                  I consent to allow Rohit Verma and the Unicivix Solutions team to store my details and contact me regarding my project enquiry. *
-                </label>
+                <div className="text-xs text-text-secondary leading-relaxed">
+                  <label htmlFor="consent" className="cursor-pointer">
+                    I consent to RohitWork storing my submitted details and contacting me regarding my project enquiry, in accordance with the Privacy Policy. *
+                  </label>{' '}
+                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-accent-primary underline">Read the Privacy Policy</a>
+                </div>
               </div>
               {errors.consent && (
                 <span className="text-xs text-red-400 font-semibold block -mt-2">{errors.consent.message}</span>
