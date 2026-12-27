@@ -23,7 +23,7 @@ export default function TermsAndConditionsContent() {
           </div>
         </div>
         <p className="text-text-secondary text-sm leading-relaxed">
-          These Terms and Conditions govern the freelance design, video editing, web development, and digital marketing services provided by <strong className="text-text-primary">Rohit Verma</strong> (&ldquo;Designer,&rdquo; &ldquo;we,&rdquo; or &ldquo;our&rdquo;), Founder of Unicivix Solutions, through this portfolio website and direct client agreements.
+          These Terms and Conditions govern the freelance design, video editing, web development, and digital marketing services provided by <strong className="text-text-primary">Rohit Verma</strong> (&ldquo;Designer,&rdquo; &ldquo;we,&rdquo; or &ldquo;our&rdquo;), operating under the RohitWork brand, through this portfolio website and direct client agreements.
         </p>
         <div className="mt-4 p-3.5 bg-accent-primary/5 border border-accent-primary/20 rounded-xl flex items-start gap-2.5 text-xs text-text-primary font-medium">
           <Scale className="w-4 h-4 text-accent-primary flex-shrink-0 mt-0.5" />

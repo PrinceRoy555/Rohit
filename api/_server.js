@@ -939,10 +939,10 @@ var PROJECTS_DATA = [
     id: "p2",
     title: "Brand Identity & Visual System",
     category: "Branding",
-    image: "https://picsum.photos/seed/brand-system/800/600",
+    image: "/images/portfolio/brand-identity.jpg",
     description: "Comprehensive brand identity system including logo design, color typography standards, stationery collateral, and digital asset guidelines.",
     tools: ["Adobe Illustrator", "Adobe Photoshop", "Figma"],
-    client: "Unicivix Creative Lab",
+    client: "RohitWork",
     date: "2025",
     link: "https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026",
     details: "Crafted an end-to-end visual identity language with high-contrast color palettes, custom logo geometry, typographic pairing scales, and adaptable brand asset templates."
@@ -951,7 +951,7 @@ var PROJECTS_DATA = [
     id: "p3",
     title: "Hodu Academy Social Media Campaign",
     category: "Social Media Design",
-    image: "https://picsum.photos/seed/hodu-social/800/600",
+    image: "/images/portfolio/social-media-campaign.jpg",
     description: "An expansive visual design system for educational social channels, including custom templates, curated carousels, and highly-stylized informational graphics.",
     tools: ["Adobe Photoshop", "Canva", "Adobe Illustrator"],
     client: "Hodu Academy, Jaipur",
@@ -963,7 +963,7 @@ var PROJECTS_DATA = [
     id: "p4",
     title: "Modern Product Packaging & Label Design",
     category: "Packaging",
-    image: "https://picsum.photos/seed/packaging-box/800/600",
+    image: "/images/portfolio/packaging-design.jpg",
     description: "Retail packaging and custom die-cut label design engineered with crisp typographic hierarchy and print-ready CMYK specifications.",
     tools: ["Adobe Illustrator", "Adobe Photoshop", "CorelDRAW"],
     client: "Organic Naturals",
@@ -975,7 +975,7 @@ var PROJECTS_DATA = [
     id: "p5",
     title: "Corporate Print Collateral & Brochures",
     category: "Print Design",
-    image: "https://picsum.photos/seed/print-collateral/800/600",
+    image: "/images/portfolio/print-design.jpg",
     description: "Bifold brochures, exhibition flyers, and large format corporate banners designed with high-resolution vector precision.",
     tools: ["CorelDRAW", "Adobe Illustrator", "Adobe Photoshop"],
     client: "CBT Industrial Expo",
@@ -987,7 +987,7 @@ var PROJECTS_DATA = [
     id: "p6",
     title: "Digital Marketing & Social Ads",
     category: "Marketing Design",
-    image: "https://picsum.photos/seed/marketing-ads/800/600",
+    image: "/images/portfolio/marketing-design.jpg",
     description: "Display ad banners, promotional story ads, and sales landing graphics designed for targeted digital campaigns.",
     tools: ["Adobe Photoshop", "Canva", "Adobe Firefly"],
     client: "Growth Media Group",
@@ -999,7 +999,7 @@ var PROJECTS_DATA = [
     id: "p7",
     title: "Custom YouTube Thumbnails",
     category: "Thumbnail Design",
-    image: "/images/youtube-thumbnail-portfolio.png",
+    image: "/images/youtube-thumbnail-portfolio.webp",
     fallbackImage: "https://lh3.googleusercontent.com/d/1voCLZkaqF_ROVJ-eK9kO9H_5DXn5F1NH=w1600",
     description: "Custom YouTube thumbnails featuring expressive cutouts, lighting effects, bold hooks, and optimized visual hierarchy.",
     tools: ["Adobe Photoshop", "Adobe Firefly"],
@@ -1025,7 +1025,7 @@ var PROJECTS_DATA = [
     id: "p9",
     title: "Kinetic Motion Graphics & Visual Effects",
     category: "Motion Graphics",
-    image: "https://picsum.photos/seed/motion-promo/800/600",
+    image: "/images/portfolio/motion-graphics.jpg",
     description: "A futuristic promotional animation leveraging custom sound synchronization, smooth vector shape transitions, and 3D camera effects in After Effects.",
     tools: ["Adobe After Effects", "Adobe Illustrator", "Photoshop"],
     client: "Creative Tech Lab",
@@ -1035,15 +1035,32 @@ var PROJECTS_DATA = [
   },
   {
     id: "p10",
-    title: "Creative Portfolio UI/UX System",
-    category: "UI/UX Design",
-    image: "https://picsum.photos/seed/portfolio-web/800/600",
-    description: "A premium dark-themed custom user interface design and responsive layout built for creative professionals to showcase artwork, experiences, and packages elegantly.",
-    tools: ["Figma", "React.js", "Tailwind CSS", "TypeScript"],
-    client: "Unicivix Solutions",
-    date: "2026",
-    link: "https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026",
-    details: "A polished digital experience designed with responsive grids, fluid micro-interactions, dark aesthetic backdrops, and seamless project intake workflows."
+    title: "RohitWork \u2013 Creative & Digital Solutions",
+    category: "Website Design & Development",
+    filterCategory: "Website Design & Development",
+    image: "/images/portfolio/rohitwork-website.jpg",
+    fallbackImage: "/images/portfolio/rohitwork-website.jpg",
+    isShowcasePoster: true,
+    isRealClientProject: false,
+    clientIndustry: "Own Business Website",
+    description: "A professional creative and digital services website showcasing our services, portfolio, business capabilities and client enquiry system.",
+    tools: [],
+    client: "RohitWork",
+    date: "",
+    liveUrl: "https://www.rohitwork.in/",
+    link: "https://www.rohitwork.in/",
+    details: "Responsive website design and development, Service catalogue, Category-wise portfolio showcase, Project detail viewer, Pricing and quotation system, Contact and WhatsApp integration, Light and dark modes, and AI chatbot integration.",
+    solution: "Responsive website design and development, Service catalogue, Category-wise portfolio showcase, Project detail viewer, Pricing and quotation system, Contact and WhatsApp integration, Light and dark modes, and AI chatbot integration.",
+    servicesDelivered: [
+      "Responsive website design and development",
+      "Service catalogue",
+      "Category-wise portfolio showcase",
+      "Project detail viewer",
+      "Pricing and quotation system",
+      "Contact and WhatsApp integration",
+      "Light and dark modes",
+      "AI chatbot integration"
+    ]
   }
 ];
 var TESTIMONIALS_DATA = [
@@ -1052,7 +1069,7 @@ var TESTIMONIALS_DATA = [
     name: "Suresh Sharma",
     role: "Director of Marketing",
     company: "Hodu Academy, Jaipur",
-    image: "https://picsum.photos/seed/suresh/200/200",
+    image: "",
     rating: 5,
     feedback: "Rohit is an exceptionally talented designer. His unique ability to combine striking graphic designs with smooth, engaging motion graphics transformed our promotional campaigns. His dedication to quality, prompt communication, and technical expertise make him a key asset to our media pipeline."
   },
@@ -1061,7 +1078,7 @@ var TESTIMONIALS_DATA = [
     name: "Vikram Aditya",
     role: "Founder",
     company: "Creative Portfolio",
-    image: "https://picsum.photos/seed/vikram/200/200",
+    image: "",
     rating: 5,
     feedback: "Working with Rohit on our brand identity was an absolute breeze. He understood our vision instantly and developed a highly polished, premium logo and styling guidelines that our customers constantly compliment us on. He is efficient, responsive, and highly professional."
   },
@@ -1070,12 +1087,12 @@ var TESTIMONIALS_DATA = [
     name: "Nisha Vardhan",
     role: "Creative Lead",
     company: "Vibe Media Solutions",
-    image: "https://picsum.photos/seed/nisha/200/200",
+    image: "",
     rating: 5,
     feedback: "Rohit's video editing and motion graphics skills are world-class. He produced multiple social media promotional reels for us, keeping user retention rates higher than any visual asset we have used prior. His eye for timing, modern pacing, and kinetic transitions is incredible."
   }
 ];
-var ROHIT_PROFILE_IMAGE_URL = "/images/rohit-verma-portrait.png";
+var ROHIT_PROFILE_IMAGE_URL = "/images/rohit-verma-portrait.webp";
 var SOCIAL_LINKS = [
   {
     name: "LinkedIn",
@@ -1093,12 +1110,6 @@ var SOCIAL_LINKS = [
     name: "Instagram (Personal)",
     url: "https://www.instagram.com/the1rohit__/",
     label: "Rohit Verma Personal Instagram",
-    icon: "Instagram"
-  },
-  {
-    name: "Instagram (Unicivix)",
-    url: "https://www.instagram.com/unicivix_solutions/",
-    label: "Unicivix Solutions on Instagram",
     icon: "Instagram"
   }
 ];
@@ -1210,10 +1221,10 @@ var DEFAULT_SITE_CONFIG = {
     whatsappUrl: WHATSAPP_BUSINESS_URL,
     location: "Jaipur, Rajasthan, India",
     availableForWork: true,
-    yearsExperience: "3+ Years",
-    projectsCompleted: "100+",
-    satisfiedClients: "50+",
-    creativeToolsCount: "15+",
+    yearsExperience: "4 Years",
+    projectsCompleted: "80+",
+    satisfiedClients: "100+",
+    creativeToolsCount: "30+",
     countriesServed: "12+",
     resumeUrl: RESUME_PDF_URL,
     socials: SOCIAL_LINKS
@@ -1237,8 +1248,8 @@ var DEFAULT_SITE_CONFIG = {
   },
   seo: {
     siteTitle: "Rohit Verma | Graphic Designer, Video Editor & Creative Director Jaipur",
-    metaDescription: "Official portfolio of Rohit Verma. Expert graphic designer, video editor, and founder of Unicivix Solutions based in Jaipur, India. Specializing in branding, social creatives, and motion graphics.",
-    keywords: "Rohit Verma, Graphic Designer Jaipur, Video Editor Jaipur, Unicivix Solutions, Brand Identity, Motion Graphics, Thumbnail Designer, Photoshop, After Effects",
+    metaDescription: "Official portfolio of Rohit Verma. Expert graphic designer, video editor, and founder of RohitWork based in Jaipur, India. Specializing in branding, social creatives, and motion graphics.",
+    keywords: "Rohit Verma, Graphic Designer Jaipur, Video Editor Jaipur, RohitWork, Brand Identity, Motion Graphics, Thumbnail Designer, Photoshop, After Effects",
     ogTitle: "Rohit Verma | Creative Portfolio & Agency",
     ogDescription: "Explore award-winning graphic design, brand identity, video editing, and motion graphics by Rohit Verma.",
     ogImage: "https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=1200&q=80",
@@ -1358,9 +1369,9 @@ var DEFAULT_SITE_CONFIG = {
     },
     unicivix: {
       id: "unicivix",
-      title: "Unicivix Solutions",
-      subtitle: "Creative and digital growth agency founded by Rohit Verma.",
-      badge: "Agency Arm",
+      title: "RohitWork",
+      subtitle: "Creative and digital growth studio founded by Rohit Verma.",
+      badge: "Studio Arm",
       isVisible: true,
       order: 11
     }
@@ -1413,7 +1424,7 @@ var BUILT_IN_TEMPLATES = [
     thumbnail: "https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=600&q=80",
     isBuiltIn: true,
     createdAt: "2026-02-01T00:00:00Z",
-    author: "Unicivix Design System",
+    author: "RohitWork Design System",
     config: {
       ...DEFAULT_SITE_CONFIG,
       branding: {

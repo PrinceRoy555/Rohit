@@ -81,11 +81,12 @@ export default function HeroSection() {
   const secondaryCtaText = hero?.ctaSecondaryText || 'Explore Portfolio';
 
   const portrait = getAuthoritativeProfileImage(branding?.avatarImage);
-  const cutoutImage = '/images/rohit-cutout.png';
+  const cutoutImage = '/images/rohit-cutout.webp';
 
   // Verified CMS statistics
-  const yearsExperience = branding?.yearsExperience ? parseInt(branding.yearsExperience, 10) || 3 : 3;
-  const projectsCompleted = branding?.projectsCompleted ? parseInt(branding.projectsCompleted, 10) || 100 : 100;
+  const yearsExperience = branding?.yearsExperience ? parseInt(branding.yearsExperience, 10) || 4 : 4;
+  const projectsCompleted = branding?.projectsCompleted ? parseInt(branding.projectsCompleted, 10) || 80 : 80;
+  const totalClients = branding?.satisfiedClients ? parseInt(branding.satisfiedClients, 10) || 100 : 100;
 
   const shouldReduceMotion = useReducedMotion();
 
@@ -123,6 +124,7 @@ export default function HeroSection() {
   const countProjects = useCountUp(projectsCompleted, 2800, hasEnteredViewport, !!shouldReduceMotion);
   const countYears = useCountUp(yearsExperience, 2800, hasEnteredViewport, !!shouldReduceMotion);
   const countSatisfaction = useCountUp(98, 2800, hasEnteredViewport, !!shouldReduceMotion);
+  const countClients = useCountUp(totalClients, 2800, hasEnteredViewport, !!shouldReduceMotion);
 
   // Framer Motion animation variants for Entrance & Stagger
   const statsCardVariants: Variants = {
@@ -640,12 +642,12 @@ export default function HeroSection() {
                 <Award className="w-5 h-5 sm:w-6 sm:h-6 text-[#0866F5]" />
               </motion.div>
               <div>
-                {/* 3. Count-up: 0 -> 100+ over 2s with easeOutCubic */}
+                {/* 3. Count-up: 0 -> 80+ over 2s with easeOutCubic */}
                 <div className="text-2xl sm:text-3xl lg:text-[32px] font-black text-[#071B49] dark:text-white leading-none tracking-tight">
                   {countProjects}+
                 </div>
                 <div className="text-xs sm:text-sm font-semibold text-[#64748B] dark:text-[#94A3B8] mt-1">
-                  Projects Completed
+                  Completed Projects
                 </div>
               </div>
 
@@ -677,7 +679,7 @@ export default function HeroSection() {
               />
             </motion.div>
 
-            {/* Stat 2: 3+ Years Experience */}
+            {/* Stat 2: 4 Years Professional Experience */}
             <motion.div
               variants={statItemVariants}
               whileHover={shouldReduceMotion ? undefined : { y: -4 }}
@@ -703,12 +705,12 @@ export default function HeroSection() {
                 <Users className="w-5 h-5 sm:w-6 sm:h-6 text-[#0866F5]" />
               </motion.div>
               <div>
-                {/* 3. Count-up: 0 -> 3+ over 2s with easeOutCubic */}
+                {/* 3. Count-up: 0 -> 4 Years over 2s with easeOutCubic */}
                 <div className="text-2xl sm:text-3xl lg:text-[32px] font-black text-[#071B49] dark:text-white leading-none tracking-tight">
-                  {countYears}+
+                  {countYears} Years
                 </div>
                 <div className="text-xs sm:text-sm font-semibold text-[#64748B] dark:text-[#94A3B8] mt-1">
-                  Years Experience
+                  Professional Experience
                 </div>
               </div>
 
@@ -844,11 +846,11 @@ export default function HeroSection() {
                 </motion.div>
               </motion.div>
               <div>
-                <div className="text-xl sm:text-2xl lg:text-[24px] font-black text-[#071B49] dark:text-white leading-none tracking-tight">
-                  Trusted by
+                <div className="text-2xl sm:text-3xl lg:text-[32px] font-black text-[#071B49] dark:text-white leading-none tracking-tight">
+                  {countClients}+
                 </div>
                 <div className="text-xs sm:text-sm font-semibold text-[#64748B] dark:text-[#94A3B8] mt-1">
-                  Growing Businesses
+                  Total Clients
                 </div>
               </div>
             </motion.div>

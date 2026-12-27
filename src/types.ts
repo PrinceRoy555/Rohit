@@ -5,22 +5,44 @@ export interface PortfolioCategory {
   alt?: string;
 }
 
+export interface ProjectResultMetric {
+  label: string;
+  value: string;
+}
+
 export interface Project {
   id: string;
   title: string;
+  subtitle?: string;
   category: string;
+  filterCategory?: string;
   image: string;
   fallbackImage?: string;
+  mobileImage?: string;
+  gallery?: string[];
   description: string;
   tools: string[];
+  features?: string[];
+  servicesDelivered?: string[];
+  deliverables?: string;
   link?: string;
+  liveUrl?: string;
   externalLink?: string;
   videoUrl?: string;
   details?: string;
+  requirements?: string;
+  solution?: string;
   client?: string;
+  clientIndustry?: string;
+  clientLogo?: string;
+  isRealClientProject?: boolean;
+  isShowcasePoster?: boolean;
   date?: string;
   year?: string;
   isFeatured?: boolean;
+  results?: ProjectResultMetric[];
+  brandColors?: string[];
+  typography?: string[];
 }
 
 export interface Experience {

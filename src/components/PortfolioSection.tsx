@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -19,7 +19,7 @@ import { useSiteConfig } from '../context/SiteConfigContext';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { Project, PortfolioCategory } from '../types';
 import creativePortfolioCoverAsset from '../assets/images/creative-portfolio-cover.jpg';
-import youtubeThumbnailAsset from '../assets/images/youtube-thumbnail-portfolio.png';
+import youtubeThumbnailAsset from '../assets/images/youtube-thumbnail-portfolio.webp';
 import commercialVideoAsset from '../assets/images/commercial-promotional-video.jpg';
 
 interface ProjectImageProps {
@@ -57,6 +57,12 @@ function ProjectImage({ project, className = '', imgClassName = '', isModal = fa
   const [sourceIndex, setSourceIndex] = useState(0);
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    setSourceIndex(0);
+    setHasError(false);
+    setIsLoaded(false);
+  }, [project.id, project.image]);
 
   const currentSrc = fallbackSources[sourceIndex] || project.image;
 
@@ -205,7 +211,7 @@ export default function PortfolioSection() {
     }
   }, [activeCategory]);
 
-  // Keyboard navigation for categories & modal escape
+  // Keyboard navigation for categories & modal escape (ignoring inputs)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (selectedProject) {
@@ -213,10 +219,15 @@ export default function PortfolioSection() {
           e.preventDefault();
           setSelectedProject(null);
         }
-      } else {
-        if (e.key === 'ArrowLeft') handlePrev();
-        if (e.key === 'ArrowRight') handleNext();
+        return;
       }
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+      if (e.key === 'ArrowLeft') handlePrev();
+      if (e.key === 'ArrowRight') handleNext();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);

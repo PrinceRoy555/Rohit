@@ -20,7 +20,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { WHATSAPP_BUSINESS_URL, contactConfig } from '../data';
-import { submitChatbotLead } from '../services/firebase/firestore';
+import { submitChatbotLead, generateSubmissionId } from '../services/firebase/firestore';
 import { useBodyScrollLock } from '../lib/scrollLock';
 
 export interface ActionCTA {
@@ -472,7 +472,7 @@ export default function AIChatbot() {
       const fallbackAiMsg: Message = {
         id: `ai-fallback-${Date.now()}`,
         sender: 'ai',
-        text: `Thanks for asking! Rohit Verma & Unicivix Solutions offer professional Graphic Design, Brand Identity, UI/UX Design, Video Editing, Motion Graphics, Social Media Management, and Vibe Coding. You can request a quote or contact Rohit directly below!`,
+        text: `Thanks for asking! Rohit Verma and RohitWork offer professional Graphic Design, Brand Identity, UI/UX Design, Video Editing, Motion Graphics, Social Media Management, and Vibe Coding. You can request a quote or contact Rohit directly below!`,
         timestamp: formatTime(new Date()),
         cta: {
           label: "Send Direct Email",
@@ -617,53 +617,80 @@ export default function AIChatbot() {
     initializeDefaultChat();
   };
 
+  const chatSubmissionIdRef = useRef<string | null>(null);
+  const chatInFlightRef = useRef(false);
+
   const handleEnquirySubmit = async () => {
+    if (isLoading || chatInFlightRef.current) return;
+    chatInFlightRef.current = true;
     setIsLoading(true);
     const summaryText = `Name: ${leadData.name}, Business: ${leadData.business}, Service: ${leadData.service}, Desc: ${leadData.description}, Style: ${leadData.style}, Audience: ${leadData.audience}, Budget: ${leadData.budget}, Deadline: ${leadData.deadline}`;
 
-    const res = await submitChatbotLead({
-      name: leadData.name || 'Anonymous Visitor',
-      businessName: leadData.business,
-      email: leadData.email,
-      phone: leadData.phone,
-      requiredService: leadData.service,
-      projectDescription: leadData.description,
-      preferredStyle: leadData.style,
-      targetAudience: leadData.audience,
-      budgetRange: leadData.budget,
-      deadline: leadData.deadline,
-      conversationSummary: summaryText,
-      consentAccepted: true
-    });
+    if (!chatSubmissionIdRef.current) {
+      chatSubmissionIdRef.current = generateSubmissionId('chatbot');
+    }
 
-    setIsLoading(false);
+    let res: { success: boolean; error?: string };
+    try {
+      res = await submitChatbotLead({
+        submissionId: chatSubmissionIdRef.current,
+        name: leadData.name || 'Anonymous Visitor',
+        businessName: leadData.business,
+        email: leadData.email,
+        phone: leadData.phone,
+        requiredService: leadData.service,
+        projectDescription: leadData.description,
+        preferredStyle: leadData.style,
+        targetAudience: leadData.audience,
+        budgetRange: leadData.budget,
+        deadline: leadData.deadline,
+        conversationSummary: summaryText,
+        consentAccepted: true
+      });
+    } finally {
+      chatInFlightRef.current = false;
+      setIsLoading(false);
+    }
 
     const updatedMsgs = [...messages];
-    const successMsgText = res.success
-      ? "Your project quotation request has been submitted successfully! Rohit or the Unicivix team will reach out to you within 1-2 hours."
-      : "Your quotation details have been saved. You can also connect directly with Rohit on WhatsApp below.";
+    if (res.success) {
+      chatSubmissionIdRef.current = null;
+      const successMsg: Message = {
+        id: `ai-lead-success-${Date.now()}`,
+        sender: 'ai',
+        text: "Your project quotation request has been submitted successfully! RohitWork will reach out to you within 1-2 hours.",
+        timestamp: formatTime(new Date()),
+        cta: {
+          label: "Connect on WhatsApp",
+          actionType: "whatsapp"
+        },
+        suggestions: ["Contact Rohit", "Graphic Designer", "Video Editor"]
+      };
 
-    const successMsg: Message = {
-      id: `ai-lead-success-${Date.now()}`,
-      sender: 'ai',
-      text: successMsgText,
-      timestamp: formatTime(new Date()),
-      cta: {
-        label: "Connect on WhatsApp",
-        actionType: "whatsapp"
-      },
-      suggestions: ["Contact Rohit", "Graphic Designer", "Video Editor"]
-    };
+      const finalMessages = [...updatedMsgs, successMsg];
+      setMessages(finalMessages);
+      saveToStorage(finalMessages);
 
-    const finalMessages = [...updatedMsgs, successMsg];
-    setMessages(finalMessages);
-    saveToStorage(finalMessages);
-
-    updateLeadState(false, 0, {
-      name: '', business: '', service: '', description: '',
-      style: '', audience: '', budget: '', deadline: '', phone: '', email: ''
-    });
-    setIsEditingSummary(false);
+      updateLeadState(false, 0, {
+        name: '', business: '', service: '', description: '',
+        style: '', audience: '', budget: '', deadline: '', phone: '', email: ''
+      });
+      setIsEditingSummary(false);
+    } else {
+      const errMsg: Message = {
+        id: `ai-lead-error-${Date.now()}`,
+        sender: 'ai',
+        text: res.error || "Unable to save your quotation request right now. Please try submitting again from the summary above or connect directly on WhatsApp below.",
+        timestamp: formatTime(new Date()),
+        cta: {
+          label: "Connect on WhatsApp",
+          actionType: "whatsapp"
+        }
+      };
+      const finalMessages = [...updatedMsgs, errMsg];
+      setMessages(finalMessages);
+      saveToStorage(finalMessages);
+    }
   };
 
   const handleSaveSummaryEdit = (editedData: LeadData) => {
@@ -766,7 +793,7 @@ export default function AIChatbot() {
                     </span>
                   </h2>
                   <p className="text-[11px] text-white/85 font-medium">
-                    Creative Assistant by Unicivix
+                    Creative Assistant by RohitWork
                   </p>
                 </div>
               </div>
@@ -868,7 +895,8 @@ export default function AIChatbot() {
                                     <div className="flex flex-col gap-2 pt-2 border-t border-[#0866F5]/15">
                                       <button
                                         onClick={handleEnquirySubmit}
-                                        className="w-full bg-[#0866F5] hover:bg-[#155EEF] text-white font-bold py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 text-xs shadow-xs active:scale-95"
+                                        disabled={isLoading}
+                                        className="w-full bg-[#0866F5] hover:bg-[#155EEF] disabled:opacity-50 text-white font-bold py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 text-xs shadow-xs active:scale-95"
                                       >
                                         <Check className="w-3.5 h-3.5" />
                                         Submit Official Quotation Request

@@ -5,7 +5,7 @@ import { Mail, Phone, MapPin, Send, Upload, CloudLightning, Trash, MessageSquare
 import { WHATSAPP_BUSINESS_URL, contactConfig } from '../data';
 import { SERVICE_CATEGORIES, SERVICES_LIST } from '../servicesData';
 import WhatsAppIcon from './WhatsAppIcon';
-import { submitContactEnquiry, getReadableFirebaseError, ServiceResponse } from '../services/firebase/firestore';
+import { submitContactEnquiry, generateSubmissionId, getReadableFirebaseError, ServiceResponse } from '../services/firebase/firestore';
 import { uploadProjectBrief } from '../services/firebase/storage';
 import { FIREBASE_FALLBACK_CONTACT, isStorageAvailable, isFirebaseConfigured } from '../lib/firebase';
 import { validateAttachment } from '../lib/validation';
@@ -32,6 +32,7 @@ export default function ContactSection() {
   const [emailNotice, setEmailNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const submissionIdRef = useRef<string | null>(null);
+  const inFlightRef = useRef(false);
 
   const {
     register,
@@ -42,14 +43,24 @@ export default function ContactSection() {
     formState: { errors },
   } = useForm<ContactFormData>({
     mode: 'onTouched',
-    reValidateMode: 'onChange'
+    reValidateMode: 'onChange',
+    defaultValues: { consent: false }
   });
 
   useEffect(() => {
+    try {
+      const pending = sessionStorage.getItem('rohitwork_selected_service');
+      if (pending) {
+        setValue('service', pending, { shouldValidate: true });
+        sessionStorage.removeItem('rohitwork_selected_service');
+      }
+    } catch {
+      // Ignore storage access failures
+    }
     const handleServiceSelect = (e: Event) => {
       const customEvent = e as CustomEvent<{ serviceTitle: string }>;
       if (customEvent.detail?.serviceTitle) {
-        setValue('service', customEvent.detail.serviceTitle);
+        setValue('service', customEvent.detail.serviceTitle, { shouldValidate: true });
       }
     };
     window.addEventListener('select-service-enquiry', handleServiceSelect);
@@ -107,7 +118,8 @@ export default function ContactSection() {
   };
 
   const onSubmit = async (data: ContactFormData) => {
-    if (isSubmittingForm) return; // Prevent duplicate submissions
+    if (isSubmittingForm || inFlightRef.current) return; // Prevent duplicate submissions
+    inFlightRef.current = true;
     setIsSubmittingForm(true);
     setSubmitErrorMessage(null);
     setSubmitSuccess(false);
@@ -145,15 +157,20 @@ export default function ContactSection() {
         }
       }
 
+      if (!submissionIdRef.current) {
+        submissionIdRef.current = generateSubmissionId('contact_home');
+      }
+
       // Step 3: Write enquiry directly to Firestore collection 'contactEnquiries'
       const fbRes = await submitContactEnquiry({
+        submissionId: submissionIdRef.current,
         name: data.name.trim(),
         email: data.email?.trim() || undefined,
         phone: data.phone?.trim() || undefined,
         selectedService: data.service,
         budgetRange: data.budget,
         projectDescription: data.description.trim(),
-        consentAccepted: true,
+        consentAccepted: Boolean(data.consent),
         attachmentName: file ? file.name : undefined,
         attachmentType: file ? file.type : undefined,
         attachmentSize: file ? file.size : undefined,
@@ -164,6 +181,7 @@ export default function ContactSection() {
       });
 
       if (fbRes.success) {
+        submissionIdRef.current = null;
         if (isDev) {
           console.log('[CONTACT-DEBUG] ui-success', fbRes);
         }
@@ -188,6 +206,7 @@ export default function ContactSection() {
       if (isDev) {
         console.log('[CONTACT-DEBUG] submit-finally');
       }
+      inFlightRef.current = false;
       setIsSubmittingForm(false);
       setUploadProgress(null);
     }
@@ -392,27 +411,6 @@ export default function ContactSection() {
               <CloudLightning className="w-3.5 h-3.5 text-accent-primary" />
               API Ready
             </div>
-
-            {/* Success Animation Message Banner */}
-            <AnimatePresence>
-              {submitSuccess && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="bg-accent-primary/10 border border-accent-primary/20 p-4 rounded-lg mb-6 flex items-start gap-3"
-                  id="contact-form-success-banner"
-                >
-                  <CheckCircle2 className="w-5 h-5 text-accent-primary flex-shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-text-primary font-semibold text-sm">Enquiry Submitted Successfully!</h4>
-                    <p className="text-text-secondary text-xs mt-1 leading-relaxed">
-                      Thank you! Your enquiry has been submitted successfully. Rohit or the Unicivix Solutions team will contact you soon.
-                    </p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             {/* Error Message & Fallback Banner */}
             <AnimatePresence>
@@ -710,12 +708,16 @@ export default function ContactSection() {
                 <input
                   id="consent"
                   type="checkbox"
-                  {...register('consent', { required: 'You must consent to allow Rohit Verma and Unicivix Solutions to contact you.' })}
+                  {...register('consent', { required: 'Please agree to RohitWork processing your project enquiry.' })}
+                  aria-invalid={Boolean(errors.consent)}
                   className="mt-0.5 w-4 h-4 rounded text-accent-primary focus:ring-accent-primary border-border-color bg-bg-primary cursor-pointer"
                 />
-                <label htmlFor="consent" className="text-xs text-text-secondary leading-relaxed cursor-pointer">
-                  I consent to allow Rohit Verma and the Unicivix Solutions team to store my details and contact me regarding my project enquiry. *
-                </label>
+                <div className="text-xs text-text-secondary leading-relaxed">
+                  <label htmlFor="consent" className="cursor-pointer">
+                    I consent to RohitWork storing my submitted details and contacting me regarding my project enquiry, in accordance with the Privacy Policy. *
+                  </label>{' '}
+                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-accent-primary underline">Read the Privacy Policy</a>
+                </div>
               </div>
               {errors.consent && (
                 <span className="text-xs text-red-400 font-semibold block -mt-2">{errors.consent.message}</span>

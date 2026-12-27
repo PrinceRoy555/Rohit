@@ -151,6 +151,11 @@ export default function ServicesSection() {
 
   // Helper to trigger quote inquiry flow
   const handleGetQuote = (serviceTitle: string) => {
+    try {
+      sessionStorage.setItem('rohitwork_selected_service', serviceTitle);
+    } catch {
+      // Ignore storage access errors
+    }
     window.dispatchEvent(
       new CustomEvent('select-service-enquiry', {
         detail: { serviceTitle }

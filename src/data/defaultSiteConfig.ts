@@ -105,10 +105,10 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     whatsappUrl: WHATSAPP_BUSINESS_URL,
     location: 'Jaipur, Rajasthan, India',
     availableForWork: true,
-    yearsExperience: '3+ Years',
-    projectsCompleted: '100+',
-    satisfiedClients: '50+',
-    creativeToolsCount: '15+',
+    yearsExperience: '4 Years',
+    projectsCompleted: '80+',
+    satisfiedClients: '100+',
+    creativeToolsCount: '30+',
     countriesServed: '12+',
     resumeUrl: RESUME_PDF_URL,
     socials: SOCIAL_LINKS
@@ -132,8 +132,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   },
   seo: {
     siteTitle: 'Rohit Verma | Graphic Designer, Video Editor & Creative Director Jaipur',
-    metaDescription: 'Official portfolio of Rohit Verma. Expert graphic designer, video editor, and founder of Unicivix Solutions based in Jaipur, India. Specializing in branding, social creatives, and motion graphics.',
-    keywords: 'Rohit Verma, Graphic Designer Jaipur, Video Editor Jaipur, Unicivix Solutions, Brand Identity, Motion Graphics, Thumbnail Designer, Photoshop, After Effects',
+    metaDescription: 'Official portfolio of Rohit Verma. Expert graphic designer, video editor, and founder of RohitWork based in Jaipur, India. Specializing in branding, social creatives, and motion graphics.',
+    keywords: 'Rohit Verma, Graphic Designer Jaipur, Video Editor Jaipur, RohitWork, Brand Identity, Motion Graphics, Thumbnail Designer, Photoshop, After Effects',
     ogTitle: 'Rohit Verma | Creative Portfolio & Agency',
     ogDescription: 'Explore award-winning graphic design, brand identity, video editing, and motion graphics by Rohit Verma.',
     ogImage: 'https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=1200&q=80',
@@ -254,9 +254,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     },
     unicivix: {
       id: 'unicivix',
-      title: 'Unicivix Solutions',
-      subtitle: 'Creative and digital growth agency founded by Rohit Verma.',
-      badge: 'Agency Arm',
+      title: 'RohitWork',
+      subtitle: 'Creative and digital growth studio founded by Rohit Verma.',
+      badge: 'Studio Arm',
       isVisible: true,
       order: 11
     }
@@ -310,7 +310,7 @@ export const BUILT_IN_TEMPLATES: SiteTemplate[] = [
     thumbnail: 'https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=600&q=80',
     isBuiltIn: true,
     createdAt: '2026-02-01T00:00:00Z',
-    author: 'Unicivix Design System',
+    author: 'RohitWork Design System',
     config: {
       ...DEFAULT_SITE_CONFIG,
       branding: {

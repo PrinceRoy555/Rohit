@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -31,12 +31,12 @@ interface ServicesPageProps {
 }
 
 const SERVICE_FILTER_TABS = [
-  { name: 'All Services', count: 19, id: 'all' },
-  { name: 'Graphic Design', count: 13, id: 'graphic-design' },
-  { name: 'Branding', count: 4, id: 'branding' },
-  { name: 'Video & Motion', count: 3, id: 'video-motion' },
-  { name: 'Web & UI/UX', count: 1, id: 'web-uiux' },
-  { name: 'Marketing', count: 5, id: 'marketing' },
+  { name: 'All Services', id: 'all' },
+  { name: 'Graphic Design', id: 'graphic-design' },
+  { name: 'Branding', id: 'branding' },
+  { name: 'Video & Motion', id: 'video-motion' },
+  { name: 'Web & UI/UX', id: 'web-uiux' },
+  { name: 'Marketing', id: 'marketing' },
 ];
 
 export interface VisualServiceCard {
@@ -134,10 +134,20 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
 
   useBodyScrollLock(!!selectedService, 'services-detail-modal-portal');
 
-  // Filter prominent services based on active tab
-  const filteredServices = useMemo(() => {
-    if (activeFilter === 'All Services') return PROMINENT_SERVICES;
-    const target = activeFilter.toLowerCase();
+  useEffect(() => {
+    if (!selectedService) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedService(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedService]);
+
+  const filterServicesByTab = (tabName: string) => {
+    if (tabName === 'All Services') return PROMINENT_SERVICES;
+    const target = tabName.toLowerCase();
     return PROMINENT_SERVICES.filter((s) => {
       const fCat = s.filterCategory.toLowerCase();
       const cat = s.category.toLowerCase();
@@ -158,11 +168,28 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
       }
       return fCat === target || cat === target;
     });
-  }, [activeFilter]);
+  };
+
+  // Filter prominent services based on active tab
+  const filteredServices = useMemo(() => filterServicesByTab(activeFilter), [activeFilter]);
 
   const handleGetQuote = (serviceTitle: string) => {
-    const msg = `Hi Rohit, I am interested in getting a quote for ${serviceTitle}. Can you share package details and delivery timelines?`;
-    window.open(WHATSAPP_BUSINESS_URL, '_blank');
+    try {
+      sessionStorage.setItem('rohitwork_selected_service', serviceTitle);
+    } catch {
+      // Ignore storage access errors
+    }
+    window.dispatchEvent(
+      new CustomEvent('select-service-enquiry', {
+        detail: { serviceTitle }
+      })
+    );
+    setSelectedService(null);
+    if (onNavigate) {
+      onNavigate('contact');
+    } else {
+      window.location.href = '/contact';
+    }
   };
 
   return (
@@ -363,7 +390,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
                         : 'bg-[#F1F5F9] dark:bg-[#1E3A8A]/50 text-[#64748B] dark:text-[#94A3B8]'
                     }`}
                   >
-                    {tab.count}
+                    {filterServicesByTab(tab.name).length}
                   </span>
                 </button>
               );
@@ -553,8 +580,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
                       onClick={() => handleGetQuote(selectedService.title)}
                       className="px-6 py-2.5 rounded-full text-xs font-bold bg-[#0866F5] hover:bg-[#0654ce] text-white flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
                     >
-                      <WhatsAppIcon className="w-4 h-4" />
-                      <span>Get Instant Quote</span>
+                      <span>Request Quote</span>
                     </button>
                   </div>
                 </motion.div>

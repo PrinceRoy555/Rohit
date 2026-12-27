@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Instagram, Linkedin, MessageSquare, ArrowRight, CheckCircle2, X, Phone, Mail, FileText } from 'lucide-react';
@@ -27,6 +27,17 @@ export default function Footer({ onNavigate }: FooterProps = {}) {
   const [activeModal, setActiveModal] = useState<'privacy' | 'terms' | null>(null);
 
   useBodyScrollLock(activeModal !== null);
+
+  useEffect(() => {
+    if (!activeModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveModal(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeModal]);
 
   const handleHomeNav = (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
@@ -57,6 +68,7 @@ export default function Footer({ onNavigate }: FooterProps = {}) {
       return;
     }
 
+    if (isSubmitting) return;
     setIsSubmitting(true);
     const res = await subscribeToNewsletter(email);
     setIsSubmitting(false);
@@ -104,7 +116,6 @@ export default function Footer({ onNavigate }: FooterProps = {}) {
                 alt="Rohit Verma – Graphic Designer and Video Editor in Jaipur"
                 width="36"
                 height="36"
-                loading="lazy"
                 decoding="async"
                 className="w-full h-full object-cover object-[center_top]"
                 referrerPolicy="no-referrer"
@@ -181,7 +192,11 @@ export default function Footer({ onNavigate }: FooterProps = {}) {
               <WhatsAppIcon className="w-4.5 h-4.5" aria-hidden="true" />
             </a>
             <a
-              href="#contact"
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('contact', e);
+              }}
               className="social-icon"
               aria-label="Contact Rohit"
               title="Message or Contact"
@@ -260,11 +275,16 @@ export default function Footer({ onNavigate }: FooterProps = {}) {
               />
               <button
                 type="submit"
-                className="absolute right-1.5 top-1.5 w-9 h-9 rounded-full bg-accent-primary text-white flex items-center justify-center hover:bg-accent-secondary transition-colors cursor-pointer"
+                disabled={isSubmitting}
+                className="absolute right-1.5 top-1.5 w-9 h-9 rounded-full bg-accent-primary text-white flex items-center justify-center hover:bg-accent-secondary disabled:opacity-50 transition-colors cursor-pointer"
                 aria-label="Subscribe"
                 id="newsletter-submit-btn"
               >
-                <ArrowRight className="w-4 h-4" />
+                {isSubmitting ? (
+                  <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                ) : (
+                  <ArrowRight className="w-4 h-4" />
+                )}
               </button>
             </div>
 

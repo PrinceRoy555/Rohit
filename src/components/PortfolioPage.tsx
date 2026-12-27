@@ -1,48 +1,33 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   LayoutGrid,
+  Monitor,
   PenTool,
   Layers,
-  Megaphone,
-  Package,
+  Image as ImageIcon,
+  Video,
+  Sparkles,
   Printer,
-  BarChart2,
-  PlaySquare,
-  Play,
-  Film,
-  Monitor,
-  Heart,
-  Folder,
-  User,
-  Calendar,
-  ArrowRight,
-  ChevronLeft,
+  Megaphone,
+  Cpu,
+  Headphones,
+  Briefcase,
+  Users,
+  Trophy,
   ChevronRight,
-  Star,
-  CheckCircle2,
-  Info,
-  X,
-  ExternalLink,
-  Image as ImageIcon
+  ArrowRight,
+  FolderOpen
 } from 'lucide-react';
-import { useBodyScrollLock } from '../lib/scrollLock';
-
-// Category definitions matching the approved reference screenshot (with project counts)
-const PORTFOLIO_CATEGORIES = [
-  { name: 'All Projects', id: 'all', count: 50, icon: LayoutGrid },
-  { name: 'Graphic Design', id: 'graphic-design', count: 12, icon: PenTool },
-  { name: 'Branding', id: 'branding', count: 6, icon: Layers },
-  { name: 'Social Media', id: 'social-media', count: 10, icon: Megaphone },
-  { name: 'Packaging', id: 'packaging', count: 6, icon: Package },
-  { name: 'Print Design', id: 'print-design', count: 5, icon: Printer },
-  { name: 'Marketing Design', id: 'marketing-design', count: 4, icon: BarChart2 },
-  { name: 'Thumbnail Design', id: 'thumbnail-design', count: 3, icon: PlaySquare },
-  { name: 'Video Editing', id: 'video-editing', count: 7, icon: Play },
-  { name: 'Motion Graphics', id: 'motion-graphics', count: 4, icon: Film },
-  { name: 'UI/UX Design', id: 'ui-ux-design', count: 3, icon: Monitor },
-];
+import { useSiteConfig } from '../context/SiteConfigContext';
+import {
+  PORTFOLIO_CATEGORY_LIST,
+  DEFAULT_PORTFOLIO_CATEGORY_ID,
+  PortfolioCategoryMeta,
+  UnifiedPortfolioItem,
+  normalizeToUnifiedPortfolio
+} from '../data/portfolioCategories';
+import ProjectCard from './portfolio/ProjectCard';
+import ProjectDetailModal from './portfolio/ProjectDetailModal';
 
 export interface PortfolioItem {
   id: string;
@@ -54,6 +39,11 @@ export interface PortfolioItem {
   fallbackImage: string;
   deliverables: string;
   isFeatured?: boolean;
+  isRealClientProject?: boolean;
+  isShowcasePoster?: boolean;
+  clientIndustry?: string;
+  liveUrl?: string;
+  solution?: string;
   features: string[];
   description: string;
   tools: string[];
@@ -62,8 +52,154 @@ export interface PortfolioItem {
   link: string;
 }
 
-// 10 Authenticated, category-specific projects matching the approved reference design
+// Preserved verified portfolio projects mapped safely into the 10-category architecture
 export const PORTFOLIO_ITEMS: PortfolioItem[] = [
+  {
+    id: 'saanjhh-events',
+    title: 'Saanjhh Events',
+    subtitle: 'A premium website for an event management company showcasing weddings, corporate events, celebrations and consultation services.',
+    category: 'Website Design & Development',
+    filterCategory: 'Website Design & Development',
+    image: '/images/portfolio/saanjhh-events.jpg',
+    fallbackImage: '/images/portfolio/saanjhh-events.jpg',
+    deliverables: '',
+    isFeatured: true,
+    isRealClientProject: true,
+    isShowcasePoster: true,
+    clientIndustry: 'Event Management',
+    liveUrl: 'https://www.saanjhhevents.com/',
+    features: [],
+    description: 'A premium website for an event management company showcasing weddings, corporate events, celebrations and consultation services.',
+    solution: 'Elegant black and gold website design, responsive layouts, service presentation and client enquiry functionality.',
+    tools: [],
+    client: 'Saanjhh Events',
+    date: '',
+    link: 'https://www.saanjhhevents.com/'
+  },
+  {
+    id: 'tirupati-international-services',
+    title: 'Tirupati International Services Limited',
+    subtitle: 'A B2B e-commerce website specializing in eMitra stationery, printing materials, biometric devices and office supplies for businesses across Rajasthan.',
+    category: 'Website Design & Development',
+    filterCategory: 'Website Design & Development',
+    image: '/images/portfolio/tirupati-international-services.jpg',
+    fallbackImage: '/images/portfolio/tirupati-international-services.jpg',
+    deliverables: '',
+    isFeatured: true,
+    isRealClientProject: true,
+    isShowcasePoster: true,
+    clientIndustry: 'B2B E-commerce & Office Supplies',
+    liveUrl: 'https://www.tirupatieservices.in/',
+    features: [
+      'Responsive website design',
+      'E-commerce product catalogue',
+      'Product search and category navigation',
+      'Shopping cart',
+      'Cash on Delivery ordering',
+      'Order tracking interface',
+      'WhatsApp integration',
+      'English and Hindi language interface'
+    ],
+    description: 'A B2B e-commerce website specializing in eMitra stationery, printing materials, biometric devices and office supplies for businesses across Rajasthan.',
+    solution: 'Responsive website design, E-commerce product catalogue, Product search and category navigation, Shopping cart, Cash on Delivery ordering, Order tracking interface, WhatsApp integration, and English and Hindi language interface.',
+    tools: [],
+    client: 'Tirupati International Services Limited',
+    date: '',
+    link: 'https://www.tirupatieservices.in/'
+  },
+  {
+    id: 'rohitwork-crm',
+    title: 'RohitWork CRM',
+    subtitle: 'Centralized CRM for client inquiries, projects, team operations & finance. Preview figures are illustrative demo data (private, auth-protected system).',
+    category: 'Business & Digital Solutions',
+    filterCategory: 'Business & Digital Solutions',
+    image: '/images/portfolio/rohitwork-crm.jpg',
+    fallbackImage: '/images/portfolio/rohitwork-crm.jpg',
+    deliverables: '',
+    isFeatured: true,
+    isRealClientProject: false,
+    isShowcasePoster: true,
+    clientIndustry: 'Internal Business Management System',
+    liveUrl: 'https://crm.rohitwork.in/',
+    features: [
+      'Lead and Inquiry Management',
+      'Client Management',
+      'AI Inquiry Assistant',
+      'Project and Task Management',
+      'Freelancer Hub',
+      'Quotations and Proposals',
+      'Invoices and Billing',
+      'Payments and Expenses',
+      'Reports and Analytics',
+      'Business Dashboard'
+    ],
+    description: 'A centralized CRM platform designed to manage client relationships, business inquiries, creative projects, team operations and financial workflows. Note: The numbers displayed in the showcase image are illustrative demo data. RohitWork CRM is a private, authentication-protected platform with no public demo login or exposed client data.',
+    solution: 'Includes Lead and Inquiry Management, Client Management, AI Inquiry Assistant, Project and Task Management, Freelancer Hub, Quotations and Proposals, Invoices and Billing, Payments and Expenses, Reports and Analytics, and a Business Dashboard. Metrics shown in the preview image are illustrative demo data.',
+    tools: [],
+    client: 'RohitWork',
+    date: '',
+    link: 'https://crm.rohitwork.in/'
+  },
+  {
+    id: 'pdfease',
+    title: 'PDFEase',
+    subtitle: 'Online PDF tools web application demo with live tool search, pricing toggle, workflow builder UI, and interactive PDF workspaces.',
+    category: 'Website Design & Development',
+    filterCategory: 'Website Design & Development',
+    image: '/images/portfolio/pdfease.jpg',
+    fallbackImage: '/images/portfolio/pdfease.jpg',
+    deliverables: '',
+    isFeatured: true,
+    isRealClientProject: false,
+    isShowcasePoster: true,
+    clientIndustry: 'Digital Productivity & Document Management',
+    liveUrl: 'https://pdf-tools-demo-xi.vercel.app/',
+    features: [
+      'Live client-side tool search & real-time filtering',
+      'Merge & Split PDF workspace UI (with sample download fallback)',
+      'Compress, Rotate, Watermark & Page Numbers configuration UI',
+      'Image/Text/Office conversion & Protect/Unlock workspace UI',
+      'Interactive Monthly/Annual pricing switcher',
+      'Multi-stage visual PDF workflow builder UI'
+    ],
+    description: 'A modern online PDF tools web application designed to simplify document management through a clean and accessible browser-based interface. Note: Live preview is a frontend web application demo where live tool search, pricing toggle, interactive configuration workspaces, and the workflow builder UI run in the browser, while server processing APIs and Coming Soon tools (Edit PDF, Sign PDF, Fill Forms, Redact PDF, PDF-to-Office) are demo placeholders.',
+    solution: 'Clean browser-based interface with live tool search filtering, interactive file-upload and configuration workspaces, a dynamic Monthly/Annual pricing switcher, and a multi-stage workflow builder UI. Backend PDF processing endpoints and Coming Soon modules remain inactive on this frontend demo.',
+    tools: [],
+    client: 'RohitWork · Web Application Demo',
+    date: '',
+    link: 'https://pdf-tools-demo-xi.vercel.app/'
+  },
+  {
+    id: 'dr-ashok-clinic',
+    title: 'Dr. Ashok Kumar Saini – Clinic Website',
+    subtitle: 'A professionally designed healthcare website presenting psychiatric consultation, psychotherapy and mental health services in Jaipur.',
+    category: 'Website Design & Development',
+    filterCategory: 'Website Design & Development',
+    image: '/images/portfolio/dr-ashok-clinic.jpg',
+    fallbackImage: '/images/portfolio/dr-ashok-clinic.jpg',
+    deliverables: '',
+    isFeatured: true,
+    isRealClientProject: false,
+    isShowcasePoster: true,
+    clientIndustry: 'Healthcare & Mental Health',
+    liveUrl: 'https://dr-ashok-kumar-saini-clinic-main.vercel.app/#services',
+    features: [
+      'Responsive website design',
+      'Dark header/hero & readable light content sections',
+      'Healthcare services presentation (8 care areas)',
+      'Appointment enquiry interface',
+      'Doctor profile section',
+      'Clinic location & consultation hours',
+      'Interactive FAQs accordion',
+      'Mobile-friendly navigation'
+    ],
+    description: 'A professionally designed healthcare website presenting psychiatric consultation, psychotherapy and mental health services in Jaipur through a clean, patient-focused digital experience.',
+    solution: 'Built with responsive desktop and mobile layouts, dark header and hero sections paired with clear clinical service cards, an appointment enquiry form, doctor profile, clinic location and consultation hours, interactive FAQs, and mobile navigation.',
+    tools: [],
+    client: 'RohitWork · Healthcare Website',
+    date: '',
+    link: 'https://dr-ashok-kumar-saini-clinic-main.vercel.app/#services'
+  },
   {
     id: 'p1',
     title: 'Brand Identity Design',
@@ -71,13 +207,13 @@ export const PORTFOLIO_ITEMS: PortfolioItem[] = [
     category: 'Branding',
     filterCategory: 'Branding',
     image: '/images/portfolio/brand-identity.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=1200&q=80',
+    fallbackImage: '/images/categories/branding.jpg',
     deliverables: '12 Designs',
     isFeatured: true,
     features: ['Logo & Identity', 'Brand Guidelines', 'Stationery Design'],
     description: 'A comprehensive corporate brand identity system featuring custom logo geometry, visual guidelines, typography hierarchy, business stationery suite, and high-impact brand standards.',
     tools: ['Adobe Illustrator', 'Adobe Photoshop', 'Figma'],
-    client: 'Nexora Innovations',
+    client: 'RohitWork Showcase',
     date: '2025',
     link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026'
   },
@@ -85,17 +221,18 @@ export const PORTFOLIO_ITEMS: PortfolioItem[] = [
     id: 'p2',
     title: 'Social Media Campaign',
     subtitle: 'Instagram & Facebook campaign design with creative posts, carousels, and ad creatives.',
-    category: 'Social Media',
+    category: 'Social Media Design',
     filterCategory: 'Social Media',
     image: '/images/portfolio/social-media-campaign.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=1200&q=80',
+    fallbackImage: '/images/categories/social-media-design.jpg',
     deliverables: '8 Designs',
     isFeatured: true,
+    isRealClientProject: true,
     features: ['Campaign Creatives', 'Carousel Designs', 'Ad Banners'],
-    description: 'High-converting social media creatives, promotional campaign templates, and story ads engineered for maximum audience retention and digital engagement.',
-    tools: ['Adobe Photoshop', 'Canva Pro', 'Adobe Illustrator'],
-    client: 'Summer Refresh Media',
-    date: '2025',
+    description: 'High-converting social media creatives, promotional campaign templates, and story ads created for educational channels and brand campaigns.',
+    tools: ['Adobe Photoshop', 'Canva', 'Adobe Illustrator'],
+    client: 'Hodu Academy, Jaipur',
+    date: '2024',
     link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026'
   },
   {
@@ -105,13 +242,13 @@ export const PORTFOLIO_ITEMS: PortfolioItem[] = [
     category: 'Packaging',
     filterCategory: 'Packaging',
     image: '/images/portfolio/packaging-design.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=1200&q=80',
+    fallbackImage: '/images/categories/packaging.jpg',
     deliverables: '6 Designs',
     isFeatured: true,
     features: ['Product Packaging', 'Label Design', 'Print Files'],
-    description: 'Modern kraft paper stand-up pouch packaging design for artisan roast coffee, featuring custom typography, die-cuts, and print-ready spot UV details.',
+    description: 'Modern craft stand-up pouch packaging design with custom typography, die-cut layout precision, and print-ready specifications.',
     tools: ['Adobe Illustrator', 'Adobe Photoshop', 'CorelDRAW'],
-    client: 'Roast Coffee Co.',
+    client: 'RohitWork Showcase',
     date: '2026',
     link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026'
   },
@@ -122,13 +259,13 @@ export const PORTFOLIO_ITEMS: PortfolioItem[] = [
     category: 'Print Design',
     filterCategory: 'Print Design',
     image: '/images/portfolio/print-design.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=1200&q=80',
+    fallbackImage: '/images/categories/print-design.jpg',
     deliverables: '10 Designs',
     isFeatured: true,
     features: ['Brochure Design', 'Flyer & Poster', 'Business Collateral'],
     description: 'Corporate trifold and bifold brochure suites, exhibition flyers, and print collateral designed with crisp CMYK precision and typographic clarity.',
     tools: ['CorelDRAW', 'Adobe InDesign', 'Adobe Illustrator'],
-    client: 'Apex Enterprise Group',
+    client: 'RohitWork Showcase',
     date: '2024',
     link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026'
   },
@@ -137,31 +274,32 @@ export const PORTFOLIO_ITEMS: PortfolioItem[] = [
     title: 'Marketing Design',
     subtitle: 'Digital marketing creatives including ad designs, campaign visuals, and promotions.',
     category: 'Marketing',
-    filterCategory: 'Marketing Design',
+    filterCategory: 'Social Media Marketing',
     image: '/images/portfolio/marketing-design.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80',
+    fallbackImage: '/images/categories/marketing-design.jpg',
     deliverables: '15 Designs',
     isFeatured: true,
     features: ['Ad Creatives', 'Campaign Visuals', 'Promotional Banners'],
-    description: 'Digital marketing campaign visuals, performance ad banners, conversion-focused promotional graphics, and marketing presentation decks.',
+    description: 'Digital marketing campaign visuals, performance ad banners, conversion-focused promotional graphics, and campaign presentation visuals.',
     tools: ['Adobe Photoshop', 'Adobe Illustrator', 'Canva'],
-    client: 'Growth Velocity Marketing',
+    client: 'RohitWork Showcase',
     date: '2025',
     link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026'
   },
   {
     id: 'p6',
     title: 'Video Editing',
-    subtitle: 'Professional video editing with cutting, transitions, motion graphics, and sound design.',
+    subtitle: 'Professional promotional video editing with pacing cuts, sound design, and color grading.',
     category: 'Video Editing',
     filterCategory: 'Video Editing',
     image: '/images/portfolio/video-editing.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1200&q=80',
-    deliverables: '7 Designs',
+    fallbackImage: '/images/categories/video-editing.jpg',
+    deliverables: '7 Edits',
     isFeatured: true,
-    features: ['Video Editing', 'Motion Graphics', 'Sound Design'],
-    description: 'Commercial advertisement video editing featuring rapid cuts, dynamic sound effects, kinetic typography overlays, and professional color grading.',
-    tools: ['Adobe Premiere Pro', 'Adobe After Effects', 'DaVinci Resolve'],
+    isRealClientProject: true,
+    features: ['Video Editing', 'Motion Overlays', 'Sound Design'],
+    description: 'Commercial advertisement and educational promo video editing featuring rapid pacing cuts, dynamic sound design, kinetic typography overlays, and color grading.',
+    tools: ['Adobe Premiere Pro', 'Adobe After Effects', 'Audition'],
     client: 'Hodu Academy, Jaipur',
     date: '2024 - 2025',
     link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026'
@@ -171,64 +309,64 @@ export const PORTFOLIO_ITEMS: PortfolioItem[] = [
     title: 'Thumbnail Design',
     subtitle: 'High-CTR custom YouTube thumbnails, title cards, and engaging video hooks.',
     category: 'Thumbnail Design',
-    filterCategory: 'Thumbnail Design',
-    image: '/images/portfolio/thumbnail-design.png',
-    fallbackImage: 'https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?auto=format&fit=crop&w=1200&q=80',
+    filterCategory: 'Graphic Design',
+    image: '/images/portfolio/thumbnail-design.webp',
+    fallbackImage: '/images/categories/thumbnail-design.jpg',
     deliverables: '15 Thumbnails',
     isFeatured: true,
-    features: ['Expressive Cutouts', 'Dramatic Lighting', 'Click-Optimized Hooks'],
-    description: 'Eye-catching YouTube thumbnail designs featuring expressive cutouts, dramatic lighting effects, bold hooks, and optimized visual hierarchy for higher CTR.',
+    features: ['Expressive Cutouts', 'Dramatic Lighting', 'Visual Hierarchy'],
+    description: 'YouTube thumbnail designs featuring clean subject cutouts, lighting effects, readable hooks, and visual hierarchy for creators.',
     tools: ['Adobe Photoshop', 'Adobe Firefly'],
-    client: 'EduTech Creator Hub',
+    client: 'RohitWork Showcase',
     date: '2025',
     link: 'https://www.behance.net/gallery/254359065/Thumbnail-Design'
   },
   {
     id: 'p8',
     title: 'Motion Graphics',
-    subtitle: 'Futuristic kinetic typography, logo intro animations, and UI visual effects.',
+    subtitle: 'Kinetic typography, logo intro animations, and dynamic UI visual effects.',
     category: 'Motion Graphics',
     filterCategory: 'Motion Graphics',
     image: '/images/portfolio/motion-graphics.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80',
+    fallbackImage: '/images/categories/motion-graphics.jpg',
     deliverables: '4 Animations',
     isFeatured: true,
-    features: ['Kinetic Typography', 'Logo Reveals', '3D Camera Moves'],
-    description: 'Futuristic promotional animations, glowing UI overlays, complex shape layer transitions, particle effects, and synchronized sound design.',
+    features: ['Kinetic Typography', 'Logo Reveals', 'Visual Effects'],
+    description: 'Promotional animations featuring glowing UI overlays, vector shape layer transitions, and synchronized sound design.',
     tools: ['Adobe After Effects', 'Adobe Illustrator', 'Photoshop'],
-    client: 'Creative Tech Lab',
+    client: 'RohitWork Showcase',
     date: '2025',
     link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026'
   },
   {
     id: 'p9',
-    title: 'UI/UX Design',
-    subtitle: 'Responsive SaaS dashboards, mobile interfaces, and design system components.',
+    title: 'UI/UX Design System',
+    subtitle: 'Responsive interface design layouts and reusable UI system components.',
     category: 'UI/UX Design',
-    filterCategory: 'UI/UX Design',
+    filterCategory: 'Graphic Design',
     image: '/images/portfolio/ui-ux-design.jpg',
-    fallbackImage: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=1200&q=80',
+    fallbackImage: '/images/categories/ui-ux-design.jpg',
     deliverables: '10 Screens',
     isFeatured: true,
     features: ['Component Systems', 'Interactive Prototypes', 'Responsive Layouts'],
-    description: 'Modern user interface design systems with clean components, responsive typography, micro-interactions, and user-tested prototyping in Figma.',
+    description: 'Clean digital interface layouts, modular UI component systems, and responsive grids prototyped for modern digital brands.',
     tools: ['Figma', 'React.js', 'Tailwind CSS'],
-    client: 'Unicivix Solutions',
+    client: 'RohitWork',
     date: '2026',
     link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026'
   },
   {
     id: 'p10',
     title: 'Creative Master Showcase',
-    subtitle: 'Multi-discipline creative collection spanning branding, print, and video.',
+    subtitle: 'Multi-discipline creative collection spanning branding, print, and social visuals.',
     category: 'Graphic Design',
     filterCategory: 'Graphic Design',
     image: '/images/portfolio/creative-portfolio-cover.jpg',
-    fallbackImage: 'https://lh3.googleusercontent.com/d/18xe8PYnr3fu4LL8KA3z8Jl-SXKdF9PNo=w1600',
+    fallbackImage: '/images/categories/graphic-design.jpg',
     deliverables: '50+ Creatives',
     isFeatured: true,
-    features: ['Brand Identity', 'Print Publications', 'Digital Creatives'],
-    description: 'A comprehensive showcase of graphic design projects spanning brand identity, social campaigns, digital ads, print publications, and commercial packaging.',
+    features: ['Brand Identity', 'Print Collateral', 'Digital Creatives'],
+    description: 'Curated graphic design showcase spanning visual identity, campaign posters, print brochures, and social creatives.',
     tools: ['Photoshop', 'Illustrator', 'CorelDRAW', 'Canva', 'Figma'],
     client: 'Rohit Verma Creative',
     date: '2026',
@@ -236,664 +374,501 @@ export const PORTFOLIO_ITEMS: PortfolioItem[] = [
   }
 ];
 
-interface ProjectImageProps {
-  item: PortfolioItem;
-  className?: string;
-  imgClassName?: string;
-  isModal?: boolean;
-}
-
-function ProjectImage({ item, className = '', imgClassName = '', isModal = false }: ProjectImageProps) {
-  const [currentSrc, setCurrentSrc] = useState(item.image);
-  const [hasError, setHasError] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  const handleError = () => {
-    if (currentSrc !== item.fallbackImage) {
-      setCurrentSrc(item.fallbackImage);
-    } else {
-      setHasError(true);
-    }
-  };
-
-  if (hasError) {
-    return (
-      <div className={`w-full ${isModal ? 'aspect-[16/9]' : 'aspect-[4/3]'} bg-[#F1F5F9] dark:bg-[#0A1A3A] flex flex-col items-center justify-center p-6 text-center border-b border-[#E2E8F0] dark:border-[#1E3A8A]/40 relative overflow-hidden ${className}`}>
-        <div className="w-12 h-12 rounded-2xl bg-[#0866F5]/10 border border-[#0866F5]/20 flex items-center justify-center text-[#0866F5] mb-2">
-          <ImageIcon className="w-6 h-6" />
-        </div>
-        <span className="text-[11px] font-bold uppercase tracking-wider text-[#0866F5] mb-0.5">{item.category}</span>
-        <h4 className="text-sm font-bold text-[#071B49] dark:text-white max-w-xs line-clamp-1">{item.title}</h4>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`relative w-full overflow-hidden bg-[#F1F5F9] dark:bg-[#0A1A3A] ${isModal ? 'aspect-[16/9]' : 'aspect-[4/3]'} ${className}`}>
-      {!isLoaded && (
-        <div className="absolute inset-0 bg-slate-100 dark:bg-slate-800 animate-pulse flex items-center justify-center z-0">
-          <ImageIcon className="w-6 h-6 text-slate-300 dark:text-slate-600 animate-pulse" />
-        </div>
-      )}
-      <img
-        src={currentSrc}
-        alt={`${item.title} - ${item.category}`}
-        onLoad={() => setIsLoaded(true)}
-        onError={handleError}
-        className={`w-full h-full object-cover transition-all duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'} ${imgClassName}`}
-        loading={isModal ? 'eager' : 'lazy'}
-        decoding="async"
-      />
-    </div>
-  );
-}
+const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
+  'website-development': Monitor,
+  'graphic-design': PenTool,
+  'logo-brand-identity': Layers,
+  'social-media-design': ImageIcon,
+  'video-editing': Video,
+  'motion-graphics': Sparkles,
+  'print-packaging-design': Printer,
+  'social-media-marketing': Megaphone,
+  'business-digital-solutions': Cpu,
+  'it-technical-support': Headphones
+};
 
 interface PortfolioPageProps {
   onNavigate?: (routeId: string) => void;
 }
 
 export default function PortfolioPage({ onNavigate }: PortfolioPageProps) {
-  const [activeCategory, setActiveCategory] = useState<string>('All Projects');
-  const [selectedProject, setSelectedProject] = useState<PortfolioItem | null>(null);
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const itemsPerPage = 6;
+  const { activeConfig } = useSiteConfig();
+  const branding = activeConfig?.branding;
 
-  const gridRef = useRef<HTMLDivElement>(null);
+  const [activeCategoryId, setActiveCategoryId] = useState<string>(DEFAULT_PORTFOLIO_CATEGORY_ID);
+  const [selectedProject, setSelectedProject] = useState<UnifiedPortfolioItem | null>(null);
+  const sidebarRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  useBodyScrollLock(!!selectedProject, 'portfolio-detail-modal-portal');
-
-  // Filter projects based on active category
-  const filteredProjects = useMemo(() => {
-    if (activeCategory === 'All Projects') {
-      return PORTFOLIO_ITEMS;
-    }
-    const target = activeCategory.toLowerCase();
-    return PORTFOLIO_ITEMS.filter((item) => {
-      const fCat = item.filterCategory.toLowerCase();
-      const cat = item.category.toLowerCase();
-      if (target === 'graphic design') {
-        return (
-          fCat === 'graphic design' ||
-          fCat === 'branding' ||
-          fCat === 'social media' ||
-          fCat === 'packaging' ||
-          fCat === 'print design' ||
-          fCat === 'marketing design' ||
-          fCat === 'thumbnail design'
-        );
+  // Combine verified baseline records with any CMS-published portfolio entries
+  const unifiedItems = useMemo(() => {
+    const showcaseIds = new Set(['saanjhh-events', 'tirupati-international-services', 'rohitwork-crm', 'pdfease', 'dr-ashok-clinic']);
+    const rawCmsItems = activeConfig?.portfolio && activeConfig.portfolio.length > 0 ? activeConfig.portfolio : [];
+    const cmsItems = rawCmsItems.map((item) => {
+      if (item.id === 'p10' || /creative portfolio ui\/ux/i.test(item.title || '')) {
+        return {
+          ...item,
+          id: item.id || 'p10',
+          title: 'RohitWork – Creative & Digital Solutions',
+          subtitle: 'A professional creative and digital services website showcasing our services, portfolio, business capabilities and client enquiry system.',
+          category: 'Website Design & Development',
+          filterCategory: 'Website Design & Development',
+          image: '/images/portfolio/rohitwork-website.jpg',
+          fallbackImage: '/images/portfolio/rohitwork-website.jpg',
+          deliverables: '',
+          isFeatured: true,
+          isRealClientProject: false,
+          isShowcasePoster: true,
+          clientIndustry: 'Own Business Website',
+          liveUrl: 'https://www.rohitwork.in/',
+          externalLink: 'https://www.rohitwork.in/',
+          link: 'https://www.rohitwork.in/',
+          client: 'RohitWork',
+          date: '',
+          year: '',
+          tools: [],
+          description: 'A professional creative and digital services website showcasing our services, portfolio, business capabilities and client enquiry system.',
+          details: 'Responsive website design and development, Service catalogue, Category-wise portfolio showcase, Project detail viewer, Pricing and quotation system, Contact and WhatsApp integration, Light and dark modes, and AI chatbot integration.',
+          solution: 'Responsive website design and development, Service catalogue, Category-wise portfolio showcase, Project detail viewer, Pricing and quotation system, Contact and WhatsApp integration, Light and dark modes, and AI chatbot integration.',
+          features: [
+            'Responsive website design and development',
+            'Service catalogue',
+            'Category-wise portfolio showcase',
+            'Project detail viewer',
+            'Pricing and quotation system',
+            'Contact and WhatsApp integration',
+            'Light and dark modes',
+            'AI chatbot integration'
+          ],
+          servicesDelivered: [
+            'Responsive website design and development',
+            'Service catalogue',
+            'Category-wise portfolio showcase',
+            'Project detail viewer',
+            'Pricing and quotation system',
+            'Contact and WhatsApp integration',
+            'Light and dark modes',
+            'AI chatbot integration'
+          ]
+        };
       }
-      return fCat === target || cat === target || target.includes(fCat) || fCat.includes(target);
+      return item;
     });
-  }, [activeCategory]);
+    const cmsIds = new Set(cmsItems.map((i) => i.id));
+    const showcaseFallbacks = PORTFOLIO_ITEMS.filter((p) => showcaseIds.has(p.id) && !cmsIds.has(p.id));
+    const remainingFallback = PORTFOLIO_ITEMS.filter((p) => !showcaseIds.has(p.id) && !cmsIds.has(p.id));
+    const rawSource = cmsItems.length > 0 ? [...showcaseFallbacks, ...cmsItems, ...remainingFallback] : PORTFOLIO_ITEMS;
+    return normalizeToUnifiedPortfolio(rawSource);
+  }, [activeConfig?.portfolio]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProjects.length / itemsPerPage));
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    PORTFOLIO_CATEGORY_LIST.forEach((cat) => {
+      counts[cat.id] = 0;
+    });
+    unifiedItems.forEach((item) => {
+      counts[item.categoryId] = (counts[item.categoryId] || 0) + 1;
+    });
+    return counts;
+  }, [unifiedItems]);
 
-  // Reset pagination on category change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeCategory]);
+  const activeCategoryMeta: PortfolioCategoryMeta = useMemo(
+    () =>
+      PORTFOLIO_CATEGORY_LIST.find((cat) => cat.id === activeCategoryId) ||
+      PORTFOLIO_CATEGORY_LIST[0],
+    [activeCategoryId]
+  );
 
-  const paginatedProjects = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredProjects.slice(start, start + itemsPerPage);
-  }, [filteredProjects, currentPage]);
+  const visibleProjects = useMemo(
+    () => unifiedItems.filter((item) => item.categoryId === activeCategoryId),
+    [unifiedItems, activeCategoryId]
+  );
 
-  const handlePageChange = (pageNum: number) => {
-    setCurrentPage(pageNum);
-    if (gridRef.current) {
-      gridRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const ActiveCategoryIcon = CATEGORY_ICONS[activeCategoryMeta.id] || Monitor;
+
+  const projectsCompletedStat = branding?.projectsCompleted || '80+';
+  const totalClientsStat = branding?.satisfiedClients || '100+';
+  const categoriesStat = branding?.creativeToolsCount || '30+';
+
+  const handleSelectCategory = (categoryId: string) => {
+    setActiveCategoryId(categoryId);
+  };
+
+  const handleSidebarKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = (idx + 1) % PORTFOLIO_CATEGORY_LIST.length;
+      setActiveCategoryId(PORTFOLIO_CATEGORY_LIST[next].id);
+      sidebarRefs.current[next]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prev = (idx - 1 + PORTFOLIO_CATEGORY_LIST.length) % PORTFOLIO_CATEGORY_LIST.length;
+      setActiveCategoryId(PORTFOLIO_CATEGORY_LIST[prev].id);
+      sidebarRefs.current[prev]?.focus();
     }
   };
 
-  // Keyboard handler for modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && selectedProject) {
-        setSelectedProject(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedProject]);
+  const handleGetSimilarProject = (category: PortfolioCategoryMeta) => {
+    setSelectedProject(null);
+    try {
+      sessionStorage.setItem('rohitwork_selected_service', category.contactService);
+    } catch {
+      // Ignore storage access errors
+    }
+    window.dispatchEvent(
+      new CustomEvent('select-service-enquiry', {
+        detail: { serviceTitle: category.contactService }
+      })
+    );
+    if (onNavigate) {
+      onNavigate('contact');
+    } else if (window.history?.pushState) {
+      window.history.pushState(null, '', '/contact');
+      window.dispatchEvent(new Event('popstate'));
+    }
+  };
+
+  // Helper to jump from an empty category to a populated category
+  const firstPopulatedCategory = useMemo(
+    () =>
+      PORTFOLIO_CATEGORY_LIST.find((cat) => (categoryCounts[cat.id] || 0) > 0) ||
+      PORTFOLIO_CATEGORY_LIST[1],
+    [categoryCounts]
+  );
 
   return (
-    <div className="bg-[#FFFFFF] dark:bg-[#030B1E] text-[#071B49] dark:text-[#E2E8F0] min-h-screen relative overflow-hidden transition-colors duration-300">
-      
-      {/* Ambient background soft light-blue gradients matching reference screenshot */}
-      <div
-        className="absolute top-0 right-0 w-[650px] h-[650px] bg-gradient-to-br from-[#3B82F6]/10 via-[#60A5FA]/5 to-transparent rounded-full blur-[140px] pointer-events-none"
-        aria-hidden="true"
-      />
-      <div
-        className="absolute top-[35%] left-[-150px] w-[500px] h-[500px] bg-gradient-to-tr from-[#0866F5]/8 via-[#38BDF8]/5 to-transparent rounded-full blur-[130px] pointer-events-none"
-        aria-hidden="true"
-      />
+    <div
+      className="bg-gradient-to-b from-[#EDF4FF] via-[#F7FAFF] to-[#F4F8FF] dark:from-[#030B1E] dark:via-[#030B1E] dark:to-[#04102E] text-[#071B49] dark:text-[#E2E8F0] min-h-screen transition-colors duration-300"
+      id="portfolio-page-root"
+    >
+      {/* Top Soft Geometric Blue Background Accents */}
+      <div className="relative overflow-hidden">
+        <div
+          className="absolute -top-28 right-[-80px] w-[620px] h-[380px] bg-gradient-to-bl from-[#0866F5]/20 via-[#60A5FA]/12 to-transparent -rotate-12 rounded-3xl blur-2xl pointer-events-none"
+          aria-hidden="true"
+        />
+        <div
+          className="hidden lg:block absolute top-10 right-[6%] w-64 h-44 bg-gradient-to-br from-[#38BDF8]/15 to-[#0866F5]/5 rotate-12 rounded-3xl pointer-events-none"
+          aria-hidden="true"
+        />
 
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-28 sm:pt-32 pb-24 relative z-10">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-[72px] sm:pt-[78px] pb-12 relative z-10">
+          {/* 1. Hero Banner Section */}
+          <section className="mb-4 sm:mb-5" aria-labelledby="portfolio-hero-heading">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 lg:gap-8">
+              {/* Left Title & Description */}
+              <div className="max-w-lg">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 dark:bg-[#071B49] border border-[#DCE7F8] dark:border-[#1E3A8A]/50 shadow-xs mb-2.5">
+                  <Layers className="w-3.5 h-3.5 text-[#0866F5]" aria-hidden="true" />
+                  <span className="text-[11px] font-bold text-[#071B49] dark:text-white tracking-wide">Our Work</span>
+                </div>
 
-        {/* =========================================================================
-            1. HERO SECTION (Matching Approved Portfolio Reference Image)
-           ========================================================================= */}
-        <section className="mb-14 sm:mb-18">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            
-            {/* Left Hero Column: Copy & Statistics */}
-            <div className="lg:col-span-7 flex flex-col items-start">
-              
-              {/* Badge: "My Creative Portfolio" */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 border border-[#DBEAFE] dark:border-[#3B82F6]/30 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] mb-5 shadow-xs">
-                <Folder className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
-                <span>My Creative Portfolio</span>
+                <h1
+                  id="portfolio-hero-heading"
+                  className="text-3xl sm:text-[42px] font-black tracking-tight text-[#071B49] dark:text-white leading-[1.08] mb-2"
+                >
+                  Our{' '}
+                  <span className="relative inline-block text-[#0866F5]">
+                    Portfolio
+                    <svg
+                      className="w-full h-2 text-[#0866F5] mt-0.5"
+                      viewBox="0 0 180 10"
+                      fill="none"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M2 7.5C45 2.5 110 1.5 178 6.5"
+                        stroke="currentColor"
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
+                </h1>
+
+                <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] leading-relaxed font-medium">
+                  Explore our creative work, digital solutions, and real projects built to help businesses grow.
+                </p>
               </div>
 
-              {/* Main Heading: "Our Creative Portfolio" */}
-              <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-black tracking-tight text-[#071B49] dark:text-white leading-[1.1] mb-5">
-                Our Creative <span className="text-[#0866F5]">Portfolio</span>
-              </h1>
-
-              {/* Supporting Subtitle */}
-              <p className="text-sm sm:text-base text-[#64748B] dark:text-[#94A3B8] max-w-xl leading-relaxed mb-8">
-                A collection of my best work in graphic design, branding, social media, packaging, print, and more. Explore real projects and see how I turn ideas into impactful visuals.
-              </p>
-
-              {/* Three Compact Verified Statistics Items */}
-              <div className="flex flex-wrap items-center gap-6 sm:gap-10 pt-2 border-t border-[#F1F5F9] dark:border-[#1E3A8A]/40 w-full sm:w-auto">
-                
-                {/* Stat 1: 50+ Projects Completed */}
-                <div className="flex items-center gap-3">
+              {/* Right 3 Compact Statistic Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:min-w-[530px]" id="portfolio-hero-stats">
+                <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/95 dark:bg-[#071B49]/95 backdrop-blur-sm border border-[#DCE7F8] dark:border-[#1E3A8A]/50 shadow-[0_8px_24px_rgba(7,27,73,0.05)]">
                   <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 border border-[#DBEAFE] dark:border-[#3B82F6]/30 flex items-center justify-center text-[#0866F5] shrink-0">
-                    <Layers className="w-5 h-5 text-[#0866F5]" />
+                    <Briefcase className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-none mb-1">50+</div>
-                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Projects Completed</div>
-                  </div>
-                </div>
-
-                {/* Stat 2: 30+ Happy Clients */}
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 border border-[#DBEAFE] dark:border-[#3B82F6]/30 flex items-center justify-center text-[#0866F5] shrink-0">
-                    <User className="w-5 h-5 text-[#0866F5]" />
-                  </div>
-                  <div>
-                    <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-none mb-1">30+</div>
-                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Happy Clients</div>
-                  </div>
-                </div>
-
-                {/* Stat 3: 5+ Years Experience */}
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 border border-[#DBEAFE] dark:border-[#3B82F6]/30 flex items-center justify-center text-[#0866F5] shrink-0">
-                    <Calendar className="w-5 h-5 text-[#0866F5]" />
-                  </div>
-                  <div>
-                    <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-none mb-1">5+</div>
-                    <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Years Experience</div>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-            {/* Right Hero Column: Laptop & Creative Tools Badges */}
-            <div className="lg:col-span-5 relative flex items-center justify-center py-6 sm:py-8">
-              <div className="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tr from-[#3B82F6]/25 to-[#60A5FA]/15 blur-3xl pointer-events-none" />
-
-              <div className="relative w-full max-w-[420px] aspect-[4/3] flex items-center justify-center">
-                
-                {/* 3D Modern Laptop Display Mockup */}
-                <div className="relative w-[320px] sm:w-[360px] bg-[#0F172A] p-2.5 rounded-t-2xl rounded-b-lg shadow-[0_25px_50px_rgba(7,27,73,0.18)] border border-[#334155] transform -rotate-1 hover:rotate-0 transition-transform duration-500">
-                  <div className="relative aspect-[16/10] bg-[#070D1E] rounded-lg overflow-hidden border border-[#1E293B] flex items-center justify-center p-6">
-                    <div className="relative flex flex-col items-center justify-center text-center">
-                      <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-[#0866F5] via-[#2563EB] to-[#38BDF8] flex items-center justify-center shadow-[0_0_35px_rgba(8,102,245,0.6)] mb-2">
-                        <span className="text-4xl font-black text-white tracking-tighter">R</span>
-                      </div>
-                      <div className="text-[11px] font-bold text-white tracking-widest uppercase opacity-90">RohitWork</div>
-                      <div className="text-[9px] text-[#38BDF8] font-semibold tracking-wider">Portfolio Studio</div>
+                    <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-none mb-0.5">
+                      {projectsCompletedStat}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] whitespace-nowrap">
+                      Projects Completed
                     </div>
                   </div>
-                  <div className="w-full h-3 bg-gradient-to-b from-[#334155] to-[#1E293B] rounded-b-lg mt-1 flex items-center justify-center">
-                    <div className="w-16 h-0.5 bg-[#475569] rounded-full" />
+                </div>
+
+                <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/95 dark:bg-[#071B49]/95 backdrop-blur-sm border border-[#DCE7F8] dark:border-[#1E3A8A]/50 shadow-[0_8px_24px_rgba(7,27,73,0.05)]">
+                  <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 border border-[#DBEAFE] dark:border-[#3B82F6]/30 flex items-center justify-center text-[#0866F5] shrink-0">
+                    <Users className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-none mb-0.5">
+                      {totalClientsStat}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] whitespace-nowrap">
+                      Clients
+                    </div>
                   </div>
                 </div>
 
-                {/* Floating Creative Software Badges Matching Screenshot (Ps, Ai, Figma, Ae, Pr) */}
-                <motion.div
-                  animate={{ y: [-4, 5, -4] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute -top-3 left-6 w-11 h-11 rounded-xl bg-[#001E36] border border-[#00A4E4] flex items-center justify-center shadow-lg text-[#00A4E4] font-black text-sm"
-                >
-                  Ps
-                </motion.div>
-
-                <motion.div
-                  animate={{ y: [5, -4, 5] }}
-                  transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute top-8 left-16 w-11 h-11 rounded-xl bg-[#330000] border border-[#FF9A00] flex items-center justify-center shadow-lg text-[#FF9A00] font-black text-sm"
-                >
-                  Ai
-                </motion.div>
-
-                <motion.div
-                  animate={{ y: [-5, 4, -5] }}
-                  transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute bottom-6 left-8 w-11 h-11 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center shadow-lg"
-                >
-                  <div className="w-6 h-6 flex flex-col justify-between">
-                    <div className="flex gap-0.5"><div className="w-2.5 h-2.5 rounded-full bg-[#F24E1E]" /><div className="w-2.5 h-2.5 rounded-full bg-[#FF7262]" /></div>
-                    <div className="flex gap-0.5"><div className="w-2.5 h-2.5 rounded-full bg-[#A259FF]" /><div className="w-2.5 h-2.5 rounded-full bg-[#1ABCFE]" /></div>
+                <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/95 dark:bg-[#071B49]/95 backdrop-blur-sm border border-[#DCE7F8] dark:border-[#1E3A8A]/50 shadow-[0_8px_24px_rgba(7,27,73,0.05)]">
+                  <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 border border-[#DBEAFE] dark:border-[#3B82F6]/30 flex items-center justify-center text-[#0866F5] shrink-0">
+                    <Trophy className="w-5 h-5" aria-hidden="true" />
                   </div>
-                </motion.div>
-
-                <motion.div
-                  animate={{ y: [4, -5, 4] }}
-                  transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute -top-1 right-8 w-11 h-11 rounded-xl bg-[#00005B] border border-[#9999FF] flex items-center justify-center shadow-lg text-[#9999FF] font-black text-sm"
-                >
-                  Ae
-                </motion.div>
-
-                <motion.div
-                  animate={{ y: [-3, 5, -3] }}
-                  transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute top-14 right-2 w-11 h-11 rounded-xl bg-[#330033] border border-[#EA77FF] flex items-center justify-center shadow-lg text-[#EA77FF] font-black text-sm"
-                >
-                  Pr
-                </motion.div>
-
+                  <div>
+                    <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-none mb-0.5">
+                      {categoriesStat}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] whitespace-nowrap">
+                      Business Categories
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-
-          </div>
-        </section>
-
-        {/* =========================================================================
-            2. CATEGORY FILTER NAVIGATION (2 Centered Rows with Counts)
-           ========================================================================= */}
-        <section className="mb-12 sm:mb-14">
-          <div className="flex flex-col items-center justify-center gap-3" role="tablist" aria-label="Portfolio Categories">
-            
-            {/* Row 1: All Projects, Graphic Design, Branding, Social Media, Packaging, Print Design */}
-            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-              {PORTFOLIO_CATEGORIES.slice(0, 6).map((cat) => {
-                const isActive = activeCategory === cat.name;
-                const Icon = cat.icon;
-                return (
-                  <button
-                    key={cat.id}
-                    onClick={() => setActiveCategory(cat.name)}
-                    role="tab"
-                    aria-selected={isActive}
-                    className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer select-none active:scale-95 ${
-                      isActive
-                        ? 'bg-[#0866F5] text-white shadow-[0_6px_20px_rgba(8,102,245,0.35)] scale-[1.02]'
-                        : 'bg-white dark:bg-[#071B49] text-[#334155] dark:text-[#CBD5E1] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 shadow-xs hover:border-[#0866F5] hover:text-[#0866F5] hover:shadow-sm'
-                    }`}
-                    id={`filter-pill-${cat.id}`}
-                  >
-                    <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#475569] dark:text-[#94A3B8]'}`} />
-                    <span>{cat.name}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                        isActive
-                          ? 'bg-white/25 text-white'
-                          : 'bg-[#F1F5F9] dark:bg-[#1E3A8A]/50 text-[#64748B] dark:text-[#94A3B8]'
-                      }`}
-                    >
-                      {cat.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Row 2: Marketing Design, Thumbnail Design, Video Editing, Motion Graphics, UI/UX Design */}
-            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-              {PORTFOLIO_CATEGORIES.slice(6).map((cat) => {
-                const isActive = activeCategory === cat.name;
-                const Icon = cat.icon;
-                return (
-                  <button
-                    key={cat.id}
-                    onClick={() => setActiveCategory(cat.name)}
-                    role="tab"
-                    aria-selected={isActive}
-                    className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer select-none active:scale-95 ${
-                      isActive
-                        ? 'bg-[#0866F5] text-white shadow-[0_6px_20px_rgba(8,102,245,0.35)] scale-[1.02]'
-                        : 'bg-white dark:bg-[#071B49] text-[#334155] dark:text-[#CBD5E1] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 shadow-xs hover:border-[#0866F5] hover:text-[#0866F5] hover:shadow-sm'
-                    }`}
-                    id={`filter-pill-${cat.id}`}
-                  >
-                    <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#475569] dark:text-[#94A3B8]'}`} />
-                    <span>{cat.name}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                        isActive
-                          ? 'bg-white/25 text-white'
-                          : 'bg-[#F1F5F9] dark:bg-[#1E3A8A]/50 text-[#64748B] dark:text-[#94A3B8]'
-                      }`}
-                    >
-                      {cat.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-          </div>
-        </section>
-
-        {/* =========================================================================
-            3. TWO-COLUMN HORIZONTAL PROJECT CARDS GRID (Matching Approved Reference)
-           ========================================================================= */}
-        <section ref={gridRef} className="scroll-mt-28">
-          {filteredProjects.length === 0 ? (
-            <div className="text-center py-20 px-6 bg-white dark:bg-[#071B49] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 rounded-[24px] shadow-sm my-6">
-              <div className="w-14 h-14 rounded-2xl bg-[#0866F5]/10 text-[#0866F5] flex items-center justify-center mx-auto mb-3">
-                <Package className="w-7 h-7" />
-              </div>
-              <h3 className="text-lg font-bold text-[#071B49] dark:text-white mb-1">No Projects Found</h3>
-              <p className="text-sm text-[#64748B] dark:text-[#94A3B8] max-w-sm mx-auto mb-4">
-                No portfolio items matched your current filter &quot;{activeCategory}&quot;.
-              </p>
-              <button
-                onClick={() => setActiveCategory('All Projects')}
-                className="inline-flex items-center gap-2 bg-[#0866F5] text-white text-xs font-bold px-5 py-2.5 rounded-full cursor-pointer shadow-md active:scale-95 transition-transform"
-              >
-                Reset to All Projects
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-7" id="portfolio-project-grid">
-              <AnimatePresence mode="popLayout">
-                {paginatedProjects.map((project) => {
-                  return (
-                    <motion.div
-                      key={project.id}
-                      layout
-                      initial={{ opacity: 0, scale: 0.97, y: 16 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.97, y: 16 }}
-                      transition={{ duration: 0.25, ease: 'easeOut' }}
-                      className="group bg-white dark:bg-[#071B49] rounded-3xl border border-[#E2E8F0] dark:border-[#1E3A8A]/50 shadow-[0_4px_20px_rgba(7,27,73,0.04)] hover:shadow-[0_16px_36px_rgba(8,102,245,0.12)] dark:hover:shadow-[0_16px_36px_rgba(3,11,30,0.8)] hover:-translate-y-1 transition-all duration-300 p-5 sm:p-6 flex flex-col justify-between"
-                      id={`project-card-${project.id}`}
-                    >
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
-                        
-                        {/* Left Side: Badges, Title, Subtitle, Checklists & Actions */}
-                        <div className="sm:col-span-7 flex flex-col justify-between h-full">
-                          
-                          <div>
-                            {/* Badges: Featured & Category Pill */}
-                            <div className="flex items-center gap-2 mb-2.5">
-                              {project.isFeatured && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#0866F5] text-white shadow-xs">
-                                  <Star className="w-3 h-3 fill-white" />
-                                  <span>Featured</span>
-                                </span>
-                              )}
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#F1F5F9] dark:bg-[#1E3A8A]/40 text-[#475569] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#1E3A8A]/50">
-                                {project.category}
-                              </span>
-                            </div>
-
-                            {/* Project Title */}
-                            <h3 className="text-lg sm:text-xl font-black text-[#071B49] dark:text-white mb-1.5 tracking-tight group-hover:text-[#0866F5] dark:group-hover:text-[#60A5FA] transition-colors">
-                              {project.title}
-                            </h3>
-
-                            {/* Subtitle / Description */}
-                            <p className="text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed mb-4 line-clamp-2">
-                              {project.subtitle}
-                            </p>
-
-                            {/* 3 Checklist Items with Blue Checkmark */}
-                            <div className="space-y-1.5 mb-5">
-                              {project.features.map((feat) => (
-                                <div key={feat} className="flex items-center gap-2 text-xs font-semibold text-[#071B49] dark:text-white">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-[#0866F5] shrink-0" />
-                                  <span>{feat}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Action Footer: View Details & View Project Button */}
-                          <div className="flex items-center justify-between pt-3 border-t border-[#F1F5F9] dark:border-[#1E3A8A]/40">
-                            
-                            <button
-                              type="button"
-                              onClick={() => setSelectedProject(project)}
-                              className="text-xs font-bold text-[#64748B] hover:text-[#0866F5] dark:text-[#94A3B8] dark:hover:text-[#60A5FA] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                            >
-                              <Info className="w-3.5 h-3.5" />
-                              <span>View Details</span>
-                            </button>
-
-                            <a
-                              href={project.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="bg-[#0866F5] hover:bg-[#0654ce] text-white font-bold text-xs px-4 py-2 rounded-full shadow-md hover:shadow-lg transition-all cursor-pointer inline-flex items-center gap-1.5 active:scale-95"
-                            >
-                              <span>View Project</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </a>
-
-                          </div>
-
-                        </div>
-
-                        {/* Right Side: High-Res Project Thumbnail */}
-                        <div className="sm:col-span-5 aspect-[4/3] rounded-2xl overflow-hidden shadow-sm border border-[#E2E8F0] dark:border-[#1E3A8A]/50 bg-slate-100 dark:bg-slate-900">
-                          <ProjectImage
-                            item={project}
-                            imgClassName="group-hover:scale-105 transition-transform duration-500"
-                          />
-                        </div>
-
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-            </div>
-          )}
-        </section>
-
-        {/* =========================================================================
-            4. PAGINATION CONTROLS (Matching Approved Reference Image)
-           ========================================================================= */}
-        {totalPages > 1 && (
-          <section className="flex items-center justify-center gap-2.5 mt-14 sm:mt-16" id="portfolio-pagination">
-            
-            {/* Previous Page Arrow */}
-            <button
-              type="button"
-              disabled={currentPage === 1}
-              onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-              className={`w-10 h-10 rounded-full border border-[#E2E8F0] dark:border-[#1E3A8A]/60 bg-white dark:bg-[#071B49] flex items-center justify-center transition-all shadow-xs ${
-                currentPage === 1
-                  ? 'opacity-40 cursor-not-allowed text-[#94A3B8]'
-                  : 'hover:bg-[#F8FAFC] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0866F5] hover:border-[#0866F5] cursor-pointer active:scale-95'
-              }`}
-              aria-label="Previous Page"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {/* Page Number Buttons */}
-            {Array.from({ length: totalPages }).map((_, index) => {
-              const pageNumber = index + 1;
-              const isActive = currentPage === pageNumber;
-
-              return (
-                <button
-                  key={pageNumber}
-                  type="button"
-                  onClick={() => handlePageChange(pageNumber)}
-                  className={`w-10 h-10 rounded-full text-xs font-bold transition-all duration-200 cursor-pointer flex items-center justify-center ${
-                    isActive
-                      ? 'bg-[#0866F5] text-white shadow-[0_4px_12px_rgba(8,102,245,0.35)] scale-105'
-                      : 'border border-[#E2E8F0] dark:border-[#1E3A8A]/60 bg-white dark:bg-[#071B49] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0866F5] hover:border-[#0866F5] shadow-xs'
-                  }`}
-                  aria-label={`Go to page ${pageNumber}`}
-                  aria-current={isActive ? 'page' : undefined}
-                >
-                  {pageNumber}
-                </button>
-              );
-            })}
-
-            {/* Next Page Arrow */}
-            <button
-              type="button"
-              disabled={currentPage === totalPages}
-              onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
-              className={`w-10 h-10 rounded-full border border-[#E2E8F0] dark:border-[#1E3A8A]/60 bg-white dark:bg-[#071B49] flex items-center justify-center transition-all shadow-xs ${
-                currentPage === totalPages
-                  ? 'opacity-40 cursor-not-allowed text-[#94A3B8]'
-                  : 'hover:bg-[#F8FAFC] text-[#475569] dark:text-[#CBD5E1] hover:text-[#0866F5] hover:border-[#0866F5] cursor-pointer active:scale-95'
-              }`}
-              aria-label="Next Page"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-
           </section>
-        )}
 
-      </div>
-
-      {/* Decorative Bottom Wave Swooshes */}
-      <div className="w-full overflow-hidden leading-none pointer-events-none -mb-1 opacity-70 dark:opacity-30">
-        <svg viewBox="0 0 1440 120" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
-          <path
-            d="M0 40C240 100 480 120 720 70C960 20 1200 40 1440 80V120H0V40Z"
-            fill="url(#portfolio-wave-gradient)"
-          />
-          <defs>
-            <linearGradient id="portfolio-wave-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.1" />
-              <stop offset="50%" stopColor="#60A5FA" stopOpacity="0.15" />
-              <stop offset="100%" stopColor="#0866F5" stopOpacity="0.08" />
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
-
-      {/* =========================================================================
-          5. PROJECT DETAIL CASE STUDY MODAL (Portal to document.body)
-         ========================================================================= */}
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <AnimatePresence>
-            {selectedProject && (
-              <div
-                className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto"
-                onClick={() => setSelectedProject(null)}
-                id="project-case-study-modal"
-              >
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="bg-white dark:bg-[#071B49] border border-[#E2E8F0] dark:border-[#1E3A8A]/60 rounded-3xl w-full max-w-2xl max-h-[calc(100dvh-32px)] overflow-y-auto shadow-2xl relative my-auto"
-                >
-                  {/* Close Button */}
+          {/* 2. Horizontal 10-Category Cards Strip */}
+          <section className="mb-4 sm:mb-5" aria-label="Horizontal Portfolio Categories">
+            <div
+              className="flex sm:grid sm:grid-cols-5 xl:grid-cols-10 gap-2 overflow-x-auto sm:overflow-visible pb-2 sm:pb-0 snap-x"
+              id="portfolio-horizontal-categories"
+              role="tablist"
+              aria-label="Portfolio categories quick switcher"
+            >
+              {PORTFOLIO_CATEGORY_LIST.map((cat) => {
+                const Icon = CATEGORY_ICONS[cat.id] || Monitor;
+                const isActive = cat.id === activeCategoryId;
+                return (
                   <button
-                    onClick={() => setSelectedProject(null)}
-                    className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-[#071B49]/90 backdrop-blur-xs text-[#071B49] dark:text-white hover:bg-white border border-[#E2E8F0] dark:border-[#1E3A8A] transition-colors cursor-pointer flex items-center justify-center shadow-md active:scale-95"
-                    aria-label="Close modal"
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    title={cat.title}
+                    id={`portfolio-top-cat-${cat.id}`}
+                    onClick={() => handleSelectCategory(cat.id)}
+                    className={`snap-start shrink-0 min-w-[116px] sm:min-w-0 flex flex-col items-center justify-center text-center px-2 py-2 min-h-[68px] rounded-2xl border transition-all duration-200 cursor-pointer ${
+                      isActive
+                        ? 'bg-gradient-to-b from-[#0A6EFF] to-[#0055D4] border-[#0866F5] text-white shadow-[0_8px_20px_rgba(8,102,245,0.28)]'
+                        : 'bg-white/95 dark:bg-[#071B49] border-[#E2E8F0] dark:border-[#1E3A8A]/50 text-[#071B49] dark:text-[#E2E8F0] hover:border-[#0866F5]/45 hover:bg-[#F8FBFF] dark:hover:bg-[#0A235C] shadow-xs'
+                    }`}
                   >
-                    <X className="w-5 h-5" />
+                    <Icon
+                      className={`w-5 h-5 mb-1.5 shrink-0 transition-colors ${
+                        isActive ? 'text-white' : 'text-[#0866F5] dark:text-[#60A5FA]'
+                      }`}
+                      aria-hidden={true}
+                    />
+                    <span className="text-[10.5px] sm:text-[11px] font-bold leading-[1.2] text-center whitespace-normal break-words">
+                      {cat.shortTitle}
+                    </span>
                   </button>
+                );
+              })}
+            </div>
+          </section>
 
-                  {/* High-Res Image Header */}
-                  <div className="w-full aspect-[16/9] overflow-hidden relative rounded-t-3xl">
-                    <ProjectImage item={selectedProject} isModal={true} />
+          {/* 3. Main Two-Column Content Area: Left Sticky Sidebar + Right Projects Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+            {/* Desktop Left Sticky Sidebar */}
+            <aside
+              className="hidden lg:block lg:col-span-3 lg:sticky lg:top-20"
+              aria-label="Portfolio Categories"
+              id="portfolio-desktop-sidebar"
+            >
+              <div className="bg-white/95 dark:bg-[#071B49] rounded-2xl border border-[#E2E8F0] dark:border-[#1E3A8A]/50 shadow-[0_10px_28px_rgba(7,27,73,0.05)] p-3.5">
+                <div className="flex items-center gap-2.5 px-2.5 pb-3 mb-2 border-b border-[#F1F5F9] dark:border-[#1E3A8A]/40">
+                  <div className="w-7 h-7 rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/50 flex items-center justify-center text-[#0866F5] shrink-0">
+                    <LayoutGrid className="w-4 h-4" aria-hidden="true" />
                   </div>
+                  <h2 className="text-sm font-black text-[#071B49] dark:text-white tracking-tight">
+                    Portfolio Categories
+                  </h2>
+                </div>
 
-                  {/* Details Body */}
-                  <div className="p-6 md:p-8 space-y-5">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 mb-2.5">
-                        <span className="text-xs font-bold text-[#0866F5] dark:text-[#60A5FA] uppercase tracking-wider bg-[#EFF6FF] dark:bg-[#0866F5]/15 px-3 py-1 rounded-full border border-[#DBEAFE] dark:border-[#0866F5]/30">
-                          {selectedProject.category}
-                        </span>
-                        <span className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">
-                          <Calendar className="w-3.5 h-3.5 text-[#0866F5]" />
-                          {selectedProject.date}
-                        </span>
-                        <span className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">
-                          <User className="w-3.5 h-3.5 text-[#0866F5]" />
-                          {selectedProject.client}
-                        </span>
-                      </div>
-
-                      <h3 className="text-2xl font-black text-[#071B49] dark:text-white tracking-tight">
-                        {selectedProject.title}
-                      </h3>
-                    </div>
-
-                    <p className="text-[#475569] dark:text-[#94A3B8] text-sm md:text-base leading-relaxed">
-                      {selectedProject.description}
-                    </p>
-
-                    {/* Features Deliverables List */}
-                    <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-2.5">
-                        Included Deliverables
-                      </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {selectedProject.features.map((feat) => (
-                          <div key={feat} className="flex items-center gap-2 text-xs font-semibold text-[#071B49] dark:text-white bg-[#F8FAFC] dark:bg-[#0A1A3A] p-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E3A8A]/50">
-                            <CheckCircle2 className="w-4 h-4 text-[#0866F5]" />
-                            <span>{feat}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Tools & Technologies */}
-                    <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-2.5">
-                        Tools &amp; Technologies Used
-                      </h4>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedProject.tools.map((tool) => (
-                          <span
-                            key={tool}
-                            className="text-xs font-semibold text-[#071B49] dark:text-[#E2E8F0] bg-[#F1F5F9] dark:bg-[#0A1A3A] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 px-3 py-1 rounded-lg"
-                          >
-                            {tool}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Action Button */}
-                    <div className="pt-4 border-t border-[#E2E8F0] dark:border-[#1E3A8A]/40 flex justify-end">
-                      <a
-                        href={selectedProject.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 bg-[#0866F5] hover:bg-[#0654ce] text-white font-bold text-xs px-5 py-2.5 rounded-full cursor-pointer transition-all shadow-md active:scale-95"
+                <nav
+                  className="space-y-1"
+                  role="tablist"
+                  aria-orientation="vertical"
+                  aria-label="Portfolio Categories List"
+                >
+                  {PORTFOLIO_CATEGORY_LIST.map((cat, idx) => {
+                    const Icon = CATEGORY_ICONS[cat.id] || Monitor;
+                    const isActive = cat.id === activeCategoryId;
+                    const count = categoryCounts[cat.id] || 0;
+                    return (
+                      <button
+                        key={cat.id}
+                        ref={(el) => {
+                          sidebarRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        id={`portfolio-side-cat-${cat.id}`}
+                        onClick={() => handleSelectCategory(cat.id)}
+                        onKeyDown={(e) => handleSidebarKeyDown(e, idx)}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-[12.5px] font-bold transition-all cursor-pointer ${
+                          isActive
+                            ? 'bg-[#0866F5] text-white shadow-sm'
+                            : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F1F5FF] dark:hover:bg-[#0B245E] hover:text-[#0866F5] dark:hover:text-white'
+                        }`}
                       >
-                        <span>View on Behance</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>,
-          document.body
-        )}
+                        <span className="flex items-center gap-2 min-w-0">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive ? 'text-white' : 'text-[#0866F5] dark:text-[#60A5FA]'
+                            }`}
+                            aria-hidden={true}
+                          />
+                          <span className="leading-snug whitespace-normal">{cat.title}</span>
+                        </span>
 
+                        {isActive ? (
+                          <ChevronRight className="w-4 h-4 shrink-0 text-white" aria-hidden="true" />
+                        ) : (
+                          <span className="text-[11px] font-semibold text-[#94A3B8] shrink-0">
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+            </aside>
+
+            {/* Right Main Category Content Area */}
+            <main className="lg:col-span-9 min-w-0" id="portfolio-main-content">
+              {/* Category Active Header Row (clean borderless presentation matching reference) */}
+              <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-0.5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#071B49] border border-[#DCE7F8] dark:border-[#3B82F6]/30 flex items-center justify-center text-[#0866F5] shadow-xs shrink-0">
+                    <ActiveCategoryIcon className="w-5 h-5" aria-hidden={true} />
+                  </div>
+                  <div>
+                    <h2
+                      className="text-lg sm:text-xl font-black text-[#071B49] dark:text-white leading-tight"
+                      id="portfolio-active-category-title"
+                    >
+                      {activeCategoryMeta.title}
+                    </h2>
+                    <p
+                      className="text-xs sm:text-[13px] text-[#475569] dark:text-[#94A3B8] font-medium mt-0.5"
+                      id="portfolio-active-category-desc"
+                    >
+                      {activeCategoryMeta.description}
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  className="self-start sm:self-center inline-flex items-center px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071B49] border border-[#DCE7F8] dark:border-[#3B82F6]/30 text-[#071B49] dark:text-[#93C5FD] text-xs font-extrabold whitespace-nowrap shadow-xs shrink-0"
+                  id="portfolio-active-category-count"
+                >
+                  Projects: {visibleProjects.length}
+                </span>
+              </div>
+
+              {/* Project Cards Grid OR Honest Empty State */}
+              {visibleProjects.length > 0 ? (
+                <div
+                  className="grid grid-cols-1 md:grid-cols-2 gap-5"
+                  id="portfolio-projects-grid"
+                >
+                  {visibleProjects.map((item) => (
+                    <ProjectCard
+                      key={item.id}
+                      item={item}
+                      mode={activeCategoryMeta.mode}
+                      categoryTitle={activeCategoryMeta.title}
+                      onOpenDetail={setSelectedProject}
+                    />
+                  ))}
+                  {visibleProjects.length === 1 && (
+                    <div
+                      className="rounded-[20px] border border-dashed border-[#CBD5E1] dark:border-[#1E3A8A]/70 bg-white/75 dark:bg-[#071B49]/60 p-6 flex flex-col items-center justify-center text-center min-h-[280px]"
+                      id="portfolio-commission-slot"
+                    >
+                      <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/50 text-[#0866F5] flex items-center justify-center mb-3.5">
+                        <FolderOpen className="w-6 h-6" aria-hidden="true" />
+                      </div>
+                      <h3 className="text-base font-extrabold text-[#071B49] dark:text-white mb-1.5">
+                        Need a {activeCategoryMeta.shortTitle} Project?
+                      </h3>
+                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] max-w-xs leading-relaxed mb-5">
+                        Additional approved client case studies are added once finalized. Start a project brief tailored to your brand goals.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleGetSimilarProject(activeCategoryMeta)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0866F5] hover:bg-[#155EEF] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                      >
+                        <span>Start a {activeCategoryMeta.shortTitle} Project</span>
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className="bg-white dark:bg-[#071B49] rounded-2xl border border-dashed border-[#CBD5E1] dark:border-[#1E3A8A]/70 p-8 sm:p-12 text-center shadow-xs"
+                  id="portfolio-empty-state"
+                >
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/50 text-[#0866F5] flex items-center justify-center mb-4">
+                    <FolderOpen className="w-7 h-7" aria-hidden="true" />
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-extrabold text-[#071B49] dark:text-white mb-2">
+                    No Published Case Studies Yet in {activeCategoryMeta.title}
+                  </h3>
+                  <p className="text-sm text-[#475569] dark:text-[#94A3B8] max-w-lg mx-auto mb-6 leading-relaxed">
+                    We only publish verified client work and approved project assets here. Need a custom{' '}
+                    {activeCategoryMeta.shortTitle.toLowerCase()} solution? Reach out to discuss your requirements or browse our published creative work.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleGetSimilarProject(activeCategoryMeta)}
+                      id="portfolio-empty-start-project-btn"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0866F5] hover:bg-[#155EEF] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
+                    >
+                      <span>Start a {activeCategoryMeta.shortTitle} Project</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCategory(firstPopulatedCategory.id)}
+                      id="portfolio-empty-browse-verified-btn"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F8FBFF] dark:bg-[#04102E] border border-[#E2E8F0] dark:border-[#1E3A8A]/60 text-[#071B49] dark:text-white hover:border-[#0866F5] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                    >
+                      <span>Explore {firstPopulatedCategory.shortTitle} ({categoryCounts[firstPopulatedCategory.id] || 0})</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </main>
+          </div>
+        </div>
+      </div>
+
+      {/* Project Detail Viewer Modal */}
+      <ProjectDetailModal
+        item={selectedProject}
+        categoryMeta={activeCategoryMeta}
+        onClose={() => setSelectedProject(null)}
+        onGetSimilarProject={handleGetSimilarProject}
+      />
     </div>
   );
 }

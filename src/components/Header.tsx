@@ -329,7 +329,7 @@ export default function Header({ activeSection, theme: propTheme, toggleTheme: p
               <a
                 href="#contact"
                 onClick={(e) => scrollToSection('contact', e)}
-                className="hidden lg:inline-flex items-center justify-center gap-2 h-10 px-4 sm:px-5 rounded-full !text-white font-bold text-xs sm:text-sm whitespace-nowrap active:scale-95 transition-all duration-200 shadow-md bg-[#0866F5] hover:bg-[#155EEF] shadow-[#0866F5]/25 flex-shrink-0"
+                className="hidden min-[1360px]:inline-flex items-center justify-center gap-2 h-10 px-4 sm:px-5 rounded-full !text-white font-bold text-xs sm:text-sm whitespace-nowrap active:scale-95 transition-all duration-200 shadow-md bg-[#0866F5] hover:bg-[#155EEF] shadow-[#0866F5]/25 flex-shrink-0"
                 id="header-work-together-btn"
                 aria-label="Let's Work Together - Contact Rohit Verma"
               >

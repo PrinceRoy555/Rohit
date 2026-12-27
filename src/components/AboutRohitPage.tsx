@@ -56,7 +56,7 @@ function getIconComponent(iconName: string) {
   }
 }
 
-export default function AboutRohitPage() {
+export default function AboutRohitPage({ onNavigate }: { onNavigate?: (routeId: string) => void } = {}) {
   const { activeConfig } = useSiteConfig();
   const portrait = getAuthoritativeProfileImage(activeConfig?.branding?.avatarImage);
 
@@ -64,8 +64,10 @@ export default function AboutRohitPage() {
     const contactSection = document.getElementById('contact');
     if (contactSection) {
       contactSection.scrollIntoView({ behavior: 'smooth' });
+    } else if (onNavigate) {
+      onNavigate('contact');
     } else {
-      window.location.hash = 'contact';
+      window.location.href = '/contact';
     }
   };
 
@@ -458,10 +460,10 @@ export default function AboutRohitPage() {
               Entrepreneurial Experience
             </span>
             <h3 className="text-xl sm:text-2xl font-bold text-text-primary mb-3">
-              Founder of Unicivix Solutions
+              {UNICIVIX_DATA.heading}
             </h3>
             <p className="text-text-secondary text-sm leading-relaxed mb-4">
-              In addition to independent freelance client work, Rohit Verma founded Unicivix Solutions to provide creative design, brand identity systems, and digital media production for businesses and startups.
+              In addition to independent freelance client work, Rohit Verma leads RohitWork to provide creative design, brand identity systems, and digital media production for businesses and startups.
             </p>
             <div className="p-4 bg-bg-secondary/60 rounded-xl border border-border-color text-xs text-text-secondary">
               <strong className="text-text-primary block mb-1">Guiding Approach:</strong>

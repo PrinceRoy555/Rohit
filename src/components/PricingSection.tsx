@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, MessageSquare, Phone, Mail, FileText, X, CheckCircle2, AlertCircle } from 'lucide-react';
 import { WHATSAPP_BUSINESS_URL, contactConfig } from '../data';
-import { submitQuoteRequest } from '../services/firebase/firestore';
+import { submitQuoteRequest, generateSubmissionId } from '../services/firebase/firestore';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { useBodyScrollLock } from '../lib/scrollLock';
 
@@ -128,41 +128,74 @@ export default function PricingSection() {
     : defaultPackages;
 
   const [selectedPkg, setSelectedPkg] = useState<PricingPackage | null>(null);
-  const [quoteForm, setQuoteForm] = useState({ name: '', email: '', phone: '', details: '' });
+  const [quoteForm, setQuoteForm] = useState({ name: '', email: '', phone: '', details: '', consent: false });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [quoteStatus, setQuoteStatus] = useState<{ success?: boolean; msg?: string } | null>(null);
+  const submissionIdRef = useRef<string | null>(null);
+  const inFlightRef = useRef(false);
 
   useBodyScrollLock(selectedPkg !== null);
 
+  useEffect(() => {
+    if (!selectedPkg) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedPkg(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedPkg]);
+
   const handleOpenQuoteModal = (pkg: PricingPackage) => {
+    submissionIdRef.current = null;
     setSelectedPkg(pkg);
     setQuoteStatus(null);
   };
 
   const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPkg || isSubmitting) return;
+    if (!selectedPkg || isSubmitting || inFlightRef.current) return;
 
+    if (!quoteForm.consent) {
+      setQuoteStatus({
+        success: false,
+        msg: 'Please agree to RohitWork processing your quote request before submitting.'
+      });
+      return;
+    }
+
+    inFlightRef.current = true;
     setIsSubmitting(true);
     setQuoteStatus(null);
 
-    const res = await submitQuoteRequest({
-      name: quoteForm.name,
-      email: quoteForm.email,
-      phone: quoteForm.phone,
-      packageName: selectedPkg.title,
-      requiredService: `Package: ${selectedPkg.title} (${selectedPkg.price})`,
-      projectDescription: quoteForm.details || selectedPkg.description
-    });
+    if (!submissionIdRef.current) {
+      submissionIdRef.current = generateSubmissionId('quote');
+    }
 
-    setIsSubmitting(false);
+    let res: { success: boolean; error?: string };
+    try {
+      res = await submitQuoteRequest({
+        submissionId: submissionIdRef.current,
+        name: quoteForm.name,
+        email: quoteForm.email,
+        phone: quoteForm.phone,
+        packageName: selectedPkg.title,
+        requiredService: `Package: ${selectedPkg.title} (${selectedPkg.price})`,
+        projectDescription: quoteForm.details || selectedPkg.description
+      });
+    } finally {
+      inFlightRef.current = false;
+      setIsSubmitting(false);
+    }
 
     if (res.success) {
+      submissionIdRef.current = null;
       setQuoteStatus({
         success: true,
-        msg: 'Thank you! Your quote request has been saved successfully. Rohit or the Unicivix Solutions team will contact you shortly.'
+        msg: 'Thank you! Your quote request has been saved successfully. RohitWork will contact you shortly.'
       });
-      setQuoteForm({ name: '', email: '', phone: '', details: '' });
+      setQuoteForm({ name: '', email: '', phone: '', details: '', consent: false });
       setTimeout(() => {
         setSelectedPkg(null);
         setQuoteStatus(null);
@@ -170,7 +203,7 @@ export default function PricingSection() {
     } else {
       setQuoteStatus({
         success: false,
-        msg: res.error || 'Unable to submit quote request. Please connect on WhatsApp directly.'
+        msg: res.error || 'Unable to submit quote request right now. Please try again or contact RohitWork directly.'
       });
     }
   };
@@ -435,12 +468,16 @@ export default function PricingSection() {
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {selectedPkg && (
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+            <div
+              onClick={() => setSelectedPkg(null)}
+              className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
+            >
               <motion.div
                 initial={{ opacity: 0, scale: 0.96, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: 10 }}
                 transition={{ duration: 0.15 }}
+                onClick={(e) => e.stopPropagation()}
                 className="bg-bg-card border border-border-color rounded-xl p-6 sm:p-7 max-w-lg w-full max-h-[calc(100dvh-32px)] overflow-y-auto shadow-xl relative my-auto"
               >
                 <button
@@ -525,6 +562,20 @@ export default function PricingSection() {
                       className="w-full bg-bg-primary border border-border-color rounded-lg p-3 text-sm text-text-primary focus:outline-none focus:border-accent-primary focus:ring-2 focus:ring-accent-primary/20 transition-all duration-150"
                       placeholder="Any specific branding guidelines, target launch date or custom needs..."
                     />
+                  </div>
+
+                  <div className="flex items-start gap-2.5 pt-1">
+                    <input
+                      id="quote-modal-consent"
+                      type="checkbox"
+                      checked={quoteForm.consent}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, consent: e.target.checked })}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#0866F5] cursor-pointer"
+                    />
+                    <label htmlFor="quote-modal-consent" className="text-xs text-text-secondary leading-relaxed cursor-pointer">
+                      I consent to RohitWork storing my details and contacting me regarding this quote request, per the{' '}
+                      <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-accent-primary underline">Privacy Policy</a>. *
+                    </label>
                   </div>
 
                   <button

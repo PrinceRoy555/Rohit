@@ -131,10 +131,10 @@ export const PROJECTS_DATA: Project[] = [
     id: 'p2',
     title: 'Brand Identity & Visual System',
     category: 'Branding',
-    image: 'https://picsum.photos/seed/brand-system/800/600',
+    image: '/images/portfolio/brand-identity.jpg',
     description: 'Comprehensive brand identity system including logo design, color typography standards, stationery collateral, and digital asset guidelines.',
     tools: ['Adobe Illustrator', 'Adobe Photoshop', 'Figma'],
-    client: 'Unicivix Creative Lab',
+    client: 'RohitWork',
     date: '2025',
     link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026',
     details: 'Crafted an end-to-end visual identity language with high-contrast color palettes, custom logo geometry, typographic pairing scales, and adaptable brand asset templates.'
@@ -143,7 +143,7 @@ export const PROJECTS_DATA: Project[] = [
     id: 'p3',
     title: 'Hodu Academy Social Media Campaign',
     category: 'Social Media Design',
-    image: 'https://picsum.photos/seed/hodu-social/800/600',
+    image: '/images/portfolio/social-media-campaign.jpg',
     description: 'An expansive visual design system for educational social channels, including custom templates, curated carousels, and highly-stylized informational graphics.',
     tools: ['Adobe Photoshop', 'Canva', 'Adobe Illustrator'],
     client: 'Hodu Academy, Jaipur',
@@ -155,7 +155,7 @@ export const PROJECTS_DATA: Project[] = [
     id: 'p4',
     title: 'Modern Product Packaging & Label Design',
     category: 'Packaging',
-    image: 'https://picsum.photos/seed/packaging-box/800/600',
+    image: '/images/portfolio/packaging-design.jpg',
     description: 'Retail packaging and custom die-cut label design engineered with crisp typographic hierarchy and print-ready CMYK specifications.',
     tools: ['Adobe Illustrator', 'Adobe Photoshop', 'CorelDRAW'],
     client: 'Organic Naturals',
@@ -167,7 +167,7 @@ export const PROJECTS_DATA: Project[] = [
     id: 'p5',
     title: 'Corporate Print Collateral & Brochures',
     category: 'Print Design',
-    image: 'https://picsum.photos/seed/print-collateral/800/600',
+    image: '/images/portfolio/print-design.jpg',
     description: 'Bifold brochures, exhibition flyers, and large format corporate banners designed with high-resolution vector precision.',
     tools: ['CorelDRAW', 'Adobe Illustrator', 'Adobe Photoshop'],
     client: 'CBT Industrial Expo',
@@ -179,7 +179,7 @@ export const PROJECTS_DATA: Project[] = [
     id: 'p6',
     title: 'Digital Marketing & Social Ads',
     category: 'Marketing Design',
-    image: 'https://picsum.photos/seed/marketing-ads/800/600',
+    image: '/images/portfolio/marketing-design.jpg',
     description: 'Display ad banners, promotional story ads, and sales landing graphics designed for targeted digital campaigns.',
     tools: ['Adobe Photoshop', 'Canva', 'Adobe Firefly'],
     client: 'Growth Media Group',
@@ -191,7 +191,7 @@ export const PROJECTS_DATA: Project[] = [
     id: 'p7',
     title: 'Custom YouTube Thumbnails',
     category: 'Thumbnail Design',
-    image: '/images/youtube-thumbnail-portfolio.png',
+    image: '/images/youtube-thumbnail-portfolio.webp',
     fallbackImage: 'https://lh3.googleusercontent.com/d/1voCLZkaqF_ROVJ-eK9kO9H_5DXn5F1NH=w1600',
     description: 'Custom YouTube thumbnails featuring expressive cutouts, lighting effects, bold hooks, and optimized visual hierarchy.',
     tools: ['Adobe Photoshop', 'Adobe Firefly'],
@@ -217,7 +217,7 @@ export const PROJECTS_DATA: Project[] = [
     id: 'p9',
     title: 'Kinetic Motion Graphics & Visual Effects',
     category: 'Motion Graphics',
-    image: 'https://picsum.photos/seed/motion-promo/800/600',
+    image: '/images/portfolio/motion-graphics.jpg',
     description: 'A futuristic promotional animation leveraging custom sound synchronization, smooth vector shape transitions, and 3D camera effects in After Effects.',
     tools: ['Adobe After Effects', 'Adobe Illustrator', 'Photoshop'],
     client: 'Creative Tech Lab',
@@ -227,15 +227,32 @@ export const PROJECTS_DATA: Project[] = [
   },
   {
     id: 'p10',
-    title: 'Creative Portfolio UI/UX System',
-    category: 'UI/UX Design',
-    image: 'https://picsum.photos/seed/portfolio-web/800/600',
-    description: 'A premium dark-themed custom user interface design and responsive layout built for creative professionals to showcase artwork, experiences, and packages elegantly.',
-    tools: ['Figma', 'React.js', 'Tailwind CSS', 'TypeScript'],
-    client: 'Unicivix Solutions',
-    date: '2026',
-    link: 'https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026',
-    details: 'A polished digital experience designed with responsive grids, fluid micro-interactions, dark aesthetic backdrops, and seamless project intake workflows.'
+    title: 'RohitWork – Creative & Digital Solutions',
+    category: 'Website Design & Development',
+    filterCategory: 'Website Design & Development',
+    image: '/images/portfolio/rohitwork-website.jpg',
+    fallbackImage: '/images/portfolio/rohitwork-website.jpg',
+    isShowcasePoster: true,
+    isRealClientProject: false,
+    clientIndustry: 'Own Business Website',
+    description: 'A professional creative and digital services website showcasing our services, portfolio, business capabilities and client enquiry system.',
+    tools: [],
+    client: 'RohitWork',
+    date: '',
+    liveUrl: 'https://www.rohitwork.in/',
+    link: 'https://www.rohitwork.in/',
+    details: 'Responsive website design and development, Service catalogue, Category-wise portfolio showcase, Project detail viewer, Pricing and quotation system, Contact and WhatsApp integration, Light and dark modes, and AI chatbot integration.',
+    solution: 'Responsive website design and development, Service catalogue, Category-wise portfolio showcase, Project detail viewer, Pricing and quotation system, Contact and WhatsApp integration, Light and dark modes, and AI chatbot integration.',
+    servicesDelivered: [
+      'Responsive website design and development',
+      'Service catalogue',
+      'Category-wise portfolio showcase',
+      'Project detail viewer',
+      'Pricing and quotation system',
+      'Contact and WhatsApp integration',
+      'Light and dark modes',
+      'AI chatbot integration'
+    ]
   }
 ];
 
@@ -245,7 +262,7 @@ export const TESTIMONIALS_DATA: Testimonial[] = [
     name: 'Suresh Sharma',
     role: 'Director of Marketing',
     company: 'Hodu Academy, Jaipur',
-    image: 'https://picsum.photos/seed/suresh/200/200',
+    image: '',
     rating: 5,
     feedback: 'Rohit is an exceptionally talented designer. His unique ability to combine striking graphic designs with smooth, engaging motion graphics transformed our promotional campaigns. His dedication to quality, prompt communication, and technical expertise make him a key asset to our media pipeline.'
   },
@@ -254,7 +271,7 @@ export const TESTIMONIALS_DATA: Testimonial[] = [
     name: 'Vikram Aditya',
     role: 'Founder',
     company: 'Creative Portfolio',
-    image: 'https://picsum.photos/seed/vikram/200/200',
+    image: '',
     rating: 5,
     feedback: 'Working with Rohit on our brand identity was an absolute breeze. He understood our vision instantly and developed a highly polished, premium logo and styling guidelines that our customers constantly compliment us on. He is efficient, responsive, and highly professional.'
   },
@@ -263,7 +280,7 @@ export const TESTIMONIALS_DATA: Testimonial[] = [
     name: 'Nisha Vardhan',
     role: 'Creative Lead',
     company: 'Vibe Media Solutions',
-    image: 'https://picsum.photos/seed/nisha/200/200',
+    image: '',
     rating: 5,
     feedback: 'Rohit\'s video editing and motion graphics skills are world-class. He produced multiple social media promotional reels for us, keeping user retention rates higher than any visual asset we have used prior. His eye for timing, modern pacing, and kinetic transitions is incredible.'
   }
@@ -290,7 +307,7 @@ Creating dozens of secondary assets—such as custom leaves, background patterns
 ### Conclusion
 The true differentiator in the age of AI remains human taste, strategic thinking, and layout craft. By embracing generative pipelines, we do not surrender our artistry; we elevate our creative velocity and deliver higher-value design systems to our clients.`,
     category: 'AI Design',
-    image: 'https://picsum.photos/seed/blog-ai/800/500',
+    image: '/images/insights/categories/ai-automation.webp',
     date: 'June 12, 2026',
     readTime: '5 min read',
     author: 'Rohit Verma',
@@ -322,7 +339,7 @@ Carousels perform exceptionally well because they encourage active interaction. 
 ### 5. Incorporate Human Faces and Social Proof
 Designs featuring real people, clear expressions, and direct gazes create a sense of trust and connection. Add small visual badges representing ratings or client achievements to quickly establish authority.`,
     category: 'Social Media',
-    image: 'https://picsum.photos/seed/blog-social/800/500',
+    image: '/images/insights/categories/social-media.webp',
     date: 'April 28, 2026',
     readTime: '4 min read',
     author: 'Rohit Verma',
@@ -351,7 +368,7 @@ Well-crafted motion graphics and animated advertisements capture viewer attentio
 ### Summary
 Motion is no longer a luxury decoration—it is an essential storytelling asset. Integrating motion graphics into your digital marketing mix ensures your voice is heard, understood, and remembered in a crowded marketplace.`,
     category: 'Motion Graphics',
-    image: 'https://picsum.photos/seed/blog-motion/800/500',
+    image: '/images/insights/categories/motion-graphics.webp',
     date: 'February 15, 2026',
     readTime: '6 min read',
     author: 'Rohit Verma',
@@ -363,7 +380,7 @@ Motion is no longer a luxury decoration—it is an essential storytelling asset.
  * Confirmed official portrait/profile photograph of Rohit Verma.
  * Hosted on ImageKit CDN with high availability and optimized delivery.
  */
-export const ROHIT_PROFILE_IMAGE_URL = "/images/rohit-verma-portrait.png";
+export const ROHIT_PROFILE_IMAGE_URL = "/images/rohit-verma-portrait.webp";
 export const ROHIT_PORTRAIT_IMAGE_URL = ROHIT_PROFILE_IMAGE_URL;
 
 /**
@@ -401,9 +418,9 @@ export const PROFILE_HERO: ProfileHero = {
 
 export const PROFILE_INTRO: ProfileIntro = {
   title: 'Meet Rohit Verma',
-  content1: 'Rohit Verma is a Graphic Designer, Video Editor, Website Developer and Digital Marketing Professional based in Jaipur, Rajasthan. With 3+ years of professional experience, he works across graphic design, branding, video editing, social media creatives, and digital marketing.',
-  content2: 'His work combines creativity with practical visual communication strategies to help businesses improve their engagement, establish strong identities and build a professional digital presence. He is also the Founder of Unicivix Solutions.',
-  image: '/src/assets/images/creative_workspace_1784367651312.jpg',
+  content1: 'Rohit Verma is a Graphic Designer, Video Editor, Website Developer and Digital Marketing Professional based in Jaipur, Rajasthan. With 4 years of professional experience, he works across graphic design, branding, video editing, social media creatives, and digital marketing.',
+  content2: 'His work combines creativity with practical visual communication strategies to help businesses improve their engagement, establish strong identities and build a professional digital presence through RohitWork.',
+  image: '/images/creative_workspace_1784367651312.jpg',
   signature: 'Rohit Verma',
   designation: 'Graphic Designer & Founder'
 };
@@ -426,18 +443,12 @@ export const SOCIAL_LINKS = [
     url: 'https://www.instagram.com/the1rohit__/',
     label: 'Rohit Verma Personal Instagram',
     icon: 'Instagram'
-  },
-  {
-    name: 'Instagram (Unicivix)',
-    url: 'https://www.instagram.com/unicivix_solutions/',
-    label: 'Unicivix Solutions on Instagram',
-    icon: 'Instagram'
   }
 ];
 
 export const QUICK_CARDS: QuickCard[] = [
   { title: 'Location', value: 'Jaipur, Rajasthan, India', icon: 'MapPin' },
-  { title: 'Experience', value: '3+ Years', icon: 'Briefcase' },
+  { title: 'Experience', value: '4 Years', icon: 'Briefcase' },
   { title: 'Current Role', value: 'Graphic Designer & Creative Professional', icon: 'Award' },
   { title: 'Professional Fields', value: 'Graphic Design, Video Editing, Web & Marketing', icon: 'ShieldCheck' },
   { title: 'Training', value: 'Red Sketch Commercial Art Academy and Studio', icon: 'GraduationCap' },
@@ -446,7 +457,7 @@ export const QUICK_CARDS: QuickCard[] = [
 
 export const PROFILE_SUMMARY = {
   title: 'Professional Summary',
-  biography: `Rohit Verma is a Graphic Designer, Video Editor, Website Developer and Digital Marketing Professional based in Jaipur, Rajasthan. He has 3+ years of professional experience delivering creative design, branding, promotional video editing, and digital marketing assets for businesses in Jaipur, across India, and globally.
+  biography: `Rohit Verma is a Graphic Designer, Video Editor, Website Developer and Digital Marketing Professional based in Jaipur, Rajasthan. He has 4 years of professional experience delivering creative design, branding, promotional video editing, and digital marketing assets for businesses in Jaipur, across India, and globally.
 
 He began his professional journey as a Freelance Graphic Designer, working with diverse clients and businesses for nine months. During this period, he gained hands-on experience in understanding client briefs, designing high-converting social media graphics, creating promotional materials, and establishing reliable delivery workflows.
 
@@ -456,7 +467,7 @@ Following his tenure at CBT, Rohit served at Hodu Academy for one year, leading 
 
 Rohit completed formal training in Graphic Designing and Video Editing at Red Sketch Commercial Art Academy and Studio. His toolkit includes Adobe Photoshop, Adobe Illustrator, CorelDRAW, Adobe Premiere Pro, Adobe After Effects, and Canva.
 
-He is also the Founder of Unicivix Solutions, through which he collaborates on selective creative and digital projects.`
+He is also the Founder of RohitWork, through which he collaborates on selective creative and digital projects.`
 };
 
 export const PROFILE_JOURNEY: JourneyEntry[] = [
@@ -505,8 +516,8 @@ export const PROFILE_JOURNEY: JourneyEntry[] = [
   {
     role: 'Founder',
     duration: 'Present',
-    organisation: 'Unicivix Solutions',
-    description: 'Rohit founded Unicivix Solutions to offer complete creative, branding and digital growth services to businesses. He currently manages creative direction, client communication, business development, digital strategy and project execution.',
+    organisation: 'RohitWork',
+    description: 'Rohit founded RohitWork to offer complete creative, branding and digital growth services to businesses. He currently manages creative direction, client communication, business development, digital strategy and project execution.',
     keyExperience: [
       'Creative direction',
       'Business development',
@@ -595,8 +606,8 @@ export const SKILLS_CATEGORIES: SkillCategory[] = [
 
 export const UNICIVIX_DATA: UnicivixSection = {
   title: 'From Creative Professional to Agency Founder',
-  heading: 'Founder of Unicivix Solutions',
-  description: 'Unicivix Solutions is a creative and digital agency founded by Rohit Verma. The agency helps businesses create professional identities, engaging visual content and result-oriented digital marketing strategies.\n\nThrough Unicivix Solutions, Rohit provides complete creative and digital services, from graphic design and branding to website development, SEO and advertising.',
+  heading: 'Founder of RohitWork',
+  description: 'RohitWork is a creative and digital studio founded by Rohit Verma. The studio helps businesses create professional identities, engaging visual content and result-oriented digital strategies.\n\nThrough RohitWork, Rohit provides complete creative and digital services, from graphic design and branding to website development and video editing.',
   services: [
     'Graphic Design',
     'Brand Identity Design',
@@ -629,7 +640,7 @@ export const WORK_PHILOSOPHIES: PhilosophyCard[] = [
 ];
 
 export const WHY_WORK_POINTS: string[] = [
-  '3+ years of professional creative and digital design experience',
+  '4 years of professional creative and digital design experience',
   'Graphic design as primary core specialty backed by video editing & web skills',
   'Experience working with clients, companies and educational organisations',
   'Clean, client-focused visual communication tailored to your goals',
@@ -641,11 +652,11 @@ export const WHY_WORK_POINTS: string[] = [
 ];
 
 export const ACHIEVEMENT_CARDS: AchievementCard[] = [
-  { title: '3+ Years of Experience', subtitle: 'Creative & digital design industry', icon: 'Briefcase' },
-  { title: '100+ Creative Projects', subtitle: 'Delivered across branding & digital', icon: 'Layers' },
-  { title: '50+ Clients Served', subtitle: 'In Jaipur, India & globally', icon: 'Award' },
-  { title: 'Available for Projects', subtitle: 'Jaipur & across India', icon: 'Cpu' },
-  { title: 'Multiple Disciplines', subtitle: 'Design, video & digital marketing', icon: 'Palette' },
+  { title: '4 Years Experience', subtitle: 'Creative & digital design industry', icon: 'Briefcase' },
+  { title: '80+ Completed Projects', subtitle: 'Delivered across branding & digital', icon: 'Layers' },
+  { title: '100+ Total Clients', subtitle: 'In Jaipur, India & globally', icon: 'Award' },
+  { title: '30+ Business Categories', subtitle: 'Target sectors & service capabilities', icon: 'Cpu' },
+  { title: '98% Client Satisfaction', subtitle: 'Consistent quality & communication', icon: 'Palette' },
   { title: 'Jaipur-Based Professional', subtitle: 'Based in Rajasthan, India', icon: 'MapPin' }
 ];
 

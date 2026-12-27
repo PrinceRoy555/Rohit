@@ -90,6 +90,7 @@ function InsightCardSkeleton() {
  * 3. General local fallback image
  */
 interface ArticleCardProps {
+  key?: string | number;
   post: Insight;
   idx: number;
   onSelectInsight?: (insight: Insight) => void;

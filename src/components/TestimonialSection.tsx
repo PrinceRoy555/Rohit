@@ -90,15 +90,26 @@ export default function TestimonialSection() {
 
                 {/* Client Profile Details Section */}
                 <div className="flex items-center gap-4 border-t border-border-color pt-6" id="testimonial-client-profile">
-                  <div className="w-14 h-14 rounded-full overflow-hidden border border-border-color flex-shrink-0">
-                    <img
-                      src={activeTestimonial.image}
-                      alt={activeTestimonial.name}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
+                  <div className="w-14 h-14 rounded-full overflow-hidden border border-border-color bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 flex items-center justify-center flex-shrink-0">
+                    {activeTestimonial.image ? (
+                      <img
+                        src={activeTestimonial.image}
+                        alt={activeTestimonial.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <span className="text-sm font-extrabold text-[#0866F5] dark:text-[#60A5FA]" aria-hidden="true">
+                        {activeTestimonial.name
+                          .split(' ')
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((part) => part[0]?.toUpperCase() || '')
+                          .join('')}
+                      </span>
+                    )}
                   </div>
                   <div>
                     <h4 className="text-text-primary font-bold text-base">{activeTestimonial.name}</h4>

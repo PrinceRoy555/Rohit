@@ -416,8 +416,18 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
   };
 
-  // Smooth scroll to top on page navigation
+  // Scroll to top on standalone page navigation, or scroll to section hash on home
   useEffect(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash.replace('#', '').replace(/^\/|\/$/g, '') : '';
+    if (currentRoute === 'home' && hash) {
+      const targetEl = document.getElementById(hash);
+      if (targetEl) {
+        const offset = window.innerWidth < 768 ? 68 : 80;
+        const top = targetEl.getBoundingClientRect().top + window.pageYOffset - offset;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        return;
+      }
+    }
     try {
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     } catch (e) {
@@ -598,7 +608,7 @@ export default function App() {
                 onOpenContact={() => handleNavigate('contact')}
               />
             )}
-            {(currentRoute === 'about-rohit' || currentRoute === 'rohit-verma') && <AboutRohitPage />}
+            {(currentRoute === 'about-rohit' || currentRoute === 'rohit-verma') && <AboutRohitPage onNavigate={handleNavigate} />}
             {currentRoute === 'about' && (
               <AboutPage onNavigate={handleNavigate} />
             )}

@@ -23,7 +23,7 @@ export default function PrivacyPolicyContent() {
           </div>
         </div>
         <p className="text-text-secondary text-sm">
-          This Privacy Policy explains how <strong className="text-text-primary">Unicivix Solutions</strong>, founded by <strong className="text-text-primary">Rohit Verma</strong> (“we,” “us,” “our,” or “Unicivix Solutions”), collects, uses, stores, protects, and discloses personal information when you visit or use our portfolio website, freelance design services, contact forms, communication channels, and related services (collectively, the “Website” and “Services”).
+          This Privacy Policy explains how <strong className="text-text-primary">Rohit Verma</strong>, operating under the <strong className="text-text-primary">RohitWork</strong> brand (“we,” “us,” “our,” or “RohitWork”), collects, uses, stores, protects, and discloses personal information when you visit or use our portfolio website, freelance design services, contact forms, communication channels, and related services (collectively, the “Website” and “Services”).
         </p>
         <p className="text-text-secondary text-sm mt-3">
           We provide creative and digital services including graphic design, branding, logo design, video editing, motion graphics, social media creatives, digital marketing, website design/development, advertising, and related creative services.
@@ -363,7 +363,7 @@ export default function PrivacyPolicyContent() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-medium">
           <div className="space-y-2 bg-bg-primary/60 p-4 rounded-xl border border-border-color">
-            <div className="font-bold text-text-primary text-sm">Unicivix Solutions</div>
+            <div className="font-bold text-text-primary text-sm">RohitWork</div>
             <div className="text-text-secondary"><strong className="text-text-primary">Founder:</strong> Rohit Verma</div>
             <div className="flex items-center gap-1.5 text-text-secondary">
               <MapPin className="w-3.5 h-3.5 text-accent-primary" />

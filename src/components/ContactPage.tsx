@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { contactConfig, WHATSAPP_BUSINESS_URL } from '../data';
 import WhatsAppIcon from './WhatsAppIcon';
-import { submitContactEnquiry } from '../services/firebase/firestore';
+import { submitContactEnquiry, generateSubmissionId } from '../services/firebase/firestore';
 
 interface ContactFormData {
   name: string;
@@ -30,16 +30,19 @@ interface ContactFormData {
   phone?: string;
   projectType: string;
   message: string;
+  consent: boolean;
 }
 
 const PROJECT_TYPES = [
   'Graphic Design',
   'Brand Identity Design',
+  'Website Design & Development',
   'Social Media Campaign',
   'Packaging & Label Design',
   'Print & Marketing Collateral',
   'Video Editing & Motion Graphics',
   'UI/UX Design',
+  'Digital Marketing & Growth',
   'Full Creative Retainer'
 ];
 
@@ -48,51 +51,91 @@ export default function ContactPage() {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isConsultationModalOpen, setIsConsultationModalOpen] = useState(false);
+  const submissionIdRef = useRef<string | null>(null);
+  const inFlightRef = useRef(false);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     watch,
     formState: { errors }
   } = useForm<ContactFormData>({
-    mode: 'onTouched'
+    mode: 'onTouched',
+    defaultValues: { consent: false }
   });
 
-  const onSubmit = async (data: ContactFormData) => {
-    setIsSubmitting(true);
-    setSubmitError(null);
+  useEffect(() => {
+    const applyPendingService = (serviceTitle: string) => {
+      if (!serviceTitle) return;
+      const lower = serviceTitle.toLowerCase();
+      const match = PROJECT_TYPES.find(
+        (t) => t.toLowerCase() === lower || lower.includes(t.toLowerCase().split(' ')[0])
+      );
+      setValue('projectType', match || PROJECT_TYPES[0], { shouldValidate: true });
+    };
 
     try {
-      // 1. Submit to Firestore API
+      const pending = sessionStorage.getItem('rohitwork_selected_service');
+      if (pending) {
+        applyPendingService(pending);
+        sessionStorage.removeItem('rohitwork_selected_service');
+      }
+    } catch {
+      // Ignore storage access failures
+    }
+
+    const handleServiceSelect = (e: Event) => {
+      const customEvent = e as CustomEvent<{ serviceTitle: string }>;
+      if (customEvent.detail?.serviceTitle) {
+        applyPendingService(customEvent.detail.serviceTitle);
+      }
+    };
+    window.addEventListener('select-service-enquiry', handleServiceSelect);
+    return () => window.removeEventListener('select-service-enquiry', handleServiceSelect);
+  }, [setValue]);
+
+  const onSubmit = async (data: ContactFormData) => {
+    if (isSubmitting || inFlightRef.current) return;
+    inFlightRef.current = true;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    setSubmitSuccess(false);
+
+    if (!submissionIdRef.current) {
+      submissionIdRef.current = generateSubmissionId('contact_page');
+    }
+
+    try {
       const response = await submitContactEnquiry({
+        submissionId: submissionIdRef.current,
         name: data.name,
         email: data.email?.trim() || undefined,
         phone: data.phone?.trim() || undefined,
         selectedService: data.projectType || 'General Creative Enquiry',
         budgetRange: 'Not specified',
         projectDescription: data.message,
-        consentAccepted: true,
+        consentAccepted: data.consent,
         source: 'contact_page'
       });
 
       if (response && response.success) {
+        submissionIdRef.current = null;
         setSubmitSuccess(true);
-        reset();
+        setSubmitError(null);
+        reset({ name: '', email: '', phone: '', projectType: '', message: '', consent: false });
       } else {
-        // Fallback: If Firebase offline, open pre-filled WhatsApp for guaranteed delivery
-        const whatsappMsg = `Hi Rohit, my name is ${data.name}. I would like to discuss a project: ${data.projectType}. Message: ${data.message}`;
-        window.open(WHATSAPP_BUSINESS_URL, '_blank');
-        setSubmitSuccess(true);
-        reset();
+        setSubmitError(
+          response?.error || 'Unable to submit your enquiry right now. Your message has been preserved so you can retry or contact RohitWork directly.'
+        );
       }
     } catch {
-      // Fallback to direct WhatsApp
-      const whatsappMsg = `Hi Rohit, my name is ${data.name}. Project: ${data.projectType}. Message: ${data.message}`;
-      window.open(WHATSAPP_BUSINESS_URL, '_blank');
-      setSubmitSuccess(true);
-      reset();
+      setSubmitError(
+        'Network or server error prevented saving your enquiry. Your details have been kept—please retry or contact RohitWork directly below.'
+      );
     } finally {
+      inFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -254,37 +297,94 @@ export default function ContactPage() {
               </div>
 
               {submitSuccess ? (
-                <div className="p-8 text-center bg-[#F0FDF4] dark:bg-[#064E3B]/20 border border-[#86EFAC] dark:border-[#059669]/40 rounded-2xl mb-4">
+                <div
+                  id="contact-page-success-banner"
+                  aria-live="polite"
+                  className="p-8 text-center bg-[#F0FDF4] dark:bg-[#064E3B]/20 border border-[#86EFAC] dark:border-[#059669]/40 rounded-2xl mb-4"
+                >
                   <CheckCircle2 className="w-12 h-12 text-[#22C55E] mx-auto mb-3" />
                   <h3 className="text-lg font-bold text-[#071B49] dark:text-white mb-2">Message Sent Successfully!</h3>
                   <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#94A3B8] max-w-md mx-auto mb-5">
-                    Thank you for reaching out. We have received your project details and will respond within 24 hours.
+                    Thank you for reaching out to RohitWork. We have saved your project enquiry and will respond within 24 hours.
                   </p>
                   <button
                     type="button"
-                    onClick={() => setSubmitSuccess(false)}
+                    onClick={() => {
+                      setSubmitSuccess(false);
+                      setSubmitError(null);
+                    }}
                     className="bg-[#0866F5] text-white text-xs font-bold px-6 py-2.5 rounded-full cursor-pointer shadow-md hover:bg-[#0654ce]"
                   >
                     Send Another Message
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                  
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+                  {submitError && (
+                    <div
+                      id="contact-page-error-banner"
+                      role="alert"
+                      aria-live="assertive"
+                      className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-left space-y-3"
+                    >
+                      <div className="flex items-start gap-3">
+                        <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-sm font-bold text-red-600 dark:text-red-400">
+                            Submission Failed
+                          </h3>
+                          <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-1 leading-relaxed">
+                            {submitError}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-red-500/20">
+                        <button
+                          type="submit"
+                          disabled={isSubmitting}
+                          id="contact-page-retry-btn"
+                          className="px-4 py-1.5 rounded-full bg-[#0866F5] hover:bg-[#0654ce] disabled:opacity-50 text-white text-xs font-bold cursor-pointer transition-colors"
+                        >
+                          {isSubmitting ? 'Retrying...' : 'Retry Submission'}
+                        </button>
+                        <a
+                          href={WHATSAPP_BUSINESS_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0866F5] dark:text-[#60A5FA] hover:underline"
+                        >
+                          <span>Continue on WhatsApp instead</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                        <a
+                          href={contactConfig.emailHref}
+                          className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:underline"
+                        >
+                          Email {contactConfig.emailDisplay}
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Row 1: Full Name & Email Address */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     
                     {/* Full Name */}
                     <div>
-                      <label className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
+                      <label htmlFor="contact-page-name" className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
                         Full Name <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <User className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
+                          id="contact-page-name"
                           type="text"
                           placeholder="Your Name"
-                          {...register('name', { required: 'Please enter your full name' })}
+                          {...register('name', {
+                            required: 'Please enter your full name',
+                            minLength: { value: 2, message: 'Name must be at least 2 characters' },
+                            maxLength: { value: 100, message: 'Name must not exceed 100 characters' }
+                          })}
                           className="w-full pl-10 pr-4 py-3 bg-[#F8FAFC] dark:bg-[#0A1A3A] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 rounded-xl text-xs sm:text-sm text-[#071B49] dark:text-white placeholder-[#94A3B8] focus:outline-none focus:border-[#0866F5] focus:bg-white dark:focus:bg-[#071B49] transition-all"
                         />
                       </div>
@@ -295,12 +395,13 @@ export default function ContactPage() {
 
                     {/* Email Address */}
                     <div>
-                      <label className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
-                        Email Address {watch('phone') ? <span className="text-slate-400 font-normal">(Optional)</span> : <span className="text-red-500">*</span>}
+                      <label htmlFor="contact-page-email" className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
+                        Email Address {watch('phone')?.trim() ? <span className="text-slate-400 font-normal">(Optional)</span> : <span className="text-red-500">*</span>}
                       </label>
                       <div className="relative">
                         <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
+                          id="contact-page-email"
                           type="email"
                           placeholder="Your Email"
                           {...register('email', {
@@ -312,7 +413,10 @@ export default function ContactPage() {
                                 }
                                 return true;
                               }
-                              if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim())) {
+                              if (val.trim().length > 200) {
+                                return 'Email address must not exceed 200 characters';
+                              }
+                              if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(val.trim())) {
                                 return 'Please enter a valid email address';
                               }
                               return true;
@@ -333,12 +437,13 @@ export default function ContactPage() {
                     
                     {/* Phone Number */}
                     <div>
-                      <label className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
-                        Phone Number {watch('email') ? <span className="text-slate-400 font-normal">(Optional)</span> : <span className="text-red-500">*</span>}
+                      <label htmlFor="contact-page-phone" className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
+                        Phone Number {watch('email')?.trim() ? <span className="text-slate-400 font-normal">(Optional)</span> : <span className="text-red-500">*</span>}
                       </label>
                       <div className="relative">
                         <Phone className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
+                          id="contact-page-phone"
                           type="tel"
                           placeholder="+91 77328 69027"
                           {...register('phone', {
@@ -350,8 +455,9 @@ export default function ContactPage() {
                                 }
                                 return true;
                               }
-                              const cleaned = val.trim().replace(/[\s()+-]/g, '');
-                              if (cleaned.length < 7 || cleaned.length > 15) {
+                              const trimmed = val.trim();
+                              const cleaned = trimmed.replace(/[\s()+-]/g, '');
+                              if (!/^\d+$/.test(cleaned) || cleaned.length < 7 || cleaned.length > 15 || trimmed.length > 30) {
                                 return 'Please enter a valid phone number (7-15 digits)';
                               }
                               return true;
@@ -367,12 +473,13 @@ export default function ContactPage() {
 
                     {/* Project Type */}
                     <div>
-                      <label className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
+                      <label htmlFor="contact-page-project-type" className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
                         Project Type <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <Layers className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <select
+                          id="contact-page-project-type"
                           {...register('projectType', { required: 'Please select a project type' })}
                           className="w-full pl-10 pr-4 py-3 bg-[#F8FAFC] dark:bg-[#0A1A3A] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 rounded-xl text-xs sm:text-sm text-[#071B49] dark:text-white focus:outline-none focus:border-[#0866F5] focus:bg-white dark:focus:bg-[#071B49] transition-all appearance-none cursor-pointer"
                         >
@@ -391,15 +498,20 @@ export default function ContactPage() {
 
                   {/* Row 3: Your Message */}
                   <div>
-                    <label className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
+                    <label htmlFor="contact-page-message" className="block text-xs font-bold text-[#071B49] dark:text-white mb-2">
                       Your Message <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
                       <MessageSquare className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3.5" />
                       <textarea
+                        id="contact-page-message"
                         rows={4}
                         placeholder="Tell us about your project, goals, and requirements..."
-                        {...register('message', { required: 'Please describe your project' })}
+                        {...register('message', {
+                          required: 'Please describe your project',
+                          minLength: { value: 10, message: 'Project details must be at least 10 characters long' },
+                          maxLength: { value: 5000, message: 'Project details must not exceed 5000 characters' }
+                        })}
                         className="w-full pl-10 pr-4 py-3 bg-[#F8FAFC] dark:bg-[#0A1A3A] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 rounded-xl text-xs sm:text-sm text-[#071B49] dark:text-white placeholder-[#94A3B8] focus:outline-none focus:border-[#0866F5] focus:bg-white dark:focus:bg-[#071B49] transition-all resize-none"
                       />
                     </div>
@@ -408,14 +520,43 @@ export default function ContactPage() {
                     )}
                   </div>
 
+                  {/* Consent Checkbox */}
+                  <div>
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        id="contact-page-consent"
+                        type="checkbox"
+                        {...register('consent', { required: 'Please agree to RohitWork processing your project enquiry.' })}
+                        aria-invalid={Boolean(errors.consent)}
+                        aria-describedby={errors.consent ? 'contact-page-consent-error' : undefined}
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#0866F5]"
+                      />
+                      <div className="text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
+                        <label htmlFor="contact-page-consent" className="cursor-pointer">
+                          I consent to RohitWork storing my submitted details and contacting me regarding my project enquiry, in accordance with the Privacy Policy. *
+                        </label>{' '}
+                        <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#0866F5] dark:text-[#60A5FA] underline">Read the Privacy Policy</a>
+                      </div>
+                    </div>
+                    {errors.consent && (
+                      <p id="contact-page-consent-error" className="text-red-500 text-[11px] mt-1 font-medium">{errors.consent.message}</p>
+                    )}
+                  </div>
+
                   {/* Submit Button */}
                   <button
                     type="submit"
                     disabled={isSubmitting}
+                    id="contact-page-submit-btn"
                     className="w-full bg-[#0866F5] hover:bg-[#0654ce] disabled:opacity-50 text-white font-bold text-sm py-3.5 rounded-full shadow-[0_6px_20px_rgba(8,102,245,0.3)] hover:shadow-[0_8px_25px_rgba(8,102,245,0.4)] transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
                   >
                     {isSubmitting ? (
                       <span>Sending Message...</span>
+                    ) : submitError ? (
+                      <>
+                        <Send className="w-4 h-4 -rotate-45" />
+                        <span>Try Again</span>
+                      </>
                     ) : (
                       <>
                         <Send className="w-4 h-4 -rotate-45" />

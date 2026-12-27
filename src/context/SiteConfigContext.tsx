@@ -31,21 +31,88 @@ interface SiteConfigContextType {
 
 const SiteConfigContext = createContext<SiteConfigContextType | undefined>(undefined);
 
+const PICSUM_PROJECT_ASSET_MAP: Record<string, string> = {
+  'brand-system': '/images/portfolio/brand-identity.jpg',
+  'hodu-social': '/images/portfolio/social-media-campaign.jpg',
+  'packaging-box': '/images/portfolio/packaging-design.jpg',
+  'print-collateral': '/images/portfolio/print-design.jpg',
+  'marketing-ads': '/images/portfolio/marketing-design.jpg',
+  'motion-promo': '/images/portfolio/motion-graphics.jpg',
+  'portfolio-web': '/images/portfolio/ui-ux-design.jpg'
+};
+
+function mapLegacyProjectImage(src?: string, category?: string): string {
+  if (!src) return '/images/creative-portfolio-cover.jpg';
+  if (src === '/images/youtube-thumbnail-portfolio.png') return '/images/youtube-thumbnail-portfolio.webp';
+  if (src === '/images/portfolio/thumbnail-design.png') return '/images/portfolio/thumbnail-design.webp';
+  if (!src.includes('picsum.photos')) return src;
+
+  for (const [seed, asset] of Object.entries(PICSUM_PROJECT_ASSET_MAP)) {
+    if (src.includes(seed)) return asset;
+  }
+  const cat = (category || '').toLowerCase();
+  if (cat.includes('brand')) return '/images/portfolio/brand-identity.jpg';
+  if (cat.includes('social')) return '/images/portfolio/social-media-campaign.jpg';
+  if (cat.includes('packag')) return '/images/portfolio/packaging-design.jpg';
+  if (cat.includes('print')) return '/images/portfolio/print-design.jpg';
+  if (cat.includes('market')) return '/images/portfolio/marketing-design.jpg';
+  if (cat.includes('thumb')) return '/images/portfolio/thumbnail-design.webp';
+  if (cat.includes('video')) return '/images/commercial-promotional-video.jpg';
+  if (cat.includes('motion')) return '/images/portfolio/motion-graphics.jpg';
+  if (cat.includes('ui') || cat.includes('web')) return '/images/portfolio/ui-ux-design.jpg';
+  return '/images/creative-portfolio-cover.jpg';
+}
+
 /**
- * Strip legacy public GitHub references from dynamic site branding configurations
- * without mutating backend Firestore records.
+ * Strip legacy public GitHub/Unicivix/placeholder references and normalize outdated branding stats
+ * from dynamic site configurations without mutating backend Firestore records.
  */
 function sanitizePublicSiteConfig(cfg: SiteConfig): SiteConfig {
-  if (!cfg?.branding?.socials) return cfg;
+  if (!cfg) return cfg;
+
+  const branding = cfg.branding
+    ? {
+        ...cfg.branding,
+        avatarImage:
+          cfg.branding.avatarImage === '/images/rohit-verma-portrait.png'
+            ? '/images/rohit-verma-portrait.webp'
+            : cfg.branding.avatarImage,
+        yearsExperience: '4 Years',
+        projectsCompleted: '80+',
+        satisfiedClients: '100+',
+        creativeToolsCount: '30+',
+        socials: Array.isArray(cfg.branding.socials)
+          ? cfg.branding.socials.filter((item) => {
+              const signature = `${item.name || ''} ${item.url || ''} ${item.icon || ''} ${item.label || ''}`.toLowerCase();
+              return !signature.includes('github') && !signature.includes('unicivix');
+            })
+          : cfg.branding.socials
+      }
+    : cfg.branding;
+
+  const portfolio = Array.isArray(cfg.portfolio)
+    ? cfg.portfolio.map((p) => ({
+        ...p,
+        client: p.client && /unicivix/i.test(p.client) ? 'RohitWork' : p.client,
+        image: mapLegacyProjectImage(p.image, p.category),
+        fallbackImage: p.fallbackImage && p.fallbackImage.includes('picsum.photos')
+          ? mapLegacyProjectImage(p.fallbackImage, p.category)
+          : p.fallbackImage
+      }))
+    : cfg.portfolio;
+
+  const testimonials = Array.isArray(cfg.testimonials)
+    ? cfg.testimonials.map((t) => ({
+        ...t,
+        image: t.image && t.image.includes('picsum.photos') ? '' : t.image
+      }))
+    : cfg.testimonials;
+
   return {
     ...cfg,
-    branding: {
-      ...cfg.branding,
-      socials: cfg.branding.socials.filter((item) => {
-        const signature = `${item.name || ''} ${item.url || ''} ${item.icon || ''} ${item.label || ''}`.toLowerCase();
-        return !signature.includes('github');
-      })
-    }
+    branding,
+    portfolio,
+    testimonials
   };
 }
 

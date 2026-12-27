@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Users,
@@ -24,6 +24,7 @@ import {
   X
 } from 'lucide-react';
 import { WHATSAPP_BUSINESS_URL } from '../data';
+import { useBodyScrollLock } from '../lib/scrollLock';
 
 interface AboutAgencySectionProps {
   onNavigate?: (routeId: string) => void;
@@ -60,6 +61,19 @@ const VALUES_LIST = [
 
 export default function AboutAgencySection({ onNavigate }: AboutAgencySectionProps) {
   const [isStoryModalOpen, setIsStoryModalOpen] = useState(false);
+
+  useBodyScrollLock(isStoryModalOpen, 'agency-story-modal');
+
+  useEffect(() => {
+    if (!isStoryModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsStoryModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isStoryModalOpen]);
 
   const handleWorkWithUs = () => {
     if (onNavigate) {
@@ -214,47 +228,47 @@ export default function AboutAgencySection({ onNavigate }: AboutAgencySectionPro
           <div className="bg-white dark:bg-[#071B49] rounded-2xl border border-[#E2E8F0] dark:border-[#1E3A8A]/50 shadow-[0_10px_30px_rgba(7,27,73,0.06)] p-6 sm:p-7">
             <div className="grid grid-cols-2 md:grid-cols-5 gap-6 sm:gap-4 divide-y md:divide-y-0 md:divide-x divide-[#F1F5F9] dark:divide-[#1E3A8A]/40">
               
-              {/* Stat 1: 50+ Projects Completed */}
+              {/* Stat 1: 80+ Completed Projects */}
               <div className="flex items-center gap-3.5 px-3 pt-3 md:pt-0">
                 <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 flex items-center justify-center text-[#0866F5] shrink-0">
                   <Layers className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-tight">50+</div>
-                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Projects Completed</div>
+                  <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-tight">80+</div>
+                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Completed Projects</div>
                 </div>
               </div>
 
-              {/* Stat 2: 30+ Happy Clients */}
+              {/* Stat 2: 100+ Total Clients */}
               <div className="flex items-center gap-3.5 px-3 pt-3 md:pt-0">
                 <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 flex items-center justify-center text-[#0866F5] shrink-0">
                   <Users className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-tight">30+</div>
-                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Happy Clients</div>
+                  <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-tight">100+</div>
+                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Total Clients</div>
                 </div>
               </div>
 
-              {/* Stat 3: 5+ Years of Experience */}
+              {/* Stat 3: 4 Years Professional Experience */}
               <div className="flex items-center gap-3.5 px-3 pt-3 md:pt-0">
                 <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 flex items-center justify-center text-[#0866F5] shrink-0">
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-tight">5+</div>
-                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Years of Experience</div>
+                  <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-tight">4 Years</div>
+                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Professional Experience</div>
                 </div>
               </div>
 
-              {/* Stat 4: 15+ Industries Served */}
+              {/* Stat 4: 30+ Business Categories We Serve */}
               <div className="flex items-center gap-3.5 px-3 pt-3 md:pt-0">
                 <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 flex items-center justify-center text-[#0866F5] shrink-0">
                   <Trophy className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-tight">15+</div>
-                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Industries Served</div>
+                  <div className="text-xl sm:text-2xl font-black text-[#071B49] dark:text-white leading-tight">30+</div>
+                  <div className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">Business Categories We Serve</div>
                 </div>
               </div>
 
@@ -487,49 +501,25 @@ export default function AboutAgencySection({ onNavigate }: AboutAgencySectionPro
             >
               <div className="w-32 h-32 aspect-square rounded-2xl overflow-hidden mb-4 border-2 border-[#0866F5]/20 bg-slate-100 dark:bg-slate-800 shadow-xs relative flex items-center justify-center">
                 <img
-                  src="/images/team/Vijay-Sharma.png"
+                  src="/images/team/Vijay-Sharma.webp"
                   alt="Vijay Sharma - Web Design & Development"
                   className="w-full h-full object-cover"
                   style={{ objectPosition: 'center 15%' }}
                   loading="lazy"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/images/team/Vijay-Sharma.jpg';
+                    if (!e.currentTarget.src.endsWith('/images/team/Vijay-Sharma.png')) {
+                      e.currentTarget.src = '/images/team/Vijay-Sharma.png';
+                    } else {
+                      e.currentTarget.style.display = 'none';
+                    }
                   }}
                 />
               </div>
               <h4 className="text-lg font-black text-[#071B49] dark:text-white mb-0.5">Vijay Sharma</h4>
-              <p className="text-xs font-semibold text-[#0866F5] mb-4">Web Design &amp; Development</p>
-              
-              {/* Social Icons */}
-              <div className="flex items-center gap-3 text-[#64748B] dark:text-[#94A3B8]">
-                <a
-                  href="https://www.linkedin.com/in/rohit-verma-487457374"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#0866F5] flex items-center justify-center hover:bg-[#0866F5] hover:text-white transition-colors"
-                  aria-label="Vijay Sharma LinkedIn Profile"
-                >
-                  <Linkedin className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href="https://www.instagram.com/thedesigngeek.rohit/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#0866F5] flex items-center justify-center hover:bg-[#0866F5] hover:text-white transition-colors"
-                  aria-label="Vijay Sharma Instagram Profile"
-                >
-                  <Instagram className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href={WHATSAPP_BUSINESS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#0866F5] flex items-center justify-center hover:bg-[#0866F5] hover:text-white transition-colors"
-                  aria-label="Vijay Sharma WhatsApp"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                </a>
-              </div>
+              <p className="text-xs font-semibold text-[#0866F5] mb-3">Web Design &amp; Development</p>
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#475569] dark:text-[#94A3B8]">
+                RohitWork Creative Team
+              </span>
             </motion.div>
 
             {/* Card 3: Arpit Sharma */}
@@ -542,49 +532,23 @@ export default function AboutAgencySection({ onNavigate }: AboutAgencySectionPro
             >
               <div className="w-32 h-32 aspect-square rounded-2xl overflow-hidden mb-4 border-2 border-[#0866F5]/20 bg-slate-100 dark:bg-slate-800 shadow-xs relative flex items-center justify-center">
                 <img
-                  src="/images/team/Arpit-Sharma.png"
+                  src="/images/team/Arpit-Sharma.webp"
                   alt="Arpit Sharma - Video Editor"
                   className="w-full h-full object-cover"
                   style={{ objectPosition: 'center 15%' }}
                   loading="lazy"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/images/team/Arpit-Sharma.jpg';
+                    if (!e.currentTarget.src.endsWith('/images/team/Arpit-Sharma.jpg')) {
+                      e.currentTarget.src = '/images/team/Arpit-Sharma.jpg';
+                    }
                   }}
                 />
               </div>
               <h4 className="text-lg font-black text-[#071B49] dark:text-white mb-0.5">Arpit Sharma</h4>
-              <p className="text-xs font-semibold text-[#0866F5] mb-4">Video Editor</p>
-              
-              {/* Social Icons */}
-              <div className="flex items-center gap-3 text-[#64748B] dark:text-[#94A3B8]">
-                <a
-                  href="https://www.linkedin.com/in/rohit-verma-487457374"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#0866F5] flex items-center justify-center hover:bg-[#0866F5] hover:text-white transition-colors"
-                  aria-label="Arpit Sharma LinkedIn Profile"
-                >
-                  <Linkedin className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href="https://www.instagram.com/thedesigngeek.rohit/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#0866F5] flex items-center justify-center hover:bg-[#0866F5] hover:text-white transition-colors"
-                  aria-label="Arpit Sharma Instagram Profile"
-                >
-                  <Instagram className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href={WHATSAPP_BUSINESS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#0866F5] flex items-center justify-center hover:bg-[#0866F5] hover:text-white transition-colors"
-                  aria-label="Arpit Sharma WhatsApp"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                </a>
-              </div>
+              <p className="text-xs font-semibold text-[#0866F5] mb-3">Video Editor</p>
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#EFF6FF] dark:bg-[#1E3A8A]/30 text-[#475569] dark:text-[#94A3B8]">
+                RohitWork Creative Team
+              </span>
             </motion.div>
 
           </div>
@@ -622,7 +586,7 @@ export default function AboutAgencySection({ onNavigate }: AboutAgencySectionPro
                 Crafting Visual Identity with Purpose &amp; Impact
               </h3>
               <p className="text-[#64748B] dark:text-[#94A3B8] text-sm leading-relaxed mb-6">
-                RohitWork was founded with a clear mission: to bring agency-caliber design, dynamic video editing, and strategic visual communication to ambitious businesses. Over 5+ years of craft and 100+ delivered projects, we have helped startups, educational institutes, and retail brands transform their presence with compelling visual storytelling.
+                RohitWork was founded with a clear mission: to bring agency-caliber design, dynamic video editing, and strategic visual communication to ambitious businesses. Backed by 4 years of professional experience, 80+ completed projects, and 100+ total clients across 30+ business categories we serve, we help startups, educational institutes, and retail brands transform their presence with compelling visual storytelling.
               </p>
 
               <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden bg-black relative mb-6">

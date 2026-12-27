@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  documentId,
   setDoc,
   addDoc,
   serverTimestamp,
@@ -61,6 +62,7 @@ export interface ContactEnquiryPayload {
 }
 
 export interface ChatbotLeadPayload {
+  submissionId?: string;
   name: string;
   businessName?: string;
   email?: string;
@@ -77,6 +79,7 @@ export interface ChatbotLeadPayload {
 }
 
 export interface QuoteRequestPayload {
+  submissionId?: string;
   name: string;
   businessName?: string;
   email?: string;
@@ -105,6 +108,30 @@ function removeUndefinedValues<T extends Record<string, unknown>>(data: T): T {
 /**
  * Submit Contact Enquiry to 'contactEnquiries'
  */
+function writeWithTimeout<T>(operation: Promise<T>, timeoutMs = 12000): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    operation.finally(() => {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+    }),
+    new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => {
+        reject({
+          code: 'connection-timeout',
+          message: 'Connection timed out while saving your request.'
+        });
+      }, timeoutMs);
+    })
+  ]);
+}
+
+export function generateSubmissionId(prefix = 'sub'): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export async function submitContactEnquiry(payload: ContactEnquiryPayload): Promise<ServiceResponse> {
   const isDev = typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production';
   const configDetails = getFirebaseConfigDetails();
@@ -207,10 +234,10 @@ export async function submitContactEnquiry(payload: ContactEnquiryPayload): Prom
     if (payload.submissionId) {
       const docRef = doc(db, 'contactEnquiries', payload.submissionId);
       submissionId = docRef.id;
-      await setDoc(docRef, cleanPayload);
+      await writeWithTimeout(setDoc(docRef, cleanPayload));
     } else {
       const colRef = collection(db, 'contactEnquiries');
-      const docRef = await addDoc(colRef, cleanPayload);
+      const docRef = await writeWithTimeout(addDoc(colRef, cleanPayload));
       submissionId = docRef.id;
     }
 
@@ -274,8 +301,14 @@ export async function submitChatbotLead(payload: ChatbotLeadPayload): Promise<Se
   if (typeof payload.consentAccepted === 'boolean') docData.consentAccepted = payload.consentAccepted;
 
   try {
+    const cleanData = removeUndefinedValues(docData);
+    if (payload.submissionId) {
+      const docRef = doc(db, 'chatbotLeads', payload.submissionId);
+      await writeWithTimeout(setDoc(docRef, cleanData));
+      return { success: true, id: docRef.id };
+    }
     const colRef = collection(db, 'chatbotLeads');
-    const docRef = await addDoc(colRef, removeUndefinedValues(docData));
+    const docRef = await writeWithTimeout(addDoc(colRef, cleanData));
     return { success: true, id: docRef.id };
   } catch (error) {
     console.error('[Firestore] Error submitting chatbot lead:', error);
@@ -323,8 +356,14 @@ export async function submitQuoteRequest(payload: QuoteRequestPayload): Promise<
   if (payload.deadline) docData.deadline = sanitizeText(payload.deadline, 100);
 
   try {
+    const cleanData = removeUndefinedValues(docData);
+    if (payload.submissionId) {
+      const docRef = doc(db, 'quoteRequests', payload.submissionId);
+      await writeWithTimeout(setDoc(docRef, cleanData));
+      return { success: true, id: docRef.id };
+    }
     const colRef = collection(db, 'quoteRequests');
-    const docRef = await addDoc(colRef, removeUndefinedValues(docData));
+    const docRef = await writeWithTimeout(addDoc(colRef, cleanData));
     return { success: true, id: docRef.id };
   } catch (error) {
     console.error('[Firestore] Error submitting quote request:', error);
@@ -1318,14 +1357,16 @@ export async function fetchInsightBySlug(slug: string): Promise<Insight | null> 
       };
     }
 
-    // Try direct ID lookup
-    const directDoc = await getDoc(doc(db, 'insights', cleanSlug));
-    if (directDoc.exists()) {
-      const data = directDoc.data();
+    // Avoid querying by documentId or unindexed direct doc reads when the slug does not exist,
+    // which would trigger Firestore Missing/insufficient permissions on resource.data.status == 'published'.
+    const allPublishedSnap = await getDocs(query(colRef, where('status', '==', 'published')));
+    const matchedDoc = allPublishedSnap.docs.find((d) => d.id.toLowerCase() === cleanSlug);
+    if (matchedDoc) {
+      const data = matchedDoc.data();
       return {
-        id: directDoc.id,
+        id: matchedDoc.id,
         title: data.title || '',
-        slug: data.slug || directDoc.id,
+        slug: data.slug || matchedDoc.id,
         shortDescription: data.shortDescription || data.excerpt || '',
         content: data.content || '',
         featuredImage: data.featuredImage || data.image || '',
@@ -1346,8 +1387,11 @@ export async function fetchInsightBySlug(slug: string): Promise<Insight | null> 
     }
 
     return null;
-  } catch (error) {
-    console.error('[Firestore] Error looking up insight by slug:', error);
+  } catch (error: unknown) {
+    const errCode = (error as { code?: string })?.code || '';
+    if (errCode !== 'permission-denied') {
+      console.error('[Firestore] Error looking up insight by slug:', error);
+    }
     return null;
   }
 }

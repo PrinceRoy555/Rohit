@@ -41,7 +41,7 @@ export const SEO_ROUTES: Record<string, RouteSeoData> = {
   },
   'about-rohit': {
     title: 'About Rohit Verma | Graphic Designer & Video Editor in Jaipur',
-    description: "Discover Rohit Verma's creative background, 3+ years of experience in graphic design and video editing, creative journey, and design philosophy.",
+    description: "Discover Rohit Verma's creative background, 4 years of experience in graphic design and video editing, creative journey, and design philosophy.",
     canonicalPath: '/about-rohit',
     ogImage: '/images/rohit-verma-og.jpg',
     breadcrumbs: [
@@ -51,7 +51,7 @@ export const SEO_ROUTES: Record<string, RouteSeoData> = {
   },
   'rohit-verma': {
     title: 'About Rohit Verma | Graphic Designer & Video Editor in Jaipur',
-    description: "Discover Rohit Verma's creative background, 3+ years of experience in graphic design and video editing, creative journey, and design philosophy.",
+    description: "Discover Rohit Verma's creative background, 4 years of experience in graphic design and video editing, creative journey, and design philosophy.",
     canonicalPath: '/about-rohit',
     ogImage: '/images/rohit-verma-og.jpg',
     breadcrumbs: [
@@ -61,7 +61,7 @@ export const SEO_ROUTES: Record<string, RouteSeoData> = {
   },
   about: {
     title: 'About Rohit Verma | Graphic Designer & Video Editor in Jaipur',
-    description: "Discover Rohit Verma's creative background, 3+ years of experience in graphic design and video editing, creative journey, and design philosophy.",
+    description: "Discover Rohit Verma's creative background, 4 years of experience in graphic design and video editing, creative journey, and design philosophy.",
     canonicalPath: '/about-rohit',
     ogImage: '/images/rohit-verma-og.jpg',
     breadcrumbs: [
@@ -91,7 +91,7 @@ export const SEO_ROUTES: Record<string, RouteSeoData> = {
   },
   experience: {
     title: 'Work Experience & Career Timeline | Rohit Verma',
-    description: 'Professional experience of Rohit Verma featuring 3+ years in graphic design and video editing across creative agencies, educational platforms, and client work.',
+    description: 'Professional experience of Rohit Verma featuring 4 years in graphic design and video editing across creative agencies, educational platforms, and client work.',
     canonicalPath: '/experience',
     ogImage: '/images/rohit-verma-og.jpg',
     breadcrumbs: [
@@ -203,7 +203,7 @@ export function generateStructuredData(route: string = 'home', baseUrl: string =
       '@id': `${cleanBase}/#person`,
       name: 'Rohit Verma',
       jobTitle: 'Graphic Designer & Video Editor',
-      description: 'Graphic designer and video editor in Jaipur specializing in branding, social media creatives, motion graphics and visual design with 3+ years of professional creative experience.',
+      description: 'Graphic designer and video editor in Jaipur specializing in branding, social media creatives, motion graphics and visual design with 4 years of professional experience.',
       url: `${cleanBase}/`,
       image: ROHIT_PROFILE_IMAGE_URL,
       telephone: contactConfig.phoneDisplay,
