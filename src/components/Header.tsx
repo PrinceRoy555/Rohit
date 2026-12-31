@@ -99,7 +99,7 @@ export default function Header({ activeSection, theme: propTheme, toggleTheme: p
       return isHomeRoute && (activeSection === 'home' || !activeSection);
     }
     if (linkId === 'about' || linkId === 'about-rohit') {
-      return activeSection === 'about-rohit' || activeSection === 'rohit-verma' || (isHomeRoute && activeSection === 'about');
+      return currentRoute === 'about' || currentRoute === 'about-rohit' || activeSection === 'about-rohit' || activeSection === 'rohit-verma' || (isHomeRoute && activeSection === 'about');
     }
     if (linkId === 'services') {
       return activeSection === 'services' || activeSection.startsWith('service');
@@ -163,6 +163,13 @@ export default function Header({ activeSection, theme: propTheme, toggleTheme: p
         window.location.hash = 'about-rohit';
       }
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      return;
+    }
+
+    // The navigation labels point to standalone pages, not homepage fragments.
+    if (id === 'portfolio' || id === 'services' || id === 'about' || id === 'contact' || id === 'experience') {
+      if (onNavigate) onNavigate(id);
+      else window.location.assign(`/${id}`);
       return;
     }
 
