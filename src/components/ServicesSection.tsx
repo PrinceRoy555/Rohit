@@ -69,6 +69,7 @@ const SERVICE_CATEGORY_MAP: Record<string, CategoryFilterId[]> = {
   's-gd-16': ['Web & UI/UX'],
   's-ve-1': ['Video & Motion'],
   's-sm-1': ['Marketing'],
+  's-ad-1': ['Web & UI/UX'],
   's-vc-1': ['Web & UI/UX'],
 };
 
@@ -419,7 +420,6 @@ export default function ServicesSection() {
         >
           <AnimatePresence mode="popLayout">
             {displayedServices.map((service, index) => {
-              const isPriority = PRIORITY_SERVICE_IDS.includes(service.id);
 
               return (
                 <motion.article
@@ -440,12 +440,6 @@ export default function ServicesSection() {
                       </div>
 
                       <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        {isPriority && activeCategory === 'All Services' && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent-primary/10 text-accent-primary border border-accent-primary/25">
-                            <Icons.Sparkles className="w-2.5 h-2.5" aria-hidden="true" />
-                            <span>Featured</span>
-                          </span>
-                        )}
                         <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-bg-secondary text-text-secondary border border-border-color">
                           {service.category}
                         </span>
