@@ -37,7 +37,7 @@ function CardVisual({
     setFailed(false);
   }, [src]);
 
-  if (failed) {
+  if (failed || !imgSrc || /\/social-media-campaign\.jpg$/i.test(imgSrc)) {
     return (
       <div className={`w-full h-full flex flex-col items-center justify-center bg-[#EEF4FF] dark:bg-[#0B2054] text-[#0866F5] p-4 text-center ${className}`}>
         <ImageIcon className="w-7 h-7 mb-1.5 opacity-80" aria-hidden="true" />
