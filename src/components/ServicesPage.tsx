@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   Headphones,
   Trophy,
-  Star,
   CheckCircle2,
   Info,
   ArrowRight,
@@ -21,7 +20,7 @@ import {
   Clock,
   Sparkles
 } from 'lucide-react';
-import { SERVICES_LIST, DetailedService } from '../servicesData';
+import { SERVICES_LIST } from '../servicesData';
 import { WHATSAPP_BUSINESS_URL } from '../data';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import WhatsAppIcon from './WhatsAppIcon';
@@ -53,7 +52,7 @@ export interface VisualServiceCard {
 }
 
 // 6 Core prominent visual services matching the approved reference screenshot
-const PROMINENT_SERVICES: VisualServiceCard[] = [
+const CORE_SERVICE_PRESENTATIONS: VisualServiceCard[] = [
   {
     id: 's1',
     title: 'Graphic Design',
@@ -64,7 +63,7 @@ const PROMINENT_SERVICES: VisualServiceCard[] = [
     features: ['Custom Graphic Assets', 'Creative Composition', 'Brand-Compliant Artwork'],
     image: '/images/categories/graphic-design.jpg',
     fallbackImage: 'https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=600&q=80',
-    originalServiceId: 'graphic-design'
+    originalServiceId: 's-gd-1'
   },
   {
     id: 's2',
@@ -76,7 +75,7 @@ const PROMINENT_SERVICES: VisualServiceCard[] = [
     features: ['Brand Identity Systems', 'Style Guidelines', 'Typography Pairing'],
     image: '/images/portfolio/brand-identity.jpg',
     fallbackImage: 'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=600&q=80',
-    originalServiceId: 'brand-identity'
+    originalServiceId: 's-gd-2'
   },
   {
     id: 's3',
@@ -86,9 +85,9 @@ const PROMINENT_SERVICES: VisualServiceCard[] = [
     filterCategory: 'Marketing',
     isFeatured: true,
     features: ['Multi-Slide Carousels', 'Curated Grid Templates', 'Story & Reel Graphics'],
-    image: '/images/portfolio/social-media-campaign.jpg',
+    image: '/images/categories/graphic-design.jpg',
     fallbackImage: 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=600&q=80',
-    originalServiceId: 'social-media-design'
+    originalServiceId: 's-gd-4'
   },
   {
     id: 's4',
@@ -100,7 +99,7 @@ const PROMINENT_SERVICES: VisualServiceCard[] = [
     features: ['High-Retention Pacing', 'Animated Kinetic Subtitles', 'Sound Design & SFX'],
     image: '/images/portfolio/video-editing.jpg',
     fallbackImage: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=600&q=80',
-    originalServiceId: 'video-editing'
+    originalServiceId: 's-ve-1'
   },
   {
     id: 's5',
@@ -112,7 +111,7 @@ const PROMINENT_SERVICES: VisualServiceCard[] = [
     features: ['Figma Component Systems', 'Interactive Prototyping', 'Mobile-First UI Layouts'],
     image: '/images/portfolio/ui-ux-design.jpg',
     fallbackImage: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=600&q=80',
-    originalServiceId: 'ui-ux-design'
+    originalServiceId: 's-gd-16'
   },
   {
     id: 's6',
@@ -124,8 +123,45 @@ const PROMINENT_SERVICES: VisualServiceCard[] = [
     features: ['Product Packaging', 'Label Design', 'Print Files'],
     image: '/images/portfolio/packaging-design.jpg',
     fallbackImage: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80',
-    originalServiceId: 'packaging-design'
+    originalServiceId: 's-gd-5'
+  },
+  {
+    id: 's7',
+    title: 'Website Design & Development',
+    subtitle: 'Responsive business websites, landing pages and web applications designed around your goals.',
+    category: 'WEBSITE DEVELOPMENT',
+    filterCategory: 'Web & UI/UX',
+    features: ['Responsive Website Design', 'Business Enquiry Interfaces', 'Project-Based Development'],
+    image: '/images/portfolio/rohitwork-website.jpg',
+    fallbackImage: '/images/portfolio/saanjhh-events.jpg',
+    originalServiceId: 's-ad-1'
   }
+];
+
+const SERVICE_GROUPS: Record<string, string[]> = {
+  's-gd-1': ['Graphic Design'], 's-gd-2': ['Branding'], 's-gd-3': ['Branding'],
+  's-gd-4': ['Marketing', 'Graphic Design'], 's-gd-5': ['Branding', 'Graphic Design'],
+  's-gd-6': ['Marketing', 'Graphic Design'], 's-gd-7': ['Graphic Design'],
+  's-gd-8': ['Graphic Design', 'Branding'], 's-gd-9': ['Video & Motion', 'Graphic Design'],
+  's-gd-10': ['Video & Motion', 'Graphic Design'], 's-gd-11': ['Graphic Design'],
+  's-gd-12': ['Graphic Design', 'Marketing'], 's-gd-13': ['Graphic Design', 'Marketing'],
+  's-gd-14': ['Graphic Design'], 's-gd-15': ['Graphic Design'], 's-gd-16': ['Web & UI/UX'],
+  's-ve-1': ['Video & Motion'], 's-sm-1': ['Marketing'], 's-ad-1': ['Web & UI/UX']
+};
+
+const PROMINENT_SERVICES: VisualServiceCard[] = [
+  ...CORE_SERVICE_PRESENTATIONS,
+  ...SERVICES_LIST.filter(service => !CORE_SERVICE_PRESENTATIONS.some(card => card.originalServiceId === service.id)).map(service => ({
+    id: service.id,
+    title: service.title,
+    subtitle: service.description,
+    category: (SERVICE_GROUPS[service.id]?.[0] || service.category).toUpperCase(),
+    filterCategory: SERVICE_GROUPS[service.id]?.[0] || service.category,
+    features: service.features.slice(0, 3),
+    image: '',
+    fallbackImage: '',
+    originalServiceId: service.id
+  }))
 ];
 
 export default function ServicesPage({ onNavigate }: ServicesPageProps) {
@@ -147,27 +183,8 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
 
   const filterServicesByTab = (tabName: string) => {
     if (tabName === 'All Services') return PROMINENT_SERVICES;
-    const target = tabName.toLowerCase();
-    return PROMINENT_SERVICES.filter((s) => {
-      const fCat = s.filterCategory.toLowerCase();
-      const cat = s.category.toLowerCase();
-      if (target === 'graphic design') {
-        return fCat === 'graphic design' || cat.includes('graphic') || cat.includes('packaging');
-      }
-      if (target === 'branding') {
-        return fCat === 'branding' || cat.includes('branding');
-      }
-      if (target.includes('video') || target.includes('motion')) {
-        return fCat.includes('video') || cat.includes('video');
-      }
-      if (target.includes('web') || target.includes('ui')) {
-        return fCat.includes('ui') || cat.includes('ui');
-      }
-      if (target.includes('marketing')) {
-        return fCat.includes('marketing') || cat.includes('social');
-      }
-      return fCat === target || cat === target;
-    });
+    return PROMINENT_SERVICES.filter(service =>
+      (SERVICE_GROUPS[service.originalServiceId] || [service.filterCategory]).includes(tabName));
   };
 
   // Filter prominent services based on active tab
@@ -315,7 +332,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
                 {/* Floating Creative Software Badges (Ps, Ai, Figma, Ae, Pr) */}
                 <motion.div
                   animate={{ y: [-4, 5, -4] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                  transition={{ duration: 4, ease: 'easeInOut' }}
                   className="absolute -top-3 left-6 w-11 h-11 rounded-xl bg-[#001E36] border border-[#00A4E4] flex items-center justify-center shadow-lg text-[#00A4E4] font-black text-sm"
                 >
                   Ps
@@ -323,7 +340,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
 
                 <motion.div
                   animate={{ y: [5, -4, 5] }}
-                  transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+                  transition={{ duration: 4.5, ease: 'easeInOut' }}
                   className="absolute top-8 left-16 w-11 h-11 rounded-xl bg-[#330000] border border-[#FF9A00] flex items-center justify-center shadow-lg text-[#FF9A00] font-black text-sm"
                 >
                   Ai
@@ -331,7 +348,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
 
                 <motion.div
                   animate={{ y: [-5, 4, -5] }}
-                  transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+                  transition={{ duration: 5, ease: 'easeInOut' }}
                   className="absolute bottom-6 right-8 w-11 h-11 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-center shadow-lg"
                 >
                   <div className="w-6 h-6 flex flex-col justify-between">
@@ -342,7 +359,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
 
                 <motion.div
                   animate={{ y: [4, -5, 4] }}
-                  transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+                  transition={{ duration: 4.2, ease: 'easeInOut' }}
                   className="absolute -top-1 right-8 w-11 h-11 rounded-xl bg-[#00005B] border border-[#9999FF] flex items-center justify-center shadow-lg text-[#9999FF] font-black text-sm"
                 >
                   Ae
@@ -350,7 +367,7 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
 
                 <motion.div
                   animate={{ y: [-3, 5, -3] }}
-                  transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
+                  transition={{ duration: 4.8, ease: 'easeInOut' }}
                   className="absolute top-14 right-2 w-11 h-11 rounded-xl bg-[#330033] border border-[#EA77FF] flex items-center justify-center shadow-lg text-[#EA77FF] font-black text-sm"
                 >
                   Pr
@@ -413,12 +430,6 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
                   <div>
                     {/* Badges: Featured & Category Pill */}
                     <div className="flex items-center gap-2 mb-3">
-                      {service.isFeatured && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#0866F5] text-white shadow-xs">
-                          <Star className="w-3 h-3 fill-white" />
-                          <span>FEATURED</span>
-                        </span>
-                      )}
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#F1F5F9] dark:bg-[#1E3A8A]/40 text-[#475569] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#1E3A8A]/50">
                         {service.category}
                       </span>
@@ -445,16 +456,19 @@ export default function ServicesPage({ onNavigate }: ServicesPageProps) {
                     </div>
 
                     {/* Visual Mockup Thumbnail on Right/Center */}
-                    <div className="w-full aspect-[16/10] rounded-2xl overflow-hidden mb-5 bg-slate-100 dark:bg-slate-800 border border-[#E2E8F0] dark:border-[#1E3A8A]/50">
+                    {service.image && <div className="w-full aspect-[16/10] rounded-2xl overflow-hidden mb-5 bg-slate-100 dark:bg-slate-800 border border-[#E2E8F0] dark:border-[#1E3A8A]/50">
                       <img
                         src={service.image}
                         alt={`${service.title} creative mockup`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = service.fallbackImage;
+                          if (!e.currentTarget.dataset.fallbackApplied && service.fallbackImage) {
+                            e.currentTarget.dataset.fallbackApplied = 'true';
+                            e.currentTarget.src = service.fallbackImage;
+                          }
                         }}
                       />
-                    </div>
+                    </div>}
                   </div>
 
                   {/* Bottom Action Bar: View Details & Get a Quote */}
