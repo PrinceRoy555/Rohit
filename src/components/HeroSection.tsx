@@ -6,9 +6,6 @@ import {
   MessageCircle, 
   Phone, 
   Mail, 
-  Palette, 
-  Video, 
-  Code, 
   Award, 
   Users, 
   Smile, 
@@ -58,16 +55,12 @@ function useCountUp(target: number, durationMs: number = 2000, trigger: boolean 
   return count;
 }
 
-export default function HeroSection() {
+export default function HeroSection({ onNavigate }: { onNavigate?: (routeId: string) => void }) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
   const { activeConfig } = useSiteConfig();
   const hero = activeConfig?.sections?.hero;
   const branding = activeConfig?.branding;
-
-  if (hero && hero.isVisible === false) {
-    return null;
-  }
 
   const location = hero?.location || branding?.location || 'Jaipur & Across India';
 
@@ -121,10 +114,10 @@ export default function HeroSection() {
   }, [shouldReduceMotion]);
 
   // Eased count-up for statistics numbers (0 -> target over 2s with easeOutCubic)
-  const countProjects = useCountUp(projectsCompleted, 2800, hasEnteredViewport, !!shouldReduceMotion);
-  const countYears = useCountUp(yearsExperience, 2800, hasEnteredViewport, !!shouldReduceMotion);
-  const countSatisfaction = useCountUp(98, 2800, hasEnteredViewport, !!shouldReduceMotion);
-  const countClients = useCountUp(totalClients, 2800, hasEnteredViewport, !!shouldReduceMotion);
+  const countProjects = useCountUp(projectsCompleted, 650, hasEnteredViewport, !!shouldReduceMotion);
+  const countYears = useCountUp(yearsExperience, 650, hasEnteredViewport, !!shouldReduceMotion);
+  const countSatisfaction = useCountUp(98, 650, hasEnteredViewport, !!shouldReduceMotion);
+  const countClients = useCountUp(totalClients, 650, hasEnteredViewport, !!shouldReduceMotion);
 
   // Framer Motion animation variants for Entrance & Stagger
   const statsCardVariants: Variants = {
@@ -136,9 +129,9 @@ export default function HeroSection() {
       opacity: 1,
       y: 0,
       transition: {
-        duration: shouldReduceMotion ? 0.01 : 1.1,
+        duration: shouldReduceMotion ? 0.01 : 0.46,
         ease: 'easeOut',
-        staggerChildren: shouldReduceMotion ? 0 : 0.22,
+        staggerChildren: shouldReduceMotion ? 0 : 0.05,
         delayChildren: shouldReduceMotion ? 0 : 0.1,
       },
     },
@@ -153,7 +146,7 @@ export default function HeroSection() {
       opacity: 1,
       y: 0,
       transition: {
-        duration: shouldReduceMotion ? 0.01 : 0.8,
+        duration: shouldReduceMotion ? 0.01 : 0.36,
         ease: 'easeOut',
       },
     },
@@ -171,13 +164,8 @@ export default function HeroSection() {
   };
 
   const scrollToPortfolio = () => {
-    const element = document.getElementById('portfolio');
-    if (element) {
-      const offset = 80;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - offset;
-      window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
-    }
+    if (onNavigate) onNavigate('portfolio');
+    else window.location.assign('/portfolio');
   };
 
   const handlePrimaryCta = () => {
@@ -215,6 +203,8 @@ export default function HeroSection() {
     }
     scrollToPortfolio();
   };
+
+  if (hero && hero.isVisible === false) return null;
 
   return (
     <section
@@ -261,7 +251,7 @@ export default function HeroSection() {
             
             {/* Small Availability Badge: Available for Freelance Projects · Jaipur & Across India */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 1, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35 }}
               className="inline-flex items-center gap-2 sm:gap-2.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#071B49] border border-[#DCE7F8] dark:border-[#1E3A8A]/50 mb-4 sm:mb-5 shadow-[0_2px_10px_rgba(7,27,73,0.04)]"
@@ -282,7 +272,7 @@ export default function HeroSection() {
 
             {/* Main Primary Heading: Rohit Verma. (Large, prominent, one line on desktop) */}
             <motion.h1
-              initial={{ opacity: 0, y: 14 }}
+              initial={shouldReduceMotion ? false : { opacity: 1, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.08 }}
               className="text-4xl min-[400px]:text-5xl sm:text-6xl md:text-7xl lg:text-[68px] xl:text-[80px] font-black text-[#071B49] dark:text-white tracking-tight leading-[1.02] mb-3 select-none lg:whitespace-nowrap"
@@ -293,7 +283,7 @@ export default function HeroSection() {
 
             {/* Subtitle with Hand-drawn Underline Swoop: Creative Design for Modern Brands. */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 1, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.14 }}
               className="relative inline-block mb-4 sm:mb-5"
@@ -324,7 +314,7 @@ export default function HeroSection() {
 
             {/* Description Paragraph */}
             <motion.p
-              initial={{ opacity: 0, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 1, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.18 }}
               className="text-[#53627C] dark:text-[#94A3B8] text-sm sm:text-base lg:text-[17px] leading-relaxed mb-6 sm:mb-7 max-w-xl font-normal"
@@ -335,10 +325,10 @@ export default function HeroSection() {
 
             {/* CTA Buttons Group (Side by side) */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 1, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.22 }}
-              className="flex flex-row items-center gap-3 sm:gap-4 w-full max-w-xl mb-5 sm:mb-6"
+              className="flex flex-wrap items-center gap-3 sm:gap-4 w-full max-w-xl mb-5 sm:mb-6"
               id="hero-primary-actions"
             >
               {/* Primary Royal Blue Button: Start a Project -> */}
@@ -370,7 +360,7 @@ export default function HeroSection() {
 
             {/* Clean Horizontal Contact Details Row (In one aligned row) */}
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 1, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.26 }}
               className="inline-flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 px-4 sm:px-5 py-2.5 rounded-full bg-white dark:bg-[#071B49] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 shadow-[0_4px_16px_rgba(7,27,73,0.04)] text-xs sm:text-sm font-semibold text-[#1E293B] dark:text-[#E2E8F0]"
@@ -415,43 +405,6 @@ export default function HeroSection() {
             className="w-full lg:w-[48%] relative flex items-end justify-center my-4 lg:my-0"
             id="hero-right-content"
           >
-            {/* 1. Dot Matrix Grid Pattern (Top-Right) */}
-            <div className="absolute top-0 right-2 sm:right-6 w-28 h-24 pointer-events-none opacity-45 dark:opacity-20 z-0" aria-hidden="true">
-              <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <pattern id="hero-dot-matrix-2" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
-                    <circle cx="2" cy="2" r="1.75" fill="#0866F5" />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#hero-dot-matrix-2)" />
-              </svg>
-            </div>
-
-            {/* 2. Handwritten Decorative Phrase: "Turning Ideas Into Impact" with sketched arrow */}
-            <div 
-              className="absolute -top-2 sm:top-0 right-4 sm:right-8 z-20 pointer-events-none text-right select-none"
-              style={{ transform: 'rotate(-4deg)' }}
-            >
-              <p className="font-handwriting text-xl sm:text-2xl font-bold text-[#071B49] dark:text-[#E2E8F0] leading-tight">
-                Turning Ideas<br />Into Impact
-              </p>
-              {/* Sketched curved arrow pointing down toward Rohit */}
-              <svg 
-                className="w-9 h-9 ml-auto mr-3 text-[#071B49] dark:text-[#60A5FA] mt-0.5" 
-                viewBox="0 0 40 40" 
-                fill="none" 
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path 
-                  d="M28 4C28 14 22 24 10 28M10 28L16 22M10 28L14 34" 
-                  stroke="currentColor" 
-                  strokeWidth="2" 
-                  strokeLinecap="round" 
-                  strokeLinejoin="round" 
-                />
-              </svg>
-            </div>
-
             {/* 3. The Organic Blue Abstract Shape (Layered behind portrait) */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-[1]">
               <svg
@@ -481,7 +434,7 @@ export default function HeroSection() {
 
             {/* 4. Rohit's Complete Original Portrait (No bottom cropping, full waist/belt visible) */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={shouldReduceMotion ? false : { opacity: 1, scale: 0.985 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5, delay: 0.15 }}
               className="relative z-10 w-full max-w-[320px] sm:max-w-[390px] md:max-w-[440px] lg:max-w-[480px] xl:max-w-[520px] flex items-end justify-center pointer-events-none select-none"
@@ -502,74 +455,12 @@ export default function HeroSection() {
                   display: 'block'
                 }}
                 onError={(e) => {
-                  if (e.currentTarget.src !== portrait) {
-                    e.currentTarget.src = portrait;
-                  }
+                  if (!e.currentTarget.dataset.fallbackApplied) {
+                      e.currentTarget.dataset.fallbackApplied = 'true';
+                      e.currentTarget.src = portrait;
+                    }
                 }}
               />
-            </motion.div>
-
-            {/* 5. Floating Service Card 1: Creative Designer (Top-Left of Portrait, not overlapping face) */}
-            <motion.div
-              initial={{ opacity: 0, x: -15 }}
-              animate={shouldReduceMotion ? { opacity: 1, x: 0 } : { opacity: 1, x: 0, y: [0, -6, 0] }}
-              transition={shouldReduceMotion ? { duration: 0.4 } : { duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute top-10 sm:top-14 -left-2 sm:-left-4 lg:-left-6 z-20 bg-white dark:bg-[#071B49] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_12px_28px_rgba(7,27,73,0.10)] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 flex items-center gap-2.5 sm:gap-3 pointer-events-auto select-none"
-              id="hero-card-creative-designer"
-            >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#EAF2FF] dark:bg-[#0866F5]/20 flex items-center justify-center text-[#0866F5] shrink-0 shadow-inner">
-                <Palette className="w-4 h-4 sm:w-5 sm:h-5 text-[#0866F5]" />
-              </div>
-              <div>
-                <p className="text-xs sm:text-sm font-bold text-[#071B49] dark:text-white leading-tight">
-                  Creative
-                </p>
-                <p className="text-xs sm:text-sm font-bold text-[#0866F5] leading-tight">
-                  Designer
-                </p>
-              </div>
-            </motion.div>
-
-            {/* 6. Floating Service Card 2: Video Editor (Mid-Right of Portrait, well below text) */}
-            <motion.div
-              initial={{ opacity: 0, x: 15 }}
-              animate={shouldReduceMotion ? { opacity: 1, x: 0 } : { opacity: 1, x: 0, y: [0, 6, 0] }}
-              transition={shouldReduceMotion ? { duration: 0.4, delay: 0.2 } : { duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-              className="absolute top-36 sm:top-40 -right-2 sm:-right-4 lg:-right-6 z-20 bg-white dark:bg-[#071B49] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_12px_28px_rgba(7,27,73,0.10)] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 flex items-center gap-2.5 sm:gap-3 pointer-events-auto select-none"
-              id="hero-card-video-editor"
-            >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#EAF2FF] dark:bg-[#0866F5]/20 flex items-center justify-center text-[#0866F5] shrink-0 shadow-inner">
-                <Video className="w-4 h-4 sm:w-5 sm:h-5 text-[#0866F5]" />
-              </div>
-              <div>
-                <p className="text-xs sm:text-sm font-bold text-[#071B49] dark:text-white leading-tight">
-                  Video
-                </p>
-                <p className="text-xs sm:text-sm font-bold text-[#0866F5] leading-tight">
-                  Editor
-                </p>
-              </div>
-            </motion.div>
-
-            {/* 7. Floating Service Card 3: Web Developer (Bottom-Right near waist/elbow) */}
-            <motion.div
-              initial={{ opacity: 0, x: 15 }}
-              animate={shouldReduceMotion ? { opacity: 1, x: 0 } : { opacity: 1, x: 0, y: [0, -5, 0] }}
-              transition={shouldReduceMotion ? { duration: 0.4, delay: 0.3 } : { duration: 3.8, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-              className="absolute bottom-24 sm:bottom-28 lg:bottom-32 -right-2 sm:right-0 lg:right-2 z-20 bg-white dark:bg-[#071B49] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_12px_28px_rgba(7,27,73,0.10)] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 flex items-center gap-2.5 sm:gap-3 pointer-events-auto select-none"
-              id="hero-card-web-developer"
-            >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#EAF2FF] dark:bg-[#0866F5]/20 flex items-center justify-center text-[#0866F5] shrink-0 shadow-inner">
-                <Code className="w-4 h-4 sm:w-5 sm:h-5 text-[#0866F5]" />
-              </div>
-              <div>
-                <p className="text-xs sm:text-sm font-bold text-[#071B49] dark:text-white leading-tight">
-                  Web
-                </p>
-                <p className="text-xs sm:text-sm font-bold text-[#0866F5] leading-tight">
-                  Developer
-                </p>
-              </div>
             </motion.div>
 
             {/* 8. Subtle Jaipur Palace Heritage Silhouette (Bottom-Right Corner) */}
@@ -599,21 +490,6 @@ export default function HeroSection() {
           className="relative z-20 -mt-14 sm:-mt-18 lg:-mt-24 w-full rounded-2xl sm:rounded-3xl bg-white dark:bg-[#071B49] border border-[#E2E8F0] dark:border-[#1E3A8A]/50 shadow-[0_12px_35px_rgba(7,27,73,0.06)] dark:shadow-[0_20px_50px_rgba(3,11,30,0.6)] p-5 sm:p-6 lg:p-7 overflow-hidden"
           id="hero-stats-card"
         >
-          {/* 7. Shimmer: One-time left-to-right light sweep across the bar */}
-          {!shouldReduceMotion && (
-            <motion.div
-              initial={{ x: '-120%', opacity: 0 }}
-              animate={hasEnteredViewport ? { x: '240%', opacity: [0, 0.8, 0.8, 0] } : { x: '-120%', opacity: 0 }}
-              transition={{
-                duration: 2.2,
-                delay: 0.9,
-                ease: [0.25, 0.1, 0.25, 1],
-              }}
-              className="absolute inset-y-0 w-1/2 pointer-events-none bg-gradient-to-r from-transparent via-white/50 dark:via-[#0866F5]/20 to-transparent skew-x-[-20deg] z-10"
-              aria-hidden="true"
-            />
-          )}
-
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 relative z-10">
             
             {/* Stat 1: 100+ Projects Completed */}
@@ -625,18 +501,7 @@ export default function HeroSection() {
             >
               {/* 4. Icon: subtle floating animation + scale & rotate on hover */}
               <motion.div
-                animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
-                transition={
-                  shouldReduceMotion
-                    ? undefined
-                    : {
-                        duration: 4.5,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        delay: 0,
-                      }
-                }
-                whileHover={shouldReduceMotion ? undefined : { scale: 1.1, rotate: 5 }}
+                whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
                 className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#EAF2FF] dark:bg-[#0866F5]/20 flex items-center justify-center text-[#0866F5] shrink-0 shadow-inner cursor-pointer"
               >
                 <Award className="w-5 h-5 sm:w-6 sm:h-6 text-[#0866F5]" />
@@ -688,18 +553,7 @@ export default function HeroSection() {
             >
               {/* 4. Icon: subtle floating animation + scale & rotate on hover */}
               <motion.div
-                animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
-                transition={
-                  shouldReduceMotion
-                    ? undefined
-                    : {
-                        duration: 4.5,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        delay: 0.25,
-                      }
-                }
-                whileHover={shouldReduceMotion ? undefined : { scale: 1.1, rotate: 5 }}
+                whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
                 className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#EAF2FF] dark:bg-[#0866F5]/20 flex items-center justify-center text-[#0866F5] shrink-0 shadow-inner cursor-pointer"
               >
                 <Users className="w-5 h-5 sm:w-6 sm:h-6 text-[#0866F5]" />
@@ -738,18 +592,7 @@ export default function HeroSection() {
             >
               {/* 4. Icon: subtle floating animation + scale & rotate on hover */}
               <motion.div
-                animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
-                transition={
-                  shouldReduceMotion
-                    ? undefined
-                    : {
-                        duration: 4.5,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        delay: 0.5,
-                      }
-                }
-                whileHover={shouldReduceMotion ? undefined : { scale: 1.1, rotate: 5 }}
+                whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
                 className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#EAF2FF] dark:bg-[#0866F5]/20 flex items-center justify-center text-[#0866F5] shrink-0 shadow-inner cursor-pointer"
               >
                 <Smile className="w-5 h-5 sm:w-6 sm:h-6 text-[#0866F5]" />
@@ -801,45 +644,11 @@ export default function HeroSection() {
             >
               {/* 4. Icon: subtle floating animation + scale & rotate on hover */}
               <motion.div
-                animate={shouldReduceMotion ? undefined : { y: [0, -4, 0] }}
-                transition={
-                  shouldReduceMotion
-                    ? undefined
-                    : {
-                        duration: 4.5,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        delay: 0.75,
-                      }
-                }
-                whileHover={shouldReduceMotion ? undefined : { scale: 1.1, rotate: 5 }}
+                whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
                 className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#EAF2FF] dark:bg-[#0866F5]/20 flex items-center justify-center text-[#0866F5] shrink-0 shadow-inner cursor-pointer"
               >
                 {/* 8. Handshake Icon: Gentle pulse/glow that plays once on entry */}
                 <motion.div
-                  animate={
-                    shouldReduceMotion
-                      ? undefined
-                      : hasEnteredViewport
-                      ? {
-                          scale: [1, 1.22, 1],
-                          filter: [
-                            'drop-shadow(0 0 0px rgba(8,102,245,0))',
-                            'drop-shadow(0 0 10px rgba(8,102,245,0.8))',
-                            'drop-shadow(0 0 0px rgba(8,102,245,0))',
-                          ],
-                        }
-                      : undefined
-                  }
-                  transition={
-                    shouldReduceMotion
-                      ? undefined
-                      : {
-                          duration: 1.8,
-                          delay: 2.2,
-                          ease: 'easeInOut',
-                        }
-                  }
                   className="flex items-center justify-center"
                 >
                   <Handshake className="w-5 h-5 sm:w-6 sm:h-6 text-[#0866F5]" />
