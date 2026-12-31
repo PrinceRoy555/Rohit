@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Phone, MapPin, Send, Upload, CloudLightning, Trash, MessageSquare, ArrowRight, Instagram, Linkedin, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, Upload, Trash, MessageSquare, ArrowRight, Instagram, Linkedin, CheckCircle2, AlertCircle } from 'lucide-react';
 import { WHATSAPP_BUSINESS_URL, contactConfig } from '../data';
 import { SERVICE_CATEGORIES, SERVICES_LIST } from '../servicesData';
 import WhatsAppIcon from './WhatsAppIcon';
@@ -406,12 +406,6 @@ export default function ContactSection() {
           {/* Right Column: Dynamic Intake Form */}
           <div className="lg:col-span-7 bg-bg-card border border-border-color p-6 sm:p-8 rounded-xl shadow-xs relative" id="contact-form-panel-main">
             
-            {/* API Endpoint Ready Badge */}
-            <div className="absolute top-4 right-6 text-[10px] font-semibold text-text-muted uppercase tracking-wider flex items-center gap-1">
-              <CloudLightning className="w-3.5 h-3.5 text-accent-primary" />
-              API Ready
-            </div>
-
             {/* Error Message & Fallback Banner */}
             <AnimatePresence>
               {submitErrorMessage && (
