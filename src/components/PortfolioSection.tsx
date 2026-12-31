@@ -74,7 +74,7 @@ function ProjectImage({ project, className = '', imgClassName = '', isModal = fa
     }
   };
 
-  if (hasError) {
+  if (hasError || !currentSrc || /\/social-media-campaign\.jpg$/i.test(currentSrc)) {
     return (
       <div
         className={`w-full ${isModal ? 'aspect-[16/9] min-h-[220px]' : 'aspect-[4/3]'} bg-bg-secondary flex flex-col items-center justify-center p-6 text-center border-b border-border-color relative overflow-hidden ${className}`}
@@ -89,7 +89,7 @@ function ProjectImage({ project, className = '', imgClassName = '', isModal = fa
         <h4 className="text-sm md:text-base font-bold text-text-primary max-w-xs line-clamp-1">
           {project.title}
         </h4>
-        <span className="text-xs text-text-muted mt-1">2026 Creative Portfolio</span>
+        <span className="text-xs text-text-muted mt-1">Preview unavailable</span>
       </div>
     );
   }
@@ -165,7 +165,7 @@ function CategoryThumbnail({ category, isActive }: CategoryThumbnailProps) {
   );
 }
 
-export default function PortfolioSection() {
+export default function PortfolioSection({ onNavigate }: { onNavigate?: (routeId: string) => void }) {
   const { activeConfig } = useSiteConfig();
   const allProjects: Project[] = (activeConfig?.portfolio && activeConfig.portfolio.length > 0)
     ? activeConfig.portfolio
@@ -179,7 +179,6 @@ export default function PortfolioSection() {
 
   // Carousel State
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
 
   // Filter projects based on active category
   const filteredProjects = useMemo(() => {
@@ -206,8 +205,8 @@ export default function PortfolioSection() {
   useEffect(() => {
     setCurrentIndex(0);
     const activeBtn = tabButtonsRef.current[activeCategory];
-    if (activeBtn) {
-      activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    if (activeBtn && document.activeElement === activeBtn) {
+      activeBtn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
     }
   }, [activeCategory]);
 
@@ -226,8 +225,9 @@ export default function PortfolioSection() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
         return;
       }
-      if (e.key === 'ArrowLeft') handlePrev();
-      if (e.key === 'ArrowRight') handleNext();
+      if (e.defaultPrevented || !target?.closest('#portfolio-slider-outer')) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); handlePrev(); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); handleNext(); }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -256,14 +256,6 @@ export default function PortfolioSection() {
     }
   };
 
-  // Autoplay functionality
-  useEffect(() => {
-    if (isHovered || filteredProjects.length <= 1 || selectedProject) return;
-    const interval = setInterval(() => {
-      setCurrentIndex((prevIndex) => (prevIndex + 1) % filteredProjects.length);
-    }, 4500);
-    return () => clearInterval(interval);
-  }, [isHovered, filteredProjects.length, selectedProject]);
 
   const handlePrev = () => {
     if (filteredProjects.length === 0) return;
@@ -317,13 +309,12 @@ export default function PortfolioSection() {
           {/* Controls & Behance Link */}
           <div className="flex flex-wrap items-center gap-2.5" id="portfolio-carousel-controls">
             <a
-              href="https://www.behance.net/gallery/254351431/Rohit-Verma-Creative-Portfolio-2026"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/portfolio"
+              onClick={(e) => { if (onNavigate && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); onNavigate('portfolio'); } }}
               className="flex items-center gap-2 bg-accent-primary hover:bg-accent-secondary text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition-all shadow-xs active:scale-[0.98] cursor-pointer"
               id="portfolio-behance-main-btn"
             >
-              <span>View Behance Portfolio</span>
+              <span>View All Projects</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
 
@@ -399,8 +390,6 @@ export default function PortfolioSection() {
         {/* Portfolio Carousel Slider Container */}
         <div
           className="relative overflow-hidden"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
           id="portfolio-slider-outer"
         >
           {filteredProjects.length === 0 ? (
@@ -431,6 +420,10 @@ export default function PortfolioSection() {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.98 }}
                       transition={{ duration: 0.3 }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View project: ${project.title}`}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedProject(project); } }}
                       onClick={() => setSelectedProject(project)}
                       className="bg-bg-card border border-border-color rounded-xl overflow-hidden cursor-pointer group hover:border-accent-primary/40 hover:shadow-lg transition-all duration-200 flex flex-col justify-between"
                       id={`project-card-desktop-${project.id}`}
@@ -502,6 +495,10 @@ export default function PortfolioSection() {
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -20 }}
                       transition={{ duration: 0.2 }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`View project: ${filteredProjects[currentIndex].title}`}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedProject(filteredProjects[currentIndex]); } }}
                       onClick={() => setSelectedProject(filteredProjects[currentIndex])}
                       className="bg-bg-card border border-border-color rounded-xl overflow-hidden cursor-pointer group active:scale-[0.99] transition-transform"
                       id={`project-card-mobile-${filteredProjects[currentIndex].id}`}
