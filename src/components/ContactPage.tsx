@@ -70,10 +70,18 @@ export default function ContactPage() {
     const applyPendingService = (serviceTitle: string) => {
       if (!serviceTitle) return;
       const lower = serviceTitle.toLowerCase();
-      const match = PROJECT_TYPES.find(
-        (t) => t.toLowerCase() === lower || lower.includes(t.toLowerCase().split(' ')[0])
-      );
-      setValue('projectType', match || PROJECT_TYPES[0], { shouldValidate: true });
+      const exact = PROJECT_TYPES.find(t => t.toLowerCase() === lower);
+      const match = exact ||
+        (/website|web develop|vibe coder/.test(lower) ? 'Website Design & Development' :
+         /ui\/ux|interface/.test(lower) ? 'UI/UX Design' :
+         /brand|logo/.test(lower) ? 'Brand Identity Design' :
+         /video|motion/.test(lower) ? 'Video Editing & Motion Graphics' :
+         /packaging|label/.test(lower) ? 'Packaging & Label Design' :
+         /social media/.test(lower) ? 'Social Media Campaign' :
+         /print|flyer|brochure/.test(lower) ? 'Print & Marketing Collateral' :
+         /marketing/.test(lower) ? 'Digital Marketing & Growth' :
+         /graphic|visual|poster|thumbnail|photoshop|canva|image/.test(lower) ? 'Graphic Design' : undefined);
+      if (match) setValue('projectType', match, { shouldValidate: true });
     };
 
     try {
