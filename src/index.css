@@ -3525,3 +3525,39 @@ html.dark .rw-crm-workspace [role="dialog"] {
 }
 
 
+
+
+/* RohitWork public site — restrained, interaction-led motion. */
+#portfolio-app-root :is(a, button, [role="button"]):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 4px;
+}
+#portfolio-app-root :is(.service-card, [id^="project-card-desktop-"], [id^="portfolio-card-"]) {
+  transition-property: border-color, box-shadow, transform;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+#portfolio-app-root #hero-portrait-container img {
+  filter: drop-shadow(0 12px 24px rgba(7, 27, 73, .14));
+}
+#portfolio-detail-modal-card {
+  animation: rw-detail-in 240ms cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes rw-detail-in {
+  from { opacity: .92; transform: translateY(8px) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 480px) {
+  #portfolio-app-root #hero-primary-actions > button { flex: 1 1 auto; min-width: 0; white-space: normal; }
+  #portfolio-app-root #hero-contact-row { flex-wrap: wrap; }
+  #portfolio-detail-modal-card { max-height: calc(100dvh - 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #portfolio-app-root *, #portfolio-app-root *::before, #portfolio-app-root *::after,
+  #portfolio-detail-modal-card {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
