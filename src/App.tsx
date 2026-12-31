@@ -1,5 +1,5 @@
 import { useState, useEffect, ReactNode, lazy, Suspense } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import Header from './components/Header';
 import HeroSection from './components/HeroSection';
 import AboutAgencySection from './components/AboutAgencySection';
@@ -41,13 +41,13 @@ interface AnimatedSectionProps {
 }
 
 function AnimatedSection({ children }: AnimatedSectionProps) {
+  const reduceMotion = useReducedMotion();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 30 }}
+      initial={reduceMotion ? false : { opacity: 1, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.5, ease: 'easeOut' }}
-      style={{ willChange: 'opacity, transform' }}
+      viewport={{ once: true, margin: '0px' }}
+      transition={{ duration: reduceMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -555,7 +555,7 @@ export default function App() {
       {currentRoute === 'home' ? (
         <main id="main-content">
           {/* 1. Hero Section */}
-          <HeroSection />
+          <HeroSection onNavigate={handleNavigate} />
 
           {/* 2. About Section (Approved Creative Agency & Team Content) */}
           <AnimatedSection>
@@ -569,7 +569,7 @@ export default function App() {
 
           {/* 4. Featured Portfolio Section */}
           <AnimatedSection>
-            <PortfolioSection />
+            <PortfolioSection onNavigate={handleNavigate} />
           </AnimatedSection>
 
           {/* 5. Work Experience Section */}
