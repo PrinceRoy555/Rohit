@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -32,6 +32,9 @@ export default function ProjectDetailModal({
   const [activeImage, setActiveImage] = useState<string>('');
   const [imgFailed, setImgFailed] = useState(false);
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useBodyScrollLock(Boolean(item));
 
@@ -41,15 +44,29 @@ export default function ProjectDetailModal({
     setImgFailed(false);
     setIsPlayingVideo(false);
 
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const frame = requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLElement>('button')?.focus());
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') { e.preventDefault(); onCloseRef.current(); }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(el => el.getClientRects().length > 0);
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first && last) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last && first) { e.preventDefault(); first.focus(); }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [item, onClose]);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', handleKeyDown);
+      previousFocus?.focus({ preventScroll: true });
+    };
+  }, [item]);
 
   if (!item || typeof document === 'undefined') return null;
 
+  const previewAvailable = Boolean(activeImage || item.image) && !/\/social-media-campaign\.jpg$/i.test(activeImage || item.image);
+  const gallery = item.gallery.filter(src => !/\/social-media-campaign\.jpg$/i.test(src));
   const isShowcasePoster = Boolean(item.isShowcasePoster);
   const isWebsite = (categoryMeta.mode === 'website' || Boolean(item.liveUrl)) && !isShowcasePoster;
 
@@ -63,7 +80,8 @@ export default function ProjectDetailModal({
       id="portfolio-detail-modal-overlay"
     >
       <div
-        className="w-full max-w-4xl bg-white dark:bg-[#071B49] rounded-2xl border border-[#E2E8F0] dark:border-[#1E3A8A]/60 shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col"
+        className="w-full max-w-4xl bg-white dark:bg-[#071B49] rounded-2xl border border-[#E2E8F0] dark:border-[#1E3A8A]/60 shadow-2xl overflow-hidden my-auto max-h-[90dvh] flex flex-col"
+        ref={dialogRef}
         onClick={(e) => e.stopPropagation()}
         id="portfolio-detail-modal-card"
       >
@@ -110,7 +128,7 @@ export default function ProjectDetailModal({
                 <div className="relative w-full max-w-2xl flex items-end justify-center">
                   <div className="w-[82%] rounded-t-2xl bg-[#0F172A] p-2 border border-[#334155] shadow-xl">
                     <div className="aspect-[16/10] rounded-lg overflow-hidden bg-slate-900">
-                      {!imgFailed ? (
+                      {!imgFailed && previewAvailable ? (
                         <img
                           src={activeImage || item.image}
                           alt={item.title}
@@ -137,7 +155,7 @@ export default function ProjectDetailModal({
               </div>
             ) : (
               <div className={`relative ${isShowcasePoster ? 'aspect-video w-full' : 'aspect-[16/9] max-h-[420px] w-full'} flex items-center justify-center bg-slate-950/5 dark:bg-black/20`}>
-                {!imgFailed ? (
+                {!imgFailed && previewAvailable ? (
                   <img
                     src={activeImage || item.image}
                     alt={item.title}
@@ -154,7 +172,7 @@ export default function ProjectDetailModal({
                 ) : (
                   <div className="flex flex-col items-center justify-center text-[#64748B] p-8">
                     <ImageIcon className="w-10 h-10 mb-2 text-[#0866F5]" aria-hidden="true" />
-                    <span className="text-sm font-medium">{item.title}</span>
+                    <span className="text-sm font-medium">Project preview unavailable</span>
                   </div>
                 )}
 
@@ -176,13 +194,13 @@ export default function ProjectDetailModal({
           </div>
 
           {/* Multi-Image Project Gallery (when > 1 verified image exists) */}
-          {item.gallery.length > 1 && (
+          {gallery.length > 1 && (
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-2.5">
                 Project Gallery
               </h3>
               <div className="flex flex-wrap gap-2.5">
-                {item.gallery.map((imgUrl, idx) => (
+                {gallery.map((imgUrl, idx) => (
                   <button
                     key={idx}
                     type="button"
